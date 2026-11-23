@@ -26,6 +26,15 @@ when `release` moves.
 
 ### Changed
 
+- **A translation in or into Russian costs about 430 to 570 fewer tokens.**
+  The rules about Russian verbs, durations, pronouns, praise and "благодаря"
+  went with every such message; now each goes only with a message that holds
+  what it is about, such as a past tense or a word for an hour. The rule
+  about keeping a dash the writer typed goes only with a message that has
+  one, which takes about 90 tokens off every message you send in any
+  language. The part of the prompt every message shares is now the same for a
+  message in Cyrillic and one in Latin letters, so a provider that caches it,
+  as Groq does, can reuse it across both.
 - **The conversation sent along with a message is smaller.** Up to three
   earlier messages go with one you send and up to four with one you read,
   and fewer when they cannot help: two for a message of a sentence or two,

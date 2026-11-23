@@ -1262,5 +1262,77 @@
       "gender": "female"
     },
     "group": "you"
+  },
+  {
+    "id": "a-finished-action-keeps-its-result",
+    "why": "\"Я прочитал Библию\" came back as \"I read the Bible\", which reads as a habit: a perfective past with no time given reports a result",
+    "kind": "sent",
+    "to": "English",
+    "text": "Я прочитал эту книгу",
+    "must": [],
+    "anyOf": [
+      [
+        "ve read",
+        "have read"
+      ]
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "credit-stays-credit",
+    "why": "\"Всё благодаря тебе\" came back as \"All because of you\", which blames where the writer gave credit",
+    "kind": "sent",
+    "to": "English",
+    "text": "Всё благодаря тебе",
+    "must": [
+      "thanks to"
+    ],
+    "mustNot": [
+      "because of"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "a-pronoun-in-a-fragment-keeps-its-part",
+    "why": "\"А он...\" came back as \"And him...\": a subject turned into an object where there is no verb to go by",
+    "kind": "sent",
+    "to": "English",
+    "text": "А он...",
+    "must": [
+      "he"
+    ],
+    "mustNot": [
+      "him"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "praise-is-a-set-phrase",
+    "why": "\"Молодец\" was looked up as a noun for a young man instead of being said the way English praises someone",
+    "kind": "sent",
+    "to": "English",
+    "text": "Ты молодец",
+    "must": [],
+    "mustNot": [
+      "young man",
+      "fellow",
+      "lad"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "a-bare-hour-is-a-duration",
+    "why": "\"ждал час\" is \"waited for an hour\": a bare noun of time after a verb was taken for the thing waited for",
+    "kind": "sent",
+    "to": "English",
+    "text": "Я ждал час",
+    "must": [
+      "an hour"
+    ],
+    "mustNot": [
+      "the hour",
+      "waited hour"
+    ],
+    "group": "diet"
   }
 ]

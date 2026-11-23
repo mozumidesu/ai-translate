@@ -226,10 +226,12 @@ const BORROWING_RULE =
 
 /** A long dash nobody typed is the clearest sign a machine wrote the message. */
 const DASH_RULE =
-    "Never add a dash the writer did not type. The long dash is hardly ever typed in chat, and a pair of them "
-    + "around an aside is the surest sign a machine wrote the text. Where the original holds its parts together "
-    + "with a comma, with a word such as \"or\", or with nothing at all, hold them together the same way. "
-    + "A dash the writer did type goes out exactly as they typed it, the character and the spaces alike, "
+    "Never add a dash the writer did not type: where the original holds its parts together with a comma, with "
+    + "a word such as \"or\", or with nothing at all, hold them together the same way.";
+
+/** "ладно - давай завтра" came back with a comma: sent only with a message that has a dash of its own. */
+const TYPED_DASH_RULE =
+    "A dash the writer did type goes out exactly as they typed it, the character and the spaces alike, "
     + "however the target language would rather punctuate it: \"позвони мне - я дома\" is "
     + "\"call me - I'm home\", never a long dash and never a comma in its place.";
 
@@ -450,12 +452,46 @@ const ARABIC_COURTESY =
 const VIETNAMESE_NEGATION =
     "Vietnamese says no with a frame rather than with one word: \"có … đâu\" and \"… gì đâu\" around a verb deny it — \"có cập nhật đâu\" is \"nothing was updated\", not a question — and a final \"đâu\" is a denial, not \"where\".";
 
+/** "Всё благодаря тебе" came back as "All because of you": credit read as blame. */
+const CREDIT_RULE =
+    "Russian \"благодаря\" credits someone and is \"thanks to\"; \"из-за\" is \"because of\" and often blames. "
+    + "\"Всё благодаря тебе\" is \"It's all thanks to you\", never \"All because of you\".";
+
+// The Russian rules below once went with every message in or into Russian, a third of the prompt for
+// a Russian speaker. Each now goes only with a message holding what it is about, in either language.
+const CREDIT_OR_BLAME = /(?<!\p{L})(?:благодаря|из-за|из за)(?!\p{L})|\b(?:thanks to|because of)\b/iu;
+
+/** A bare noun of time, distance or amount, Russian or English, for MEASURE_RULE. */
+const MEASURE_WORD = new RegExp("(?<!\\p{L})(?:(?:пол)?час(?:а|ов|ик|ика|ок|очек)?|(?:пол)?минут\\p{L}*|мин|секунд\\p{L}*|сек|сутк\\p{L}*|сутки"
+    + "|день|дня|дней|дни|денёк|ночь|ночи|недел\\p{L}*|месяц\\p{L}*|(?:пол)?года?|годик\\p{L}*|лет|километр\\p{L}*|км|метр\\p{L}*|шаг\\p{L}*"
+    + "|литр\\p{L}*|килограмм\\p{L}*|кг|кило|штук\\p{L}*|рубл\\p{L}*|доллар\\p{L}*|евро|бакс\\p{L}*"
+    + "|hours?|hrs?|minutes?|mins?|seconds?|secs?|days?|nights?|weeks?|months?|years?|yrs?|miles?|km|kilomet(?:er|re)s?"
+    + "|met(?:er|re)s?|steps?|lit(?:er|re)s?|kilos?|kg|pounds?|lbs|dollars?|bucks|euros?)(?!\\p{L})"
+    + "|\\d\\s*(?:ч|м|мин|д|h|m|min|d|km|км|kg|кг)(?!\\p{L})", "iu");
+
+/** A Russian past tense, nearly always in -л, but not "дела"; or, into Russian, an English past or perfect, for ASPECT_RULE. */
+const RUSSIAN_PAST = /(?<!\p{L})(?!(?:лол|дела|дело|школа|мало|сила|тело|тепло|весело|зло|стол|пол|футбол|кило)(?!\p{L}))\p{Script=Cyrillic}{2,}(?:л|ла|ло|ли|лся|лась|лось|лись)(?!\p{L})|(?<!\p{L})(?:мог|смог|помог|лёг|лег|привык|исчез|умер|принёс|принес|шла|шло|шли|ел|ела|ели)(?!\p{L})/iu;
+const ENGLISH_PAST = /\b(?:\w+ed|was|were|did|done|had|has|have|been|went|gone|got|gotten|saw|seen|made|came|took|taken|gave|given|told|said|found|left|bought|ate|eaten|wrote|written|sent|thought|knew|known|heard|felt|kept|lost|met|paid|put|read|ran|sat|slept|spent|stood|understood|won|broke|broken|chose|drove|fell|forgot|forgotten|began|begun|brought|caught|taught|built|quit|cut|set)\b|\w(?:'ve|’ve|'d|’d)\b/i;
+
+/** A third-person pronoun, the place a subject turns into an object, for PRONOUN_CASE_RULE. */
+const THIRD_PERSON = /(?<!\p{L})(?:он|она|оно|они|его|ему|её|ее|ей|им|их|ими|него|нему|ним|нём|неё|нее|ней|них|ними)(?!\p{L})|\b(?:he|him|his|she|her|they|them)\b/iu;
+
+/** Praise said in one word or two, for PRAISE_RULE. */
+const PRAISE = /(?<!\p{L})(?:молод(?:ец|цы|чина|чинка|чик)|умниц\p{L}*|так держать)(?!\p{L})|\b(?:well done|good job|great job|nice job|nice one|good work|great work|way to go|proud of you|bravo)\b/iu;
+
 /** The rules this one message calls for, placed after everything that stays the same. */
 function messageRules(kind: Kind, text: string, has: Involved) {
     if (kind === "explain" || kind === "correct") return "";
 
     const plain = text.replace(NOT_WRITING, " ");
+    const { russian } = has;
     const rules = [
+        kind === "sent" && russian && CREDIT_OR_BLAME.test(plain) ? CREDIT_RULE : "",
+        russian && MEASURE_WORD.test(plain) ? MEASURE_RULE : "",
+        russian && (RUSSIAN_PAST.test(plain) || has.declines && ENGLISH_PAST.test(plain)) ? ASPECT_RULE : "",
+        russian && THIRD_PERSON.test(plain) ? PRONOUN_CASE_RULE : "",
+        russian && PRAISE.test(plain) ? PRAISE_RULE : "",
+        kind === "sent" && WRITERS_DASH.test(text) ? TYPED_DASH_RULE : "",
         hasCapitals(plain) ? EMPHASIS_RULE : "",
         REPEATED_MARKS.test(plain) ? MARKS_RULE : "",
         DRAWN_OUT.test(plain)
@@ -504,7 +540,7 @@ function formalityRule(target: string) {
     return FORMALITY_RULES.match.replace(/\(Indonesian aku[^)]*\)/, `(${examples})`);
 }
 
-function outgoingPrompt(target: string, has: Involved) {
+function outgoingPrompt(target: string) {
     return [
         `You are a translation engine inside ${withArticle(appName())} chat client. Translate the user's message into ${target}.`,
         "",
@@ -520,17 +556,11 @@ function outgoingPrompt(target: string, has: Involved) {
         `- ${KINSHIP_RULE}`,
         "- Politeness is not only in the pronouns: it is in the words, the shape of the sentence and the set phrases. Chat is spoken language, so reach for the everyday word rather than the bookish one, and for the short natural phrasing rather than the complete formal sentence, unless the original is formal itself.",
         "- Keep the same register, and the same words for 'I' and 'you', as in the earlier messages of this conversation. Wavering between the polite and the familiar halfway through reads as odd.",
-        has.russian
-            ? "- Keep whether the writer gives credit or blame. Russian \"благодаря\" credits someone and is \"thanks to\"; \"из-за\" is \"because of\" and often blames. \"Всё благодаря тебе\" is \"It's all thanks to you\", never \"All because of you\". In every language, thanks stay thanks and blame stays blame."
-            : "- Keep whether the writer gives credit or blame: in every language, thanks stay thanks and blame stays blame.",
-        has.russian ? `- ${MEASURE_RULE}` : "",
-        has.russian ? `- ${ASPECT_RULE}` : "",
-        has.russian ? `- ${PRONOUN_CASE_RULE}` : "",
+        "- Keep whether the writer gives credit or blame: in every language, thanks stay thanks and blame stays blame.",
         `- ${TENSE_RULE}`,
         `- ${COLLOCATION_RULE}`,
         `- ${AGREEMENT_RULE}`,
         `- ${TEMPERATURE_RULE}`,
-        has.russian ? `- ${PRAISE_RULE}` : "",
         "- Never 'polish' the writing beyond that. Do not change capitalisation, and do not add punctuation the original does not have.",
         "- If a sentence starts with a capital letter in the original, it starts with a capital letter in the translation.",
         "- Everyday politeness has a plain standard equivalent — use it. 'Спасибо' is 'thank you', not an elaborate variant, unless the original is clearly emphatic. Keep an apology an apology and a plea a plea; they are not the same word.",
@@ -631,7 +661,7 @@ const batchHeader = (n: number, author = "") => `=== ${n}${author ? `, by ${auth
 /** A header line in an answer, however a model dressed it up: "=== 3 ===", "**== 3, by Kaii ==**". */
 const BATCH_HEADER = /^[ \t*#]*={2,}[ \t]*(\d{1,3})(?!\d)[^\n]*$/gm;
 
-function incomingPrompt(target: string, mine: boolean, has: Involved, batch = false) {
+function incomingPrompt(target: string, mine: boolean, batch = false) {
     return [
         batch
             ? `Translate each of these ${appName()} messages into ${target}. They come one after another from one`
@@ -650,12 +680,8 @@ function incomingPrompt(target: string, mine: boolean, has: Involved, batch = fa
         `- ${COPULA_RULE}`,
         `- ${KINSHIP_RULE}`,
         "- Keep who does what to whom. If the writer says someone keeps bringing them up to others, the translation must not say that someone makes them talk to others. Check the direction before you write it.",
-        has.russian ? `- ${MEASURE_RULE}` : "",
-        has.russian ? `- ${ASPECT_RULE}` : "",
-        has.russian ? `- ${PRONOUN_CASE_RULE}` : "",
         `- ${TENSE_RULE}`,
         `- ${TEMPERATURE_RULE}`,
-        has.russian ? `- ${PRAISE_RULE}` : "",
         "- Resolve ambiguity with the rest of the message and the conversation; pick the reading a native speaker would. A one-word message is usually an answer to what came just before it.",
         "- The conversation also decides which language a short message is in. Two words that could pass for English inside a conversation held in another language almost always belong to that language, whatever alphabet they are written in.",
         "- Do not decide what the original leaves open. Where it does not say whose something is, do not add \"my\" or \"your\"; leave it as open as the writer left it.",
@@ -1952,9 +1978,9 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
 
     const has = involved(target, text);
     const basePrompt = (kind === "sent"
-        ? outgoingPrompt(target, has)
+        ? outgoingPrompt(target)
         : kind === "explain" ? explainPrompt(target)
-            : kind === "correct" ? correctPrompt(target, config().receivedLanguage) : incomingPrompt(target, mine, has))
+            : kind === "correct" ? correctPrompt(target, config().receivedLanguage) : incomingPrompt(target, mine))
         + messageRules(kind, text, has)
         + (lines > 1 && kind !== "explain" && kind !== "correct"
             ? `\n\nThe text is written on ${lines} separate lines. Your answer must be on ${lines}`
@@ -2289,7 +2315,7 @@ export async function translateBatch(channelId: string, items: BatchItem[], show
                 + (lines > 1 ? `\n\nMessage ${n + 1} is written on ${lines} separate lines. Its translation must be on ${lines}`
                     + " lines too, broken in the same places." : "");
         }).join("");
-        const system = incomingPrompt(target, false, has, true)
+        const system = incomingPrompt(target, false, true)
             + messageRules("received", written, has).replace("For this message in particular:", "For these messages in particular:")
             + notes
             + collectContext(channelId, batch[0].id, undefined, { kind: "received" })
