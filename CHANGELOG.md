@@ -39,6 +39,13 @@ when `release` moves.
   names and on borrowed words say the same things in fewer words, and the
   rule against swapping a plain word for a borrowed one is now part of the
   rule on borrowed words instead of a line of its own.
+- **Every message you send costs about 75 fewer tokens, and about 120 fewer
+  into Russian, Arabic and most other languages.** The rules about capitals,
+  punctuation and question marks are said once instead of four times, and the
+  ones about closing marks and line breaks are gone from the prompt, since the
+  plugin puts those back itself. A translation into a language with no
+  example of its own of the familiar "you" is no longer handed six other
+  languages' examples; Russian now gets its own, "ты" rather than "вы".
 - **The conversation sent along with a message is smaller.** Up to three
   earlier messages go with one you send and up to four with one you read,
   and fewer when they cannot help: two for a message of a sentence or two,

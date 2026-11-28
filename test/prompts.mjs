@@ -362,6 +362,27 @@ absent("the Russian aspect rule is not sent with an English message into English
 absent("nor is the rule about a pronoun's case", { name: "outgoing", text: english }, "never \"And him...\"");
 // English has one "you": the long list of other languages' forms is not sent.
 absent("no list of familiar forms for a translation into English", OUT, "aku and kamu");
+// Six other languages' forms said nothing about the one being written: a target
+// gets its own example or none, and the lesson either way.
+settings.sentLanguage = "Russian";
+const INTO_RUSSIAN = { name: "outgoing into Russian", text: await promptFor("sent", "hi how are you", "[en] привет, как дела") };
+settings.sentLanguage = "French";
+const INTO_FRENCH = { name: "outgoing into French", text: await promptFor("sent", "hi how are you", "[en] salut, ça va") };
+settings.sentLanguage = "English";
+check("an unmarked message into Russian is ты", INTO_RUSSIAN, "(Russian ты rather than вы)");
+absent("and is handed no other language's forms", INTO_RUSSIAN, "aku and kamu");
+absent("nor is a language with no example of its own", INTO_FRENCH, "aku and kamu");
+check("which still learns that chat is talk between friends", INTO_FRENCH, "it is ordinary talk between friends, so use the everyday familiar register");
+
+// "интересно что он скажет" went out as a question, and a tidied message is another writer's.
+check("no question mark the writer did not type", OUT, "Above all no question mark");
+check("a question word does not make a question", OUT, "in its word order as well as its mark");
+check("the writer's capitals and punctuation stay theirs", OUT, "keep its capitals and its punctuation as they are");
+// The line breaks are no longer a shared rule: a message of several lines is told its count.
+check("a message on several lines is told so", { name: "outgoing", text: await promptFor("sent", "привет\nкак дела", "[ru] hi\nhow are you") },
+    "The text is written on 2 separate lines.");
+check("coming in as well", { name: "incoming", text: await promptFor("received", "hi\nhow are you", "[en] привет\nкак дела") },
+    "The text is written on 2 separate lines.");
 
 // --- and what actually comes out, not only what the model is told
 
@@ -1011,6 +1032,10 @@ counted("once more", 2);
 // Whatever the writer closed with is what the translation closes with, and a
 // mark that is the same mark in another script counts as it: the full-width
 // "。" is a full stop, and so is Hindi's "।".
+
+// The prompt no longer asks for these: the code is what keeps them.
+await behaves("\"?..\" stays \"?..\" when the model shortens it", translated("sent", "ты серьёзно?..", "[ru] are you serious?"), "are you serious?..");
+await behaves("and \"!!\" stays \"!!\"", translated("sent", "это круто!!", "[ru] that's awesome!"), "that's awesome!!");
 
 settings.sentLanguage = "Hindi";
 await behaves("Hindi's own full stop is the writer's full stop", tried("sent", "Я дома.", "[ru] मैं घर पर हूँ।"), "मैं घर पर हूँ।");

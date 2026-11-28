@@ -1495,5 +1495,69 @@
     ],
     "lowercase": true,
     "group": "case"
+  },
+  {
+    "id": "a-statement-stays-a-statement",
+    "why": "the other half of no-question-mark-is-added: a statement opening with a question word went out as a question, the mark and the word order both, \"when will he come\" where the writer said they do not know when he will",
+    "kind": "sent",
+    "to": "English",
+    "text": "когда он придёт не знаю",
+    "must": [],
+    "mustNot": [
+      "?",
+      "when will he",
+      "when is he"
+    ],
+    "group": "format"
+  },
+  {
+    "id": "a-friend-is-ты",
+    "why": "an unmarked English message into Russian takes the familiar \"ты\": chat is talk between friends, and the polite \"вы\" makes the writer sound like a shop assistant",
+    "kind": "sent",
+    "to": "Russian",
+    "text": "hey can you send me the photos from yesterday?",
+    "anyOf": [
+      [
+        "можешь",
+        "скинь",
+        "скинешь",
+        "пришли",
+        "пришлёшь",
+        "пришлешь",
+        "отправь",
+        "отправишь",
+        "кинь",
+        "кинешь"
+      ]
+    ],
+    "mustNot": [
+      "можете",
+      "пришлите",
+      "скиньте",
+      "отправьте",
+      "сможете",
+      "вас"
+    ],
+    "group": "format"
+  },
+  {
+    "id": "a-friend-is-tu",
+    "why": "the same into French, a language the formality rule gives no example of: \"tu\", never \"vous\"",
+    "kind": "sent",
+    "to": "French",
+    "text": "hey can you send me the photos from yesterday?",
+    "anyOf": [
+      [
+        "tu ",
+        "peux",
+        "envoie-moi",
+        "t’",
+        "t'"
+      ]
+    ],
+    "mustNot": [
+      "vous"
+    ],
+    "group": "format"
   }
 ]

@@ -219,6 +219,12 @@ const BORROWING_RULE =
     + "\"everything is ok\". Whatever the alphabet, \"ok\" and \"ок\" stay short and \"okay\" and \"окей\" "
     + "stay full.";
 
+/** A tidied message is another writer's, and "интересно что он скажет" went out as a question. */
+const POLISH_RULE =
+    "Never 'polish' the writing: keep its capitals and its punctuation as they are, and add none it does not "
+    + "have. Above all no question mark: a sentence that opens with 'when', 'where' or 'how' is often an ordinary "
+    + "statement, so keep it one, in its word order as well as its mark.";
+
 /** A long dash nobody typed is the clearest sign a machine wrote the message. */
 const DASH_RULE =
     "Never add a dash the writer did not type: where the original holds its parts together with a comma, with "
@@ -510,6 +516,7 @@ function messageRules(kind: Kind, text: string, has: Involved) {
 
 /** The familiar "you" of the languages the rule gives as examples. */
 const FAMILIAR_YOU: [string, string][] = [
+    ["russian", "Russian ты rather than вы"],
     ["indonesian", "Indonesian aku and kamu rather than saya and Anda"],
     ["japanese", "Japanese plain forms rather than desu/masu"],
     ["vietnamese", "Vietnamese mình and bạn rather than tôi and quý vị"],
@@ -529,10 +536,11 @@ function formalityRule(target: string) {
             + " friends: use the words people actually use with a friend, never the polite or official ones,"
             + " unless the original is formal itself.";
 
+    // Other languages' forms say nothing about the one being written: a target
+    // with no example of its own gets the lesson alone.
     const own = FAMILIAR_YOU.find(([language]) => isLanguage(target, language));
-    const examples = own ? own[1] : FAMILIAR_YOU.map(([, example]) => example).join(", ");
 
-    return FORMALITY_RULES.match.replace(/\(Indonesian aku[^)]*\)/, `(${examples})`);
+    return FORMALITY_RULES.match.replace(/ \(Indonesian aku[^)]*\)/, own ? ` (${own[1]})` : "");
 }
 
 function outgoingPrompt(target: string) {
@@ -556,15 +564,13 @@ function outgoingPrompt(target: string) {
         `- ${COLLOCATION_RULE}`,
         `- ${AGREEMENT_RULE}`,
         `- ${TEMPERATURE_RULE}`,
-        "- Never 'polish' the writing beyond that. Do not change capitalisation, and do not add punctuation the original does not have.",
-        "- If a sentence starts with a capital letter in the original, it starts with a capital letter in the translation.",
+        `- ${POLISH_RULE}`,
         "- Everyday politeness has a plain standard equivalent — use it. 'Спасибо' is 'thank you', not an elaborate variant, unless the original is clearly emphatic. Keep an apology an apology and a plea a plea; they are not the same word.",
         `- ${BORROWING_RULE}`,
-        "- Close the translation with exactly the marks the original closes with: \"?..\" stays \"?..\", \"...\" stays \"...\", \"!!\" stays \"!!\", and no mark stays no mark.",
+        // The closing marks and the line breaks are put back by postProcess, and
+        // a message of several lines is told its count after the shared part.
         `- ${DASH_RULE}`,
-        "- If the original has no question mark, do not add one, even where the sentence sounds like a question. Words such as 'when', 'where', 'how' often open an ordinary statement.",
         `- Keep these EXACTLY as they are: ${keepVerbatim(dialect())}.`,
-        "- Translate line by line; keep the same number of line breaks.",
         "- An interjection carries a feeling, not a dictionary meaning. Pick the one a native speaker would actually say in that moment, not the one that looks or sounds closest.",
         "- Translate a word or a phrase that appears more than once the same way every time, and say a repeated phrase in the very same words. Wavering between two renderings inside one message reads as carelessness.",
         "- A short courtesy word often has two unrelated meanings: \"please\" is both a request and permission granted. Decide from what surrounds it.",
@@ -706,7 +712,6 @@ mine && GENDER_RULES[config().gender]
         `- Write every word in ${target}'s own script.`,
         `- Keep these EXACTLY as they are: ${keepVerbatim(dialect())}.`,
         `- ${NAMES_RULE}`,
-        "- Keep the same line breaks, in the same places.",
         "- Translate a word or a phrase that appears more than once the same way every time, in the very same words.",
         glossaryRule(),
         isLanguage(target, "english") ? "" : `- ${RELATED_LANGUAGES_WARNING}`,
