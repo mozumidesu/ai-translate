@@ -69,6 +69,14 @@ when `release` moves.
   affected the same way. Version 0.2.5a has this fault; the fix reaches users
   with the next release.
 
+- **"I'll", "we'll" and the like no longer bring the two drawn-out rules.** The
+  gate took the "ll" after the apostrophe for a bare sound, so every English
+  message with such a contraction was sent about 200 tokens of rules for
+  nothing: 286 tokens after "Answer format" instead of 79 for "can you send me
+  the link, I'll look tonight". A run of letters right after an apostrophe, or
+  after a digit as in "10mm", is no longer a bare sound; "Мм", "Ооо", "nooo"
+  and "yesss" bring the rules as before.
+
 ## 0.2.5a
 
 Released on 22 November 2026.

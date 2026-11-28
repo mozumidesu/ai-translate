@@ -271,6 +271,28 @@ check("a drawn-out word is told apart from a bare sound", FULL_IN, "A bare sound
 const NOOO = await promptFor("received", "nooo that's so sad", "[en] нееет, как грустно");
 check("a word drawn out on its own brings the rule", { name: "incoming with nooo", text: NOOO }, "is still that word, not a sound");
 absent("and only below the line every message shares", { name: "incoming with nooo", text: NOOO.slice(0, NOOO.indexOf("Answer format:")) }, "is still that word");
+// "I'll" is not a bare sound: the "ll" after its apostrophe stood alone to the gate, and a message
+// with it carried both drawn-out rules, 286 tokens after "Answer format" instead of 79.
+const DRAWN = ["Three letters stay three", "is still that word, not a sound"];
+for (const [kind, text, answer] of [
+    ["sent", "can you send me the link, I'll look tonight", "[ru] пришли ссылку, я посмотрю вечером"],
+    ["received", "can you send me the link, I'll look tonight", "[en] пришли ссылку, я посмотрю вечером"],
+    ["sent", "we'll see, you’ll like it", "[ru] посмотрим, тебе понравится"],
+    ["received", "we'll see, it'll be fine", "[en] посмотрим, всё будет хорошо"],
+    ["sent", "the 10mm bolt, not the 12mm", "[ru] болт на 10 мм, не на 12 мм"]
+]) {
+    const prompt = await promptFor(kind, text, answer);
+    for (const phrase of DRAWN) absent(`a contraction's "ll" is no drawn-out sound: ${kind} "${text}"`, { name: `${kind} with a contraction`, text: prompt }, phrase);
+}
+for (const [kind, text, answer] of [
+    ["sent", "Мм, ладно, давай", "[ru] Mm, ok, let's"],
+    ["received", "Mm, ok, let's go", "[en] Мм, ладно, пошли"],
+    ["sent", "Ооо, класс, спасибо", "[ru] Ooo, nice, thanks"],
+    ["received", "nooo, I'll miss it", "[en] нееет, я пропущу"]
+]) {
+    const prompt = await promptFor(kind, text, answer);
+    for (const phrase of DRAWN) check(`a drawn-out sound still brings the rules, beside "I'll" or not: ${kind} "${text}"`, { name: `${kind} with a drawn-out sound`, text: prompt }, phrase);
+}
 check("Vietnamese negation frame", FULL_IN, "có … đâu");
 absent("Vietnamese negation frame: not with a message in English", IN, "có … đâu");
 // "Some kind of queen?" came back as "Какой-то королевой?", 3 runs out of 10:

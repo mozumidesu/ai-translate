@@ -417,8 +417,8 @@ const hasCapitals = (text: string) =>
 /** "??", "!!", "?!", "?.." and dots in a row: marks repeated for their tone. */
 const REPEATED_MARKS = /[!?！？¿¡]{2,}|[!?！？][.…]|\.{2,}|…/u;
 
-/** "Ооо", "Аааа", "Мм", "nooo": a sound or a word held longer than it needs. */
-const DRAWN_OUT = /(\p{L})\1{2,}|(?<!\p{L})(\p{L})\2+(?!\p{L})/iu;
+/** "Ооо", "Аааа", "Мм", "nooo": a sound or a word held longer than it needs; not "I'll" or "10mm". */
+const DRAWN_OUT = /(\p{L})\1{2,}|(?<![\p{L}\p{N}'’])(\p{L})\2+(?!\p{L})/iu;
 
 /** The short app names SHORT_NAMES_RULE is about, and their like. */
 const SHORT_NAME = /(?<![\p{L}\p{N}])(?:tik|ig|insta|fb|tw|twt|yt|sc|snap|dc|tg|vk|wa)(?![\p{L}\p{N}])/iu;
