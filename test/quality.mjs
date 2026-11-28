@@ -22,6 +22,11 @@
  * of which one is enough: "I" in Japanese is any of several words. A correction can
  * also be "unchanged": judged the way the plugin judges it, by its words
  * alone, because a comma or a capital it added is never shown to anybody.
+ *
+ * "must", "mustNot" and "anyOf" ignore case, which is right for words and
+ * wrong for capitals. Where case is the lesson, "mustExact", "mustNotExact" and
+ * "anyOfExact" take the same shapes and compare the answer as it is: a message
+ * typed in lower case stays in lower case, "TOLD YOU" stays shouted.
  * "author" names who wrote the message, and "direct" makes its chat one
  * between the reader and that one person.
  *
@@ -186,6 +191,11 @@ function faults(kase, text) {
     const present = (kase.mustNot ?? []).filter(p => said.includes(p.toLowerCase()));
     const noneOf = (kase.anyOf ?? []).filter(list => !list.some(p => said.includes(p.toLowerCase())));
 
+    // The same, with case counted.
+    const missingExactly = (kase.mustExact ?? []).filter(p => !text.includes(p));
+    const presentExactly = (kase.mustNotExact ?? []).filter(p => text.includes(p));
+    const noneOfExactly = (kase.anyOfExact ?? []).filter(list => !list.some(p => text.includes(p)));
+
     // The plugin shows a correction only when a word changed, so that, and not
     // a comma it added and then dropped unseen, is what fails the case.
     const shown = kase.unchanged && !sameMessage(kase.text, splitCorrection(text).native);
@@ -194,6 +204,9 @@ function faults(kase, text) {
         ...missing.map(p => `missing ${JSON.stringify(p)}`),
         ...present.map(p => `says ${JSON.stringify(p)}`),
         ...noneOf.map(list => `missing any of ${list.map(p => JSON.stringify(p)).join(" / ")}`),
+        ...missingExactly.map(p => `missing exactly ${JSON.stringify(p)}`),
+        ...presentExactly.map(p => `says exactly ${JSON.stringify(p)}`),
+        ...noneOfExactly.map(list => `missing exactly any of ${list.map(p => JSON.stringify(p)).join(" / ")}`),
         ...(shown ? ["a correction would be shown"] : [])
     ];
 }
@@ -213,6 +226,9 @@ if (DRY) {
         if (kase.must?.length) console.log(`  must     ${kase.must.join(" · ")}`);
         if (kase.mustNot?.length) console.log(`  must not ${kase.mustNot.join(" · ")}`);
         for (const list of kase.anyOf ?? []) console.log(`  one of   ${list.join(" / ")}`);
+        if (kase.mustExact?.length) console.log(`  must, as typed      ${kase.mustExact.join(" · ")}`);
+        if (kase.mustNotExact?.length) console.log(`  must not, as typed  ${kase.mustNotExact.join(" · ")}`);
+        for (const list of kase.anyOfExact ?? []) console.log(`  one of, as typed    ${list.join(" / ")}`);
         if (kase.unchanged) console.log("  unchanged, by its words");
     }
     console.log(`\n${chosen.filter(c => !c.skip).length} case(s) would be asked, nothing was.`);

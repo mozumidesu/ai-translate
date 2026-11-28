@@ -348,6 +348,11 @@
       "are",
       "why:"
     ],
+    "mustNotExact": [
+      "I have",
+      "I've",
+      "I has"
+    ],
     "group": "learn"
   },
   {
@@ -360,6 +365,9 @@
       "ten minutes"
     ],
     "unchanged": true,
+    "mustExact": [
+      "i'll be there in about ten minutes"
+    ],
     "group": "learn"
   },
   {
@@ -376,6 +384,16 @@
       "i'm"
     ],
     "unchanged": true,
+    "mustExact": [
+      "ok im gonna head out now",
+      " see ya tomorrow"
+    ],
+    "mustNotExact": [
+      "Ok ",
+      "Im ",
+      "I'm ",
+      "I am"
+    ],
     "group": "learn"
   },
   {
@@ -554,11 +572,11 @@
   },
   {
     "id": "a-message-typed-loosely-in-the-target-goes-as-typed",
-    "why": "the same with a message a model is tempted to tidy: lower case, no apostrophes. Tidied, it is no longer what was typed, and it was already in the language it goes out in. With the fix it went as typed 10 runs of 10 for gpt-oss-120b and 5 of 5 for gpt-oss-20b and qwen3.8-27b",
+    "why": "the same with a message a model is tempted to tidy: lower case, no apostrophes. Tidied, it is no longer what was typed, and it was already in the language it goes out in. With the fix it went as typed 10 runs of 10 for gpt-oss-120b and 5 of 5 for gpt-oss-20b and qwen3.8-27b. Compared as typed: a raised \"I\" or a capital first letter is the same failure",
     "kind": "sent",
     "to": "English",
     "text": "im gonna be late, dont wait for me",
-    "must": [
+    "mustExact": [
       "im gonna be late, dont wait for me"
     ],
     "group": "tag"
@@ -1430,5 +1448,83 @@
       "ok"
     ],
     "group": "names-borrowings"
+  },
+  {
+    "id": "shouting-sent-stays-shouted",
+    "why": "EMPHASIS_RULE: \"Я ЖЕ ГОВОРИЛ\" went out as quiet lower case. Compared as typed, so lower case does not pass",
+    "kind": "sent",
+    "to": "English",
+    "text": "Я ЖЕ ГОВОРИЛ тебе, что так будет",
+    "mustExact": [
+      "TOLD YOU"
+    ],
+    "group": "case"
+  },
+  {
+    "id": "shouting-received-stays-shouted",
+    "why": "the same coming in: \"I TOLD YOU\" read in Russian as calm speech. Some capitalised Russian word has to carry the shout",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I TOLD YOU it would break",
+    "anyOfExact": [
+      [
+        "ГОВОРИЛ",
+        "ГОВОРИЛА",
+        "ПРЕДУПРЕЖДАЛ",
+        "ПРЕДУПРЕЖДАЛА",
+        "ТЕБЕ",
+        "ЖЕ"
+      ]
+    ],
+    "group": "case"
+  },
+  {
+    "id": "lower-case-sentences-stay-lower-case",
+    "why": "a message typed in lower case with full stops between its sentences came back with a capital on each; postProcess lowers only the first letter, so the middle is the model's to keep",
+    "kind": "sent",
+    "to": "English",
+    "text": "завтра школы не будет. учитель заболел. погода хорошая, пойдем гулять",
+    "mustNotExact": [
+      ". T",
+      ". W",
+      ". A",
+      ". B",
+      ". S",
+      ". N",
+      ". M",
+      ". H",
+      ". L",
+      ". O",
+      ". P",
+      ". Y",
+      ". D",
+      ". G",
+      ". F",
+      ". C",
+      ". K"
+    ],
+    "group": "case"
+  },
+  {
+    "id": "learn-corrects-the-grammar-and-keeps-i-lower",
+    "why": "AI Learn fixed \"has\" and raised \"i\" in the same breath, which teaches a way of typing rather than a mistake",
+    "kind": "correct",
+    "to": "English",
+    "text": "i has been waiting for you since morning",
+    "must": [
+      "been waiting"
+    ],
+    "anyOfExact": [
+      [
+        "i have",
+        "i've"
+      ]
+    ],
+    "mustNotExact": [
+      "I have",
+      "I've",
+      "I has"
+    ],
+    "group": "case"
   }
 ]
