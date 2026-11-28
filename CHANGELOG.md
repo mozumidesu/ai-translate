@@ -35,6 +35,10 @@ when `release` moves.
   language. The part of the prompt every message shares is now the same for a
   message in Cyrillic and one in Latin letters, so a provider that caches it,
   as Groq does, can reuse it across both.
+- **Every translation costs about 115 to 150 fewer tokens.** The rules on
+  names and on borrowed words say the same things in fewer words, and the
+  rule against swapping a plain word for a borrowed one is now part of the
+  rule on borrowed words instead of a line of its own.
 - **The conversation sent along with a message is smaller.** Up to three
   earlier messages go with one you send and up to four with one you read,
   and fewer when they cannot help: two for a message of a sentence or two,

@@ -86,18 +86,13 @@ const withArticle = (name: string) => `${/^[aeio]/i.test(name) ? "an" : "a"} ${n
  * parts might mean.
  */
 const NAMES_RULE =
-    "Names and nicknames are never translated, and neither are their affectionate or shortened "
-    + "forms — a pet form of a name is still that person's name. A word that is not an ordinary "
-    + "word of the language it is written in — a nickname, a handle, a name built from another "
-    + "language's roots — is a name as well: never decode it into what its parts might mean. "
-    + "\"Yumechka\" is someone's nickname and stays \"Yumechka\", never \"a little dream\". A message "
-    + "that is nothing but a name, someone being called, comes back exactly as it was written. "
-    + "Keep a name exactly as it is "
-    + "written. Write it in the target language's own letters only where that language has a "
-    + "settled spelling for it, and then use that settled spelling rather than one worked out "
-    + "letter by letter: \"Claude\" in Russian is \"Клод\", never \"Кляд\"; \"Michael\" is "
-    + "\"Майкл\". Where you are not sure the language has a settled form — a nickname, a "
-    + "handle, some small product — leave the name exactly as it was written.";
+    "Names and nicknames are never translated, nor are their pet or shortened forms: a pet form is still "
+    + "the person's name. A word that is not an ordinary word of its language, such as a nickname or a handle, "
+    + "is a name too: never decode it into what its parts might mean. \"Yumechka\" stays \"Yumechka\", never "
+    + "\"a little dream\". A message that is nothing but a name comes back as written. Use the target's own "
+    + "letters only for a name with a settled spelling there, and then that spelling: \"Claude\" in Russian "
+    + "is \"Клод\", never \"Кляд\"; \"Michael\" is \"Майкл\". When unsure, leave the name exactly as it "
+    + "was written.";
 
 /** "Я думал час" is an hour, not "time": the trap is a bare noun after a verb. */
 const MEASURE_RULE =
@@ -216,13 +211,13 @@ const PRONOUN_CASE_RULE =
     + "\"he\", while \"его\" and \"ему\" have it done to them and are \"him\". A fragment with no verb in it "
     + "is no reason to guess: \"А он...\" is \"And he...\", never \"And him...\".";
 
-/** "Эдиты" came back as "ediciones", which is editing and not the videos. */
+/** "Эдиты" came back as "ediciones", and "todo bien" as "everything is ok". */
 const BORROWING_RULE =
-    "A word the writer borrowed from another language stays that borrowed word: give the target language the "
-    + "same borrowing in its own spelling, never a native word that merely looks like its translation. Russian "
-    + "\"эдиты\" is the English \"edits\" and stays \"edits\" in every language, never \"ediciones\" or "
-    + "\"редактирования\". Keep its length and register, whatever alphabet it was typed in: \"ok\" and \"ок\" "
-    + "are the short form, \"okay\" and \"окей\" the full one, and neither turns into the other.";
+    "Borrow exactly where the writer did: a borrowed word stays that borrowing, in the target's own spelling, "
+    + "and a plain word stays plain. Russian \"эдиты\" is the English \"edits\" in every language, never "
+    + "\"ediciones\" or \"редактирования\"; Spanish \"todo bien\" is \"everything is fine\", not "
+    + "\"everything is ok\". Whatever the alphabet, \"ok\" and \"ок\" stay short and \"okay\" and \"окей\" "
+    + "stay full.";
 
 /** A long dash nobody typed is the clearest sign a machine wrote the message. */
 const DASH_RULE =
@@ -564,7 +559,6 @@ function outgoingPrompt(target: string) {
         "- Never 'polish' the writing beyond that. Do not change capitalisation, and do not add punctuation the original does not have.",
         "- If a sentence starts with a capital letter in the original, it starts with a capital letter in the translation.",
         "- Everyday politeness has a plain standard equivalent — use it. 'Спасибо' is 'thank you', not an elaborate variant, unless the original is clearly emphatic. Keep an apology an apology and a plea a plea; they are not the same word.",
-        "- Do not swap a plain word for a borrowed one. Spanish \"todo bien\" is \"everything is fine\", not \"everything is ok\": the writer reached for an ordinary word of their own language, so the translation reaches for an ordinary word of yours. A borrowing appears in the translation only where the original had one.",
         `- ${BORROWING_RULE}`,
         "- Close the translation with exactly the marks the original closes with: \"?..\" stays \"?..\", \"...\" stays \"...\", \"!!\" stays \"!!\", and no mark stays no mark.",
         `- ${DASH_RULE}`,
@@ -695,7 +689,6 @@ function incomingPrompt(target: string, mine: boolean, batch = false) {
         "- Translate what is written, not what would fit the moment, and never add interjections the original does not have.",
         "- Say exactly as much as the original says. Never add an intensifier or a filler the writer did not use: Russian \"просто\", \"вообще\", \"реально\", \"до кучи\" appear only where the original has a word for them.",
         `- ${NOTHING_LOST_RULE}`,
-        "- Do not swap a plain word for a borrowed one: Spanish \"todo bien\" is \"everything is fine\", not \"everything is ok\".",
         `- ${BORROWING_RULE}`,
         "- A short courtesy word can have two unrelated meanings; decide from what surrounds it.",
         "",

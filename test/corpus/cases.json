@@ -1334,5 +1334,101 @@
       "waited hour"
     ],
     "group": "diet"
+  },
+  {
+    "id": "a-nickname-in-a-sentence-is-not-decoded",
+    "why": "a nickname that looks like a word came back as what its parts might mean",
+    "kind": "sent",
+    "to": "English",
+    "text": "Yumechka сказала, что придёт попозже",
+    "must": [
+      "Yumechka"
+    ],
+    "mustNot": [
+      "dream"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-nickname-stays-as-written-into-russian",
+    "why": "a nickname is a name in every direction, and an unsure one is left as written",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Yumechka said she'd come a bit later",
+    "must": [
+      "Yumechka"
+    ],
+    "mustNot": [
+      "мечт"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-name-takes-its-settled-spelling",
+    "why": "\"Claude\" came back as \"Кляд\", a spelling worked out letter by letter",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Michael and Claude will help you move tomorrow",
+    "must": [
+      "Майкл"
+    ],
+    "anyOf": [
+      [
+        "Клод",
+        "Claude"
+      ]
+    ],
+    "mustNot": [
+      "Кляд",
+      "Михаил",
+      "Микаэл"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-message-that-is-only-a-nickname",
+    "why": "a message that is nothing but a name, someone being called, comes back as written",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Yumechka!!",
+    "must": [
+      "Yumechka!!"
+    ],
+    "mustNot": [
+      "мечт"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-short-ok-stays-short",
+    "why": "\"ок\" came back as the full \"okay\"",
+    "kind": "sent",
+    "to": "English",
+    "text": "ок, давай завтра",
+    "must": [
+      "ok"
+    ],
+    "mustNot": [
+      "okay"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-plain-word-stays-plain",
+    "why": "Spanish \"todo bien\" came back as \"everything is ok\", a borrowing the writer never used",
+    "kind": "received",
+    "to": "English",
+    "text": "todo bien, gracias",
+    "anyOf": [
+      [
+        "fine",
+        "good",
+        "well"
+      ]
+    ],
+    "mustNot": [
+      "ok"
+    ],
+    "group": "names-borrowings"
   }
 ]
