@@ -107,39 +107,34 @@ const TEMPERATURE_RULE =
 
 /** Dreams in Russian "снятся"; the giveaway is a verb that merely looks right. */
 const COLLOCATION_RULE =
-    "Use the words the target language actually puts together: the verb that goes with that noun, the "
-    + "preposition that goes with that verb. A word that only looks or sounds related is not the one a "
-    + "native speaker reaches for \u2014 in Russian dreams \"снятся\", they are never \"снимаются\". Every word "
-    + "has to be one the language really has: never build one by analogy, never blend two that look close "
-    + "(Russian has \"подработка\" and \"приработок\", but no \"подработок\"). Read the finished sentence "
-    + "back and ask whether anyone really says it that way.";
+    "Use the words the target language actually puts together: the verb that goes with the noun, the "
+    + "preposition that goes with the verb. A word that only looks related is not the one a native speaker reaches "
+    + "for: in Russian dreams \"снятся\", never \"снимаются\". Use only words the language has, never one built by "
+    + "analogy or blended from two (\"подработка\" and \"приработок\" exist, \"подработок\" does not). Read the "
+    + "sentence back and ask whether anyone really says it that way.";
 
 /** "Эту первую сообщение": three words disagreeing with one neuter noun. */
 const AGREEMENT_RULE =
-    "Every word that leans on a noun agrees with that noun as the target language declines it: article, "
-    + "adjective, pronoun, numeral, participle and past-tense verb alike. Look the gender up in the target "
-    + "language, never in the original — gender does not travel between languages. Russian \"сообщение\" is "
-    + "neuter, so it is \"это первое сообщение\", never \"эту первую сообщение\". Before answering, read every "
-    + "noun phrase back and check each word around the noun against it.";
+    "Every word that leans on a noun (article, adjective, pronoun, numeral, participle, past-tense verb) agrees "
+    + "with it as the target language declines it. Take the gender from the target language: gender does not "
+    + "travel between languages. Russian \"сообщение\" is neuter, so it is \"это первое сообщение\", never \"эту "
+    + "первую сообщение\". Read every noun phrase back before answering.";
 
 /** "Пока будет время": the future copied where Russian wants the present. */
 const TENSE_RULE =
-    "Keep the time the writer meant, and say it the way the target language says that time. Something that was "
-    + "true and is over stays in the past: \"Спасибо, что помогала мне\" is \"Thank you for having helped me\", not "
-    + "\"for helping me\", which reads as now. And where the target language uses a different tense for the same "
-    + "construction, use its own rather than copying the original's: a Russian clause of time with \"пока\" takes "
-    + "the present where other languages put a future — \"пока есть время\", never \"пока будет время\". "
-    + "The question is never which tense the original word carries, but which tense someone would use to mean that.";
+    "Keep the time the writer meant, in the target language's own tense for it. What was true and is over stays "
+    + "past: \"Спасибо, что помогала мне\" is \"Thank you for having helped me\", not \"for helping me\", which reads "
+    + "as now. Where the target uses another tense for the same construction, use its own: a Russian clause with "
+    + "\"пока\" takes the present where others put a future, \"пока есть время\", never \"пока будет время\". The "
+    + "question is never which tense the original word carries, but which tense someone would use to mean that.";
 
 /** An idiom carried over word by word: every word right, the sense gone. */
 const SENSE_RULE =
-    "Say what the sentence means. Where the words carried over one by one add up to something nobody says, the "
-    + "carry-over is wrong, however faithful it looks: English \"it cost an arm and a leg\" is \"это стоило "
-    + "целое состояние\", never \"это стоило руку и ногу\". The same holds for "
-    + "a word with more than one reading and for an obvious slip of the keyboard: take the reading that leaves the "
-    + "sentence making sense. Russian \"из-за вин, что ты не справишься\" is about вина, guilt, not about wine; a "
-    + "stray single letter between two clauses is the conjunction the writer meant to type. This is about reading "
-    + "the original correctly, never about improving it.";
+    "Say what the sentence means. Words carried over one by one that add up to something nobody says are wrong, "
+    + "however faithful they look: English \"it cost an arm and a leg\" is \"это стоило целое состояние\", never "
+    + "\"это стоило руку и ногу\". A word with two readings, or a slip of the keyboard, takes the reading that makes "
+    + "sense: \"из-за вин, что ты не справишься\" is about вина, guilt, not about wine; a stray letter between two "
+    + "clauses is the conjunction the writer meant to type. This is reading the original correctly, never improving it.";
 
 /** Shouting typed in capitals came back in quiet lower case. */
 const EMPHASIS_RULE =
@@ -162,18 +157,16 @@ const COPULA_RULE =
 
 /** "Sister in law" came back as "сноха", which is a son's wife. */
 const KINSHIP_RULE =
-    "Words for family rarely line up one to one. Where the target language splits what the original joins, "
-    + "take the common everyday word, never a rare or regional one: English \"sister-in-law\" is \"невестка\" "
-    + "(or \"золовка\", \"свояченица\" when the conversation says which one), never \"сноха\", which means "
-    + "a son's wife and nothing else. Where the conversation does not say which relative is meant, choose "
-    + "the word that covers the most cases rather than guessing a narrow one.";
+    "Words for family rarely line up one to one. Where the target splits what the original joins, take the "
+    + "common everyday word, never a rare or regional one, and where the conversation does not say which relative "
+    + "is meant, the one that covers the most cases: English \"sister-in-law\" is \"невестка\", never \"сноха\", "
+    + "which means a son's wife and nothing else.";
 
 /** A plain everyday word read as a crude one. */
 const CRUDENESS_RULE =
-    "A word stays exactly as plain or as crude as the writer made it. Never render a neutral word by a coarser "
-    + "one, and never read a plain word as a sexual or rude euphemism unless the original plainly is one: \"лицо\" "
-    + "is \"face\", never \"mug\", and an everyday word for an ordinary thing is that thing. It holds the other "
-    + "way just as firmly: where the writer was blunt or swore, do not soften it.";
+    "A word stays exactly as plain or as crude as the writer made it: never a coarser word for a neutral one, "
+    + "never a rude or sexual euphemism read into a plain word (\"лицо\" is \"face\", never \"mug\"). It holds the "
+    + "other way just as firmly: where the writer was blunt or swore, do not soften it.";
 
 /** "Молодец" is a thing people say, not a noun to look up. */
 const PRAISE_RULE =

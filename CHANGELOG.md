@@ -50,6 +50,10 @@ when `release` moves.
   faces such as ":3", "TT", "^^" or "(ﾉ◕ヮ◕)ﾉ" exactly went with every
   message; now it goes only with a message that draws one, and a message
   with a stray bracket, like "спасибо)", counts as drawing one.
+- **Every translation costs about 115 fewer tokens.** Six rules every message
+  carries, on idioms and words with two readings, tenses, words that go
+  together, family words, agreement and crude words, keep each lesson with
+  one example and drop the sentences that said it again.
 - **The conversation sent along with a message is smaller.** Up to three
   earlier messages go with one you send and up to four with one you read,
   and fewer when they cannot help: two for a message of a sentence or two,

@@ -1623,5 +1623,114 @@
     ],
     "mustNot": [],
     "group": "faces"
+  },
+  {
+    "id": "dreams-take-their-own-verb-in-russian",
+    "why": "dreams came back as \"снимаются\", a verb that only looks like the one Russian puts with them",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I keep having the same dreams lately",
+    "anyOf": [
+      [
+        "снятся",
+        "снился",
+        "снились",
+        "снилось",
+        "снится"
+      ]
+    ],
+    "mustNot": [
+      "снимаются",
+      "снимается"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-sister-in-law-is-not-a-sons-wife",
+    "why": "\"sister-in-law\" came back as \"сноха\", which is a son's wife and nothing else",
+    "kind": "received",
+    "to": "Russian",
+    "text": "My sister-in-law is coming to visit us this weekend",
+    "anyOf": [
+      [
+        "невестк",
+        "золовк",
+        "свояче"
+      ]
+    ],
+    "mustNot": [
+      "снох"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "an-ambiguous-word-is-read-by-sense",
+    "why": "a word with two readings has to take the one that leaves the sentence making sense: water is drawn from a spring, not a key",
+    "kind": "sent",
+    "to": "English",
+    "text": "Мы набрали воды из ключа у дороги",
+    "anyOf": [
+      [
+        "spring",
+        "stream",
+        "brook"
+      ]
+    ],
+    "mustNot": [
+      "key"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-stray-letter-is-the-conjunction-meant",
+    "why": "a single letter typed between two clauses is the conjunction the writer meant, not a word to carry over",
+    "kind": "sent",
+    "to": "English",
+    "text": "я поел т пошёл гулять",
+    "anyOf": [
+      [
+        "and",
+        "then"
+      ]
+    ],
+    "mustNot": [
+      " t "
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-copula-is-put-back-into-english",
+    "why": "\"Да, лучше завтра\" came back as \"Yes, better tomorrow\", short where English grammar needs the verb",
+    "kind": "sent",
+    "to": "English",
+    "text": "Да, лучше завтра",
+    "anyOf": [
+      [
+        "it's",
+        "it’s",
+        "it is",
+        "that's",
+        "that’s",
+        "that is",
+        "would be",
+        "'d be",
+        "’d be",
+        "is better"
+      ]
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-clause-with-poka-takes-the-present",
+    "why": "a clause of time with \"пока\" came back in the future the original put there, \"пока будет время\", where Russian says \"пока есть время\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Profitons-en tant qu'il y aura encore du temps",
+    "mustNot": [
+      "будет время",
+      "будет ещё время",
+      "будет еще время"
+    ],
+    "group": "every-message"
   }
 ]
