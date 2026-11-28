@@ -348,11 +348,7 @@
       "are",
       "why:"
     ],
-    "mustNotExact": [
-      "I have",
-      "I've",
-      "I has"
-    ],
+    "lowercase": true,
     "group": "learn"
   },
   {
@@ -388,12 +384,7 @@
       "ok im gonna head out now",
       " see ya tomorrow"
     ],
-    "mustNotExact": [
-      "Ok ",
-      "Im ",
-      "I'm ",
-      "I am"
-    ],
+    "lowercase": true,
     "group": "learn"
   },
   {
@@ -1480,29 +1471,11 @@
   },
   {
     "id": "lower-case-sentences-stay-lower-case",
-    "why": "a message typed in lower case with full stops between its sentences came back with a capital on each; postProcess lowers only the first letter, so the middle is the model's to keep",
+    "why": "a message typed in lower case with full stops between its sentences came back with a capital on each; postProcess lowers only the first letter, so the middle is the model's to keep. Any capital fails it, not only one after a full stop",
     "kind": "sent",
     "to": "English",
     "text": "завтра школы не будет. учитель заболел. погода хорошая, пойдем гулять",
-    "mustNotExact": [
-      ". T",
-      ". W",
-      ". A",
-      ". B",
-      ". S",
-      ". N",
-      ". M",
-      ". H",
-      ". L",
-      ". O",
-      ". P",
-      ". Y",
-      ". D",
-      ". G",
-      ". F",
-      ". C",
-      ". K"
-    ],
+    "lowercase": true,
     "group": "case"
   },
   {
@@ -1520,11 +1493,7 @@
         "i've"
       ]
     ],
-    "mustNotExact": [
-      "I have",
-      "I've",
-      "I has"
-    ],
+    "lowercase": true,
     "group": "case"
   }
 ]

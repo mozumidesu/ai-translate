@@ -27,6 +27,13 @@
  * wrong for capitals. Where case is the lesson, "mustExact", "mustNotExact" and
  * "anyOfExact" take the same shapes and compare the answer as it is: a message
  * typed in lower case stays in lower case, "TOLD YOU" stays shouted.
+ * "lowercase": true says the answer holds no capital at all: any letter that
+ * has case and is upper case fails the run and is named. A script with no case
+ * (Japanese, Arabic) never counts, and for a correction only the corrected
+ * message is read, not the "why:" line under it. "allowCapitals" lists whole
+ * words that may keep theirs, those the plugin or the language puts there:
+ * ["I", "Anna"]. A word is a run of letters, so "I" also covers "I'm" and
+ * "I'll"; a capital inside a longer word ("McDonald") needs the word itself.
  * "author" names who wrote the message, and "direct" makes its chat one
  * between the reader and that one person.
  *
@@ -184,6 +191,11 @@ function settingsFor(kase, provider) {
     };
 }
 
+/** The first word of the text that carries a capital and is not allowed to, or undefined. */
+function firstCapital(text, allowed = []) {
+    return (text.match(/\p{L}+/gu) ?? []).find(word => /[\p{Lu}\p{Lt}]/u.test(word) && !allowed.includes(word));
+}
+
 /** What went wrong with one answer, or nothing when it is right. */
 function faults(kase, text) {
     const said = text.toLowerCase();
@@ -200,6 +212,11 @@ function faults(kase, text) {
     // a comma it added and then dropped unseen, is what fails the case.
     const shown = kase.unchanged && !sameMessage(kase.text, splitCorrection(text).native);
 
+    // A correction is a message and a "why:" line in the reader's language;
+    // only the message is typed by the writer.
+    const typed = kase.kind === "correct" ? splitCorrection(text).native : text;
+    const capital = kase.lowercase ? firstCapital(typed, kase.allowCapitals) : undefined;
+
     return [
         ...missing.map(p => `missing ${JSON.stringify(p)}`),
         ...present.map(p => `says ${JSON.stringify(p)}`),
@@ -207,6 +224,7 @@ function faults(kase, text) {
         ...missingExactly.map(p => `missing exactly ${JSON.stringify(p)}`),
         ...presentExactly.map(p => `says exactly ${JSON.stringify(p)}`),
         ...noneOfExactly.map(list => `missing exactly any of ${list.map(p => JSON.stringify(p)).join(" / ")}`),
+        ...(capital ? [`has a capital: ${JSON.stringify(capital)}`] : []),
         ...(shown ? ["a correction would be shown"] : [])
     ];
 }
@@ -229,6 +247,7 @@ if (DRY) {
         if (kase.mustExact?.length) console.log(`  must, as typed      ${kase.mustExact.join(" · ")}`);
         if (kase.mustNotExact?.length) console.log(`  must not, as typed  ${kase.mustNotExact.join(" · ")}`);
         for (const list of kase.anyOfExact ?? []) console.log(`  one of, as typed    ${list.join(" / ")}`);
+        if (kase.lowercase) console.log(`  lower case throughout${kase.allowCapitals?.length ? `, but may keep: ${kase.allowCapitals.join(" · ")}` : ""}`);
         if (kase.unchanged) console.log("  unchanged, by its words");
     }
     console.log(`\n${chosen.filter(c => !c.skip).length} case(s) would be asked, nothing was.`);
