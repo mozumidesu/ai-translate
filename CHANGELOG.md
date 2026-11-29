@@ -57,6 +57,15 @@ when `release` moves.
 
 ### Fixed
 
+- **AI Learn no longer raises the "i" you typed small.** "i has been waiting
+  for you" came back "I have been waiting for you" on some models: the grammar
+  was right and the capital was a change to how you type, not a mistake. A
+  correction now keeps the lower case of a word you wrote small, "i", "i'll" or
+  the first letter of a sentence, and still changes the words it corrected.
+  Your own capitals, names and words the correction replaced are left as they
+  were, and so is the line explaining the mistake. German keeps its capitals,
+  because there a capital can be the correction.
+
 - **A word drawn out for feeling is translated, then drawn out.** "nooo!!"
   came in as "нууу!!", another word, or as "nooo" left in English; it is now
   "нееет!!", and "нееет" goes out as "nooo", "yesss" comes in as "дааа". A bare

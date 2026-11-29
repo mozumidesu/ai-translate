@@ -19,7 +19,7 @@ import type { Dialect } from "./dialect";
 import { appName, config, dialect, isDirect, meId, notice, recent } from "./host";
 import { keepPieces } from "./keep";
 import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, UNLISTED, writtenIn } from "./languages";
-import { sameMessage } from "./learn";
+import { keepWritersCase, sameMessage } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
@@ -611,7 +611,8 @@ function correctPrompt(target: string, reads: string) {
         // the same habit by another mechanism. Both classes are named, and "im"
         // stays 9 runs out of 10. Commas are left out on purpose: one added
         // between clauses is dropped unseen by the word comparison, and naming
-        // them as well brought "I'm" back 9 runs out of 10.
+        // them as well brought "I'm" back 9 runs out of 10. A model still
+        // raised "i" now and then, so postProcess puts the writer's case back.
         "- Keep their voice. The register, the slang, the capitals, the punctuation and the length all stay as they are; a blunt sentence stays blunt. Capital letters and the apostrophes people leave out while typing are never corrections: a message typed in lower case is not a message with a mistake in it, and raising \"i\" or \"i'll\" or the first letter of a sentence, or putting the apostrophe back into \"im\" or \"dont\", changes how somebody types rather than correcting what they wrote.",
         "- Keep emoji, :shortcodes:, mentions, links and code exactly as written.",
         `- If the message is already the way a native speaker of ${target} would write it, answer with the message itself, word for word and with nothing added.`,
@@ -1013,7 +1014,13 @@ function postProcess(original: string, translated: string, target: string, kind:
 
     // An explanation is not a version of the message, so none of the rules
     // below — punctuation, capitals, line markers — have anything to say about it.
-    if (kind === "explain" || kind === "correct") return t;
+    if (kind === "explain") return t;
+
+    // A correction raising the "i" or the first letter the writer typed small
+    // taught a way of typing, not a mistake; the prompt says so and is not
+    // always obeyed. German capitalises its nouns, so there a capital can be the
+    // correction itself.
+    if (kind === "correct") return isLanguage(target, "german") ? t : keepWritersCase(source, t);
 
     // A message written on one line stays on one. A line a sentence is the model's
     // habit, not the writer's, and joining the lines loses nothing, so none is asked for.

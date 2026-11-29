@@ -1221,6 +1221,54 @@ learn("a Turkish İ leaves the marks on the words that changed",
     ["İstanbul", "çok", "güzel", "*bir", "*şehir"]);
 learn("and its capital alone is no correction", sameMessage("istanbul çok güzel bir şehir", "İstanbul çok güzel bir şehir"), true);
 
+// The prompt says a raised "i" is no correction and gpt-oss-120b raised it anyway:
+// "i has been waiting" came back "I have been waiting". The grammar is right and
+// the capital is the fault, so the writer's case is put back in code, on the
+// words the correction left otherwise the same, and never in the reason.
+learn("a raised i is put back and the reason is untouched",
+    await translated("correct", "i has two cats", "I have two cats\nwhy: \"i has\" should be \"I have\", because \"I\" takes \"have\""),
+    "i have two cats\nwhy: \"i has\" should be \"I have\", because \"I\" takes \"have\"");
+learn("a raised contraction stays as the writer typed it",
+    await translated("correct", "i'll go to the shop tomorow", "I'll go to the shop tomorrow\nwhy: \"tomorow\" is spelt \"tomorrow\""),
+    "i'll go to the shop tomorrow\nwhy: \"tomorow\" is spelt \"tomorrow\"");
+learn("so does the first letter of a sentence the writer began small",
+    await translated("correct", "we was late. he go home", "We were late. He went home\nwhy: \"we was\" is \"we were\""),
+    "we were late. he went home\nwhy: \"we was\" is \"we were\"");
+learn("a capital the writer typed is theirs and stays",
+    await translated("correct", "I has a cat", "I have a cat\nwhy: \"I has\" should be \"I have\""),
+    "I have a cat\nwhy: \"I has\" should be \"I have\"");
+learn("a name the writer capitalised stays",
+    await translated("correct", "i seen Maria yesterday", "I saw Maria yesterday\nwhy: \"seen\" needs \"have\"; the past is \"saw\""),
+    "i saw Maria yesterday\nwhy: \"seen\" needs \"have\"; the past is \"saw\"");
+learn("a word the correction replaced is not the writer's to keep small",
+    await translated("correct", "me go to the market today", "I go to the market today\nwhy: \"me\" is \"I\" as a subject"),
+    "I go to the market today\nwhy: \"me\" is \"I\" as a subject");
+learn("a message of several lines is put right in each of them",
+    await translated("correct", "i has a dog\ni has a cat", "I have a dog\nI have a cat\nwhy: \"i has\" should be \"i have\""),
+    "i have a dog\ni have a cat\nwhy: \"i has\" should be \"i have\"");
+learn("a correction with no reason is put right all the same",
+    await translated("correct", "i has the keys", "I have the keys"),
+    "i have the keys");
+learn("and a raised letter is no correction to show",
+    sameMessage("i have the keys with me", splitCorrection(
+        await translated("correct", "i have the keys with me", "I have the keys with me")).native),
+    true);
+settings.sentLanguage = "Russian";
+learn("a Russian correction where nothing was raised is left as it is",
+    await translated("correct", "я вчера ходить в кино", "я вчера ходил в кино\nwhy: \"вчера\" ставит предложение в прошедшее время"),
+    "я вчера ходил в кино\nwhy: \"вчера\" ставит предложение в прошедшее время");
+learn("and one that kept the writer's capital is left as it is",
+    await translated("correct", "Мы вчера ходить в кино", "Мы вчера ходили в кино\nwhy: \"ходить\" стоит в прошедшем времени: \"ходили\""),
+    "Мы вчера ходили в кино\nwhy: \"ходить\" стоит в прошедшем времени: \"ходили\"");
+learn("while a Russian first letter that was raised goes back down",
+    await translated("correct", "мы вчера ходить в театр", "Мы вчера ходили в театр\nwhy: \"ходить\" стоит в прошедшем времени"),
+    "мы вчера ходили в театр\nwhy: \"ходить\" стоит в прошедшем времени");
+settings.sentLanguage = "German";
+learn("German keeps the capitals of its nouns, which can be the correction itself",
+    await translated("correct", "ich habe einen hund und eine katze", "Ich habe einen Hund und eine Katze\nwhy: Nomen werden großgeschrieben"),
+    "Ich habe einen Hund und eine Katze\nwhy: Nomen werden großgeschrieben");
+settings.sentLanguage = "English";
+
 // --- the providers, in order
 
 const shaped = () => readSlots().map(s => [s.provider, keyOf(s), modelOf(s), isReady(s)]);
