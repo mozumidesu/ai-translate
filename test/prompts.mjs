@@ -296,6 +296,51 @@ for (const [kind, text, answer] of [
     const prompt = await promptFor(kind, text, answer);
     for (const phrase of DRAWN) check(`a drawn-out sound still brings the rules, beside "I'll" or not: ${kind} "${text}"`, { name: `${kind} with a drawn-out sound`, text: prompt }, phrase);
 }
+// The clause on faces was ~45 tokens of the line that keeps things as typed, sent with every message
+// though most draw nothing. It now goes, after the part every message shares, only with one that draws.
+const FACES = "- Anything drawn rather than written — kaomoji and emoticons such as ^^ , :3 , TT , xd , ;-; , o_O — is copied character for character, slashes and backslashes included.";
+const DRAWS = [
+    ["sent", "ну ладно, завтра увидимся :3", "[ru] okay, see you tomorrow :3"],
+    ["received", "okay then, see you tomorrow :3", "[en] ладно, до завтра :3"],
+    ["sent", "я опять проспал TT", "[ru] I overslept again TT"],
+    ["received", "thanks for the help ^^", "[en] спасибо за помощь ^^"],
+    ["sent", "ура, я сдал экзамен (ﾉ◕ヮ◕)ﾉ", "[ru] yay, I passed the exam (ﾉ◕ヮ◕)ﾉ"],
+    ["received", "あら、ねーちゃん！気分いいね！(≧∇≦)b", "[ja] о, сестрёнка! настроение отличное! (≧∇≦)b"],
+    ["sent", "ахах ну ты даёшь xd", "[ru] haha you're something xd"],
+    ["received", "lmao XD", "[en] ахах XD"],
+    ["sent", "спасибо)", "[ru] thanks)"],
+    ["received", "i missed the bus ;-;", "[en] я опоздал на автобус ;-;"],
+    ["received", "진짜 ㅠㅠ", "[ko] правда ㅠㅠ"],
+    ["sent", "ну вот o_O", "[ru] well then o_O"],
+    ["received", "love you <3", "[en] люблю тебя <3"],
+    ["sent", "привет ʕ•ᴥ•ʔ", "[ru] hi ʕ•ᴥ•ʔ"],
+    ["received", "sure ( ͡° ͜ʖ ͡°)", "[en] конечно ( ͡° ͜ʖ ͡°)"],
+    ["received", "hi all o/", "[en] всем привет o/"]
+];
+for (const [kind, text, answer] of DRAWS) {
+    const prompt = await promptFor(kind, text, answer);
+    check(`a face brings the rule on faces: ${kind} "${text}"`, { name: `${kind} with a face`, text: prompt.slice(prompt.indexOf("Answer format:")) }, FACES);
+    absent(`and only below the line every message shares: ${kind} "${text}"`, { name: `${kind} with a face`, text: prompt.slice(0, prompt.indexOf("Answer format:")) }, "drawn rather than written");
+}
+for (const [kind, text, answer] of [
+    ["sent", "привет, как дела?", "[ru] hi, how are you?"],
+    ["received", "what?! no way...", "[en] что?! не может быть..."],
+    ["sent", "встречаемся в 10:30 (у входа)", "[ru] we meet at 10:30 (at the entrance)"],
+    ["received", "it's 20°C, 50% off, $5 at https://example.com/a_b", "[en] 20°C, скидка 50%, $5"],
+    ["received", "ありがとう～、ジョン・スミスさん！", "[ja] спасибо, Джон Смит!"],
+    ["received", "نعم، أعجبني؟", "[ar] да, мне понравилось?"],
+    ["sent", "👍🏽 ок, 2+2=4", "[ru] 👍🏽 ok, 2+2=4"],
+    ["received", "❤️ 1️⃣ see [the docs](https://example.com/docs)", "[en] ❤️ 1️⃣ смотри [документацию](https://example.com/docs)"],
+    // Kept as a placeholder by core/keep.ts, so the model never sees the face itself.
+    ["sent", "ура \\o/", "[ru] yay {{1}}"]
+]) {
+    absent(`nothing drawn, so no rule on faces: ${kind} "${text}"`, { name: `${kind} with nothing drawn`, text: await promptFor(kind, text, answer) }, "drawn rather than written");
+}
+absent("no rule on faces with a plain message", OUT, "drawn rather than written");
+absent("both ways", IN, "drawn rather than written");
+// With the rule there when it can matter, the register line does not list faces again.
+absent("the register line no longer lists faces", OUT, "kaomoji (TT");
+
 check("Vietnamese negation frame", FULL_IN, "có … đâu");
 absent("Vietnamese negation frame: not with a message in English", IN, "có … đâu");
 // "Some kind of queen?" came back as "Какой-то королевой?", 3 runs out of 10:
@@ -804,7 +849,7 @@ writer("and a host that does not say adds nothing", collectContext("c", undefine
 // prompt said before a host could say anything else. These are those prompts'
 // own words, the whole of the rule rather than a part of it: a change to any
 // of them is a change to what every Discord user's provider is sent.
-const DISCORD_DRAWS = "emoji, :shortcodes:, custom emoji <:name:123>, mentions <@123>, roles <@&123>, channels <#123>, timestamps <t:123:R>, URLs, inline `code` and ```code blocks```, spoilers ||like this||, and anything that is drawn rather than written — kaomoji and emoticons such as \\ ^^ / , \\o/ , :3 , TT , ¯\\_(ツ)_/¯ — which must be copied character for character, slashes and backslashes included. Markdown that starts a line — headings (#, ##, ###), subtext (-#), quotes (>), bullets (- or *) and numbered list markers — must stay at the start of that line, exactly as written";
+const DISCORD_DRAWS = "emoji, :shortcodes:, custom emoji <:name:123>, mentions <@123>, roles <@&123>, channels <#123>, timestamps <t:123:R>, URLs, inline `code` and ```code blocks```, spoilers ||like this||. Markdown that starts a line — headings (#, ##, ###), subtext (-#), quotes (>), bullets (- or *) and numbered list markers — must stay at the start of that line, exactly as written";
 
 check("a host that names no app is Discord", OUT, "You are a translation engine inside a Discord chat client. Translate the user's message into");
 check("an incoming message too", IN, "Translate this Discord message into");
@@ -850,7 +895,7 @@ for (const where of [OTHER_OUT, OTHER_IN, OTHER_EXPLAIN]) absent("and Discord is
 // A chat that draws no markdown is not told to guard any, which costs tokens
 // on every message and sends a model looking for what is not there.
 for (const where of [OTHER_OUT, OTHER_IN]) {
-    check("what every chat has is still kept as typed", where, "- Keep these EXACTLY as they are: emoji, :shortcodes:, URLs, inline `code` and ```code blocks```, and anything that is drawn rather than written");
+    check("what every chat has is still kept as typed", where, "- Keep these EXACTLY as they are: emoji, :shortcodes:, URLs, inline `code` and ```code blocks```.\n");
     absent("ids it does not write are not guarded", where, "custom emoji <:name:123>");
     absent("nor spoilers", where, "spoilers ||like this||");
     absent("nor markdown at the start of a line", where, "Markdown that starts a line");
@@ -890,7 +935,7 @@ useHost({ ...host, appName: () => "Telegram", dialect: () => "telegram" });
 
 const TG_OUT = { name: "outgoing in Telegram", text: await promptFor("sent", "привет как дела", "[ru] hi, how are you") };
 const TG_IN = { name: "incoming in Telegram", text: await promptFor("received", "hi how are you", "[en] привет, как дела") };
-const TELEGRAM_DRAWS = "emoji, :shortcodes:, mentions @username, URLs, inline `code` and ```code blocks```, bold **like this**, italic __like this__, strikethrough ~~like this~~, spoilers ||like this||, links [like this](https://example.com), and anything that is drawn rather than written — kaomoji and emoticons such as \\ ^^ / , \\o/ , :3 , TT , ¯\\_(ツ)_/¯ — which must be copied character for character, slashes and backslashes included";
+const TELEGRAM_DRAWS = "emoji, :shortcodes:, mentions @username, URLs, inline `code` and ```code blocks```, bold **like this**, italic __like this__, strikethrough ~~like this~~, spoilers ||like this||, links [like this](https://example.com)";
 
 check("Telegram is named", TG_OUT, "You are a translation engine inside a Telegram chat client.");
 for (const where of [TG_OUT, TG_IN]) {

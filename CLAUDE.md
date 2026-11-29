@@ -164,7 +164,9 @@ a rule anywhere: do not create one.
 - What the chat is called and what it draws itself (mentions, spoilers, line
   markdown) come from the host's dialect, `core/dialect.ts`; the wording of the
   rule stays here. A host that says nothing is Discord, and Discord's prompts
-  stay byte for byte what they were, which `test/prompts.mjs` pins.
+  stay byte for byte what they were, which `test/prompts.mjs` pins, but for
+  one deliberate change: the clause on faces left that rule for every dialect
+  alike, and goes only with a message that draws one.
 - What varies per message goes after the "Answer format" line, under "For this
   message in particular:". Everything above it stays byte-identical from message
   to message, which a check enforces, so providers can cache it.
@@ -187,7 +189,7 @@ fewer for a longer message, none past 200 characters.
 ## Running things
 
 ```
-node test/prompts.mjs      # 523 checks; needs esbuild
+node test/prompts.mjs      # 567 checks; needs esbuild
 node test/log.mjs          # 36 checks on the log and on error notices; needs esbuild
 node test/keys.mjs         # 100 checks: a pasted key cleaned, each provider's answers judged, saved slots read, the check logged, a translation's notice for them; needs esbuild
 node test/defaults.mjs     # does the browser build still agree with the settings page; needs esbuild

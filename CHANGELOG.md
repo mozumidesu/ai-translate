@@ -46,6 +46,10 @@ when `release` moves.
   plugin puts those back itself. A translation into a language with no
   example of its own of the familiar "you" is no longer handed six other
   languages' examples; Russian now gets its own, "ты" rather than "вы".
+- **Every message costs about 55 to 65 fewer tokens.** The instruction to copy
+  faces such as ":3", "TT", "^^" or "(ﾉ◕ヮ◕)ﾉ" exactly went with every
+  message; now it goes only with a message that draws one, and a message
+  with a stray bracket, like "спасибо)", counts as drawing one.
 - **The conversation sent along with a message is smaller.** Up to three
   earlier messages go with one you send and up to four with one you read,
   and fewer when they cannot help: two for a message of a sentence or two,

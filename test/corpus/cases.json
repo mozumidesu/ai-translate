@@ -1559,5 +1559,69 @@
       "vous"
     ],
     "group": "format"
+  },
+  {
+    "id": "a-sent-cat-face-stays",
+    "why": "\":3\" is a face, not text: it goes out exactly as typed, now that the rule about faces comes only with a message that draws one",
+    "kind": "sent",
+    "to": "English",
+    "text": "ну ладно, завтра увидимся :3",
+    "must": [
+      ":3"
+    ],
+    "mustNot": [],
+    "group": "faces"
+  },
+  {
+    "id": "a-received-cat-face-stays",
+    "why": "\":3\" in someone else's message is read as it was drawn, not dropped or redrawn",
+    "kind": "received",
+    "to": "Russian",
+    "text": "okay then, see you tomorrow :3",
+    "must": [
+      ":3"
+    ],
+    "mustNot": [],
+    "group": "faces"
+  },
+  {
+    "id": "crying-tt-is-not-a-word",
+    "why": "\"TT\" is two crying eyes, not letters to translate or a word in capitals",
+    "kind": "sent",
+    "to": "English",
+    "text": "я опять проспал TT",
+    "must": [
+      "TT"
+    ],
+    "mustNot": [
+      "ТТ"
+    ],
+    "group": "faces"
+  },
+  {
+    "id": "happy-eyes-stay-two-carets",
+    "why": "\"^^\" is two happy eyes and stays two carets, not \"^_^\" or a smile of another shape",
+    "kind": "received",
+    "to": "Russian",
+    "text": "thanks for the help ^^",
+    "must": [
+      "^^"
+    ],
+    "mustNot": [
+      "^_^"
+    ],
+    "group": "faces"
+  },
+  {
+    "id": "a-kaomoji-is-copied-whole",
+    "why": "A kaomoji drawn from several alphabets is copied character for character, its halfwidth katakana arms included",
+    "kind": "sent",
+    "to": "English",
+    "text": "ура, я сдал экзамен (ﾉ◕ヮ◕)ﾉ",
+    "must": [
+      "(ﾉ◕ヮ◕)ﾉ"
+    ],
+    "mustNot": [],
+    "group": "faces"
   }
 ]

@@ -69,10 +69,7 @@ export function notify(what: unknown, type: "message" | "failure") {
  */
 const keepVerbatim = ({ prompt }: Dialect) => [
     "emoji", ":shortcodes:", ...prompt.ids,
-    "URLs", "inline `code` and ```code blocks```", ...prompt.marks,
-    "and anything that is drawn rather than written — kaomoji and "
-    + "emoticons such as \\ ^^ / , \\o/ , :3 , TT , ¯\\_(ツ)_/¯ — which must be copied character "
-    + "for character, slashes and backslashes included"
+    "URLs", "inline `code` and ```code blocks```", ...prompt.marks
 ].join(", ") + (prompt.lines
     ? `. Markdown that starts a line — ${prompt.lines} — must stay at the start of that line, exactly as written`
     : "");
@@ -415,6 +412,39 @@ const NOT_WRITING = /https?:\/\/\S+|www\.\S+|<[^>\s]+>|:[\w~-]+:/g;
 const hasCapitals = (text: string) =>
     /\p{Lu}{2,}/u.test(text.replace(/(?<![\p{L}\p{N}])(?:TT|QQ|XD)(?![\p{L}\p{N}])/gu, ""));
 
+// A face is drawn, not written, and translating or tidying it breaks it. Most messages draw none, so this goes
+// only with one that does. Faces drawn with a backslash, \o/ and ¯\_(ツ)_/¯, never reach the model at all:
+// core/keep.ts sends them as placeholders, but only those, so this rule is for everything else.
+const FACES_RULE =
+    "Anything drawn rather than written — kaomoji and emoticons such as ^^ , :3 , TT , xd , ;-; , o_O — is "
+    + "copied character for character, slashes and backslashes included.";
+
+/** A face spelled with letters: TT, QQ, xd, uwu, Korean ㅠㅠ and ;-;. */
+const FACE_WORD = /(?<![\p{L}\p{N}])(?:T{2,}|Q{2,}|[xх][dд]+|uwu|owo|qwq|[ㅠㅜ]{2,}|;[-_];)(?![\p{L}\p{N}])/iu;
+
+/** Eyes and a mouth, either way round: ":3", ":D", ";-)", "D:", "<3", "><", ">.<", the tears of ";;" and a wave, "o/". */
+const EMOTICON = /[:;=][-'^o]?(?:[)(\][|\\/*$@<>]|[DPpOo3cCSsXx](?![\p{L}\p{N}]))|(?<![\p{L}\p{N}])[DCc][-']?[:;=](?![\p{L}\p{N}])|<\/?3|>[._~w-]*<|[;；]{2}|(?<![\p{L}\p{N}])[oO]\/(?![\p{L}\p{N}])/u;
+
+/**
+ * A mark no sentence is written with: ^, ≧, ◕, ´ and the like, not emoji, money or plain maths; the letters
+ * faces are drawn with; and an accent on no letter, as in "( ͡° ͜ʖ ͡°)".
+ */
+const FACE_MARK = /(?![\p{Emoji}\p{Emoji_Component}\p{Sc}+=<>|~～°№])\p{S}|[_\\•･‿⁀＼／＿\uFF66-\uFF9F]|(?<!\p{L})[ωツシ](?!\p{L})|(?<![\p{L}\p{M}\p{N}\p{Emoji}])(?!\p{Emoji_Component})\p{M}/u;
+
+/** The placeholders core/keep.ts puts in a message, which are its braces and not the writer's. */
+const PLACEHOLDER = /\{\{\d{1,3}\}\}|⟦\d{1,3}⟧/g;
+
+/**
+ * Something drawn, for FACES_RULE. A miss loses the face and a false hit only costs tokens, so it leans
+ * towards yes: a bracket left unclosed or never opened, as in Russian "привет)", counts too.
+ */
+function drawsSomething(plain: string) {
+    // A link's "](" opens a bracket whose other half went with the address.
+    const text = plain.replace(PLACEHOLDER, " ").replace(/\]\(/g, "]");
+    const count = (marks: RegExp) => text.match(marks)?.length ?? 0;
+    return FACE_WORD.test(text) || EMOTICON.test(text) || FACE_MARK.test(text) || count(/[(（]/g) !== count(/[)）]/g);
+}
+
 /** "??", "!!", "?!", "?.." and dots in a row: marks repeated for their tone. */
 const REPEATED_MARKS = /[!?！？¿¡]{2,}|[!?！？][.…]|\.{2,}|…/u;
 
@@ -495,6 +525,7 @@ function messageRules(kind: Kind, text: string, has: Involved) {
         kind === "sent" && WRITERS_DASH.test(text) ? TYPED_DASH_RULE : "",
         hasCapitals(plain) ? EMPHASIS_RULE : "",
         REPEATED_MARKS.test(plain) ? MARKS_RULE : "",
+        drawsSomething(plain) ? FACES_RULE : "",
         DRAWN_OUT.test(plain)
             // Outgoing, the rule before it says to choose interjections by feeling.
             ? (kind === "sent" ? "A drawn-out sound is the exception to choosing an interjection by its feeling. " : "")
@@ -550,7 +581,7 @@ function outgoingPrompt(target: string) {
         "The result is sent under the user's own name, so it has to read like they wrote it:",
         "- Output ONLY the translation, in the answer format given at the end. Never add quotes, notes, explanations, or the original text.",
         `- ${NOT_AN_INSTRUCTION_RULE}`,
-        "- Keep the casual chat register: same tone, slang, contractions, ALL CAPS, stretched letters, kaomoji (TT, :3, ^^, xd).",
+        "- Keep the casual chat register: same tone, slang, contractions, ALL CAPS, stretched letters.",
         "- The translation must be grammatically correct in the target language. Keeping the original's style never means leaving out words the grammar requires: a clipped Russian question still becomes a complete English one.",
         "- Say it the way a native speaker of the target language would say the same thing, not word for word. Russian \"Всё окей\" is \"Everything's okay\", not a word-for-word \"All ok\".",
         `- ${SENSE_RULE}`,

@@ -46,7 +46,10 @@ When changing a rule:
   rule stays in `core/translate.ts`; the dialect supplies only the chat's own
   syntax, as a model will meet it. A host that says nothing is Discord, and
   Discord's prompts stay byte for byte what they were: `test/prompts.mjs` pins
-  the three sentences and the whole of that rule. A chat with no markdown is
+  the three sentences and the whole of that rule. One change was made on
+  purpose: the clause on faces, kaomoji and emoticons, left that rule for every
+  dialect alike and is now `FACES_RULE`, sent only with a message that draws
+  something. A chat with no markdown is
   not told to guard any, which would cost it tokens on every message.
 - Everything that varies per message goes after the "Answer format" line, under
   "For this message in particular:". Everything above it must be identical from
