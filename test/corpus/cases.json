@@ -348,6 +348,7 @@
       "are",
       "why:"
     ],
+    "lowercase": true,
     "group": "learn"
   },
   {
@@ -360,6 +361,9 @@
       "ten minutes"
     ],
     "unchanged": true,
+    "mustExact": [
+      "i'll be there in about ten minutes"
+    ],
     "group": "learn"
   },
   {
@@ -376,6 +380,11 @@
       "i'm"
     ],
     "unchanged": true,
+    "mustExact": [
+      "ok im gonna head out now",
+      " see ya tomorrow"
+    ],
+    "lowercase": true,
     "group": "learn"
   },
   {
@@ -554,11 +563,11 @@
   },
   {
     "id": "a-message-typed-loosely-in-the-target-goes-as-typed",
-    "why": "the same with a message a model is tempted to tidy: lower case, no apostrophes. Tidied, it is no longer what was typed, and it was already in the language it goes out in. With the fix it went as typed 10 runs of 10 for gpt-oss-120b and 5 of 5 for gpt-oss-20b and qwen3.8-27b",
+    "why": "the same with a message a model is tempted to tidy: lower case, no apostrophes. Tidied, it is no longer what was typed, and it was already in the language it goes out in. With the fix it went as typed 10 runs of 10 for gpt-oss-120b and 5 of 5 for gpt-oss-20b and qwen3.8-27b. Compared as typed: a raised \"I\" or a capital first letter is the same failure",
     "kind": "sent",
     "to": "English",
     "text": "im gonna be late, dont wait for me",
-    "must": [
+    "mustExact": [
       "im gonna be late, dont wait for me"
     ],
     "group": "tag"
@@ -819,5 +828,1116 @@
         "text": "nm u?"
       }
     ]
+  },
+  {
+    "id": "a-drawn-out-no-is-a-word",
+    "why": "\"nooo!!\" came back as \"нууу!!\" 8 runs out of 11 and as \"нооо\" 3: the sound kept, the word lost. It is \"no\" said long, so it is \"нееет\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "nooo!! that's so sad",
+    "anyOf": [
+      [
+        "нее"
+      ]
+    ],
+    "mustNot": [
+      "нуу",
+      "нооо",
+      "nooo"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-no-with-context",
+    "why": "the same with a conversation in English above it, as Discord sends by default: \"nooo\" was left in Latin 3 runs out of 3",
+    "kind": "received",
+    "to": "Russian",
+    "text": "nooo!! that's so sad",
+    "anyOf": [
+      [
+        "нее"
+      ]
+    ],
+    "mustNot": [
+      "нуу",
+      "нооо",
+      "nooo"
+    ],
+    "context": [
+      {
+        "who": "them",
+        "name": "Sam",
+        "text": "how was your day?"
+      },
+      {
+        "who": "me",
+        "name": "Me",
+        "text": "long, still at work"
+      },
+      {
+        "who": "them",
+        "name": "Sam",
+        "text": "want to come over later?"
+      },
+      {
+        "who": "me",
+        "name": "Me",
+        "text": "can't, i have to be up early tomorrow"
+      }
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-yes-is-a-word",
+    "why": "a word drawn out is translated as the word and drawn out in the other language: \"yesss\" is \"дааа\", not \"йесс\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "yesss finally!! it works",
+    "anyOf": [
+      [
+        "даа"
+      ]
+    ],
+    "mustNot": [
+      "йес",
+      "yess",
+      "есс"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-yes-into-spanish",
+    "why": "the same into a language that stretches its own vowel: \"yesss\" is \"síii\"",
+    "kind": "received",
+    "to": "Spanish",
+    "text": "yesss finally!! it works",
+    "anyOf": [
+      [
+        "síi",
+        "sii",
+        "síí"
+      ]
+    ],
+    "mustNot": [
+      "yess"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-net-is-a-word",
+    "why": "the other way round: \"нееет\" is \"nooo\", never \"nyeee\"",
+    "kind": "sent",
+    "to": "English",
+    "text": "нееет, я опять опоздал на автобус",
+    "anyOf": [
+      [
+        "noo"
+      ]
+    ],
+    "mustNot": [
+      "nyee",
+      "neee",
+      "nye"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-net-with-context",
+    "why": "the same with a conversation above it",
+    "kind": "sent",
+    "to": "English",
+    "text": "нееет, подождите меня",
+    "anyOf": [
+      [
+        "noo"
+      ]
+    ],
+    "mustNot": [
+      "nyee",
+      "neee",
+      "nye"
+    ],
+    "context": [
+      {
+        "who": "them",
+        "name": "Sam",
+        "text": "ты где?"
+      },
+      {
+        "who": "me",
+        "name": "Me",
+        "text": "уже еду"
+      },
+      {
+        "who": "them",
+        "name": "Sam",
+        "text": "мы уже начали"
+      }
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-net-into-spanish",
+    "why": "\"нееет\" into Spanish is \"nooo\", not a sound copied from Russian",
+    "kind": "sent",
+    "to": "Spanish",
+    "text": "нееет, я опять опоздал на автобус",
+    "anyOf": [
+      [
+        "noo"
+      ]
+    ],
+    "mustNot": [
+      "nyee",
+      "neee",
+      "nye"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-net-into-japanese",
+    "why": "Japanese draws a word out with ー or a small vowel, and \"нееет\" is not to be spelled out in katakana",
+    "kind": "sent",
+    "to": "Japanese",
+    "text": "нееет, я опять опоздал на автобус",
+    "anyOf": [
+      [
+        "ー",
+        "ぁ",
+        "ぃ",
+        "ぅ",
+        "ぇ",
+        "ぉ",
+        "ああ",
+        "いい",
+        "ええ",
+        "っっ"
+      ]
+    ],
+    "mustNot": [
+      "ニェ",
+      "ネー",
+      "ネェ",
+      "нее"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-sound-keeps-its-sound",
+    "why": "a bare sound keeps its sound and its length: \"Ооо, класс\" is \"Ooo, cool\", never \"Oh, cool\"",
+    "kind": "sent",
+    "to": "English",
+    "text": "Ооо, класс",
+    "anyOf": [
+      [
+        "ooo"
+      ]
+    ],
+    "mustNot": [
+      "oh,",
+      "oh "
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "a-drawn-out-sound-coming-in",
+    "why": "the same coming in: \"mmm\" is \"ммм\", not a word put in its place",
+    "kind": "received",
+    "to": "Russian",
+    "text": "mmm that smells so good",
+    "anyOf": [
+      [
+        "ммм"
+      ]
+    ],
+    "mustNot": [
+      "хм",
+      "mmm",
+      "ням"
+    ],
+    "group": "stretch"
+  },
+  {
+    "id": "you-is-the-reader-in-a-dm",
+    "why": "in a one-to-one chat \"you\" is the reader, whose gender the settings know, and the model guessed it: \"unless you are\" came back feminine. A reader set as female",
+    "kind": "received",
+    "to": "Russian",
+    "text": "you were right all along, sorry",
+    "anyOf": [
+      [
+        "была права"
+      ]
+    ],
+    "mustNot": [
+      "был прав",
+      "(а)"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-is-the-reader-in-a-dm-male",
+    "why": "the same for a reader set as male",
+    "kind": "received",
+    "to": "Russian",
+    "text": "you were right all along, sorry",
+    "anyOf": [
+      [
+        "был прав"
+      ]
+    ],
+    "mustNot": [
+      "была",
+      "(а)"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "male"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-is-a-guess-outside-a-dm",
+    "why": "the same message where the chat is not said to be one-to-one: no rule, what the model guesses by itself, to compare against",
+    "kind": "received",
+    "to": "Russian",
+    "text": "you were right all along, sorry",
+    "anyOf": [
+      [
+        "была права"
+      ]
+    ],
+    "mustNot": [
+      "был прав",
+      "(а)"
+    ],
+    "author": "Sam",
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-are-ready-in-a-dm",
+    "why": "a short adjective addressed to the reader: \"are you ready?\" to a reader set as female is \"готова\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "are you ready? we leave in ten minutes",
+    "anyOf": [
+      [
+        "готова"
+      ]
+    ],
+    "mustNot": [
+      "готов?",
+      "готов ",
+      "(а)"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-are-ready-outside-a-dm",
+    "why": "the same with no rule, to compare against",
+    "kind": "received",
+    "to": "Russian",
+    "text": "are you ready? we leave in ten minutes",
+    "anyOf": [
+      [
+        "готова"
+      ]
+    ],
+    "mustNot": [
+      "готов?",
+      "готов ",
+      "(а)"
+    ],
+    "author": "Sam",
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-is-the-reader-in-polish",
+    "why": "Polish marks the person spoken to in its past tense: \"you were right\" to a reader set as female is \"miałaś rację\"",
+    "kind": "received",
+    "to": "Polish",
+    "text": "you were right all along, sorry",
+    "anyOf": [
+      [
+        "miałaś"
+      ]
+    ],
+    "mustNot": [
+      "miałeś"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-is-a-guess-in-polish",
+    "why": "the same with no rule, to compare against",
+    "kind": "received",
+    "to": "Polish",
+    "text": "you were right all along, sorry",
+    "anyOf": [
+      [
+        "miałaś"
+      ]
+    ],
+    "mustNot": [
+      "miałeś"
+    ],
+    "author": "Sam",
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-is-the-reader-in-hebrew",
+    "why": "Hebrew marks \"you\" itself: \"are you ready?\" to a reader set as female is \"את מוכנה\"",
+    "kind": "received",
+    "to": "Hebrew",
+    "text": "are you ready? we leave in ten minutes",
+    "anyOf": [
+      [
+        "מוכנה"
+      ]
+    ],
+    "mustNot": [
+      "אתה"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "you-is-a-guess-in-hebrew",
+    "why": "the same with no rule, to compare against",
+    "kind": "received",
+    "to": "Hebrew",
+    "text": "are you ready? we leave in ten minutes",
+    "anyOf": [
+      [
+        "מוכנה"
+      ]
+    ],
+    "mustNot": [
+      "אתה"
+    ],
+    "author": "Sam",
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "the-reader-is-not-the-writer",
+    "why": "the reader's gender is the reader's: a writer who says \"I was wrong\" to a reader set as female is not made female by it. Sam's own gender is not known, so the writer's past tense is left unmarked or masculine, never feminine",
+    "kind": "received",
+    "to": "Russian",
+    "text": "i was wrong and you were right",
+    "anyOf": [
+      [
+        "была права"
+      ]
+    ],
+    "mustNot": [
+      "я была",
+      "была неправа",
+      "ошиблась"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "female"
+    },
+    "group": "you"
+  },
+  {
+    "id": "a-finished-action-keeps-its-result",
+    "why": "\"Я прочитал Библию\" came back as \"I read the Bible\", which reads as a habit: a perfective past with no time given reports a result",
+    "kind": "sent",
+    "to": "English",
+    "text": "Я прочитал эту книгу",
+    "must": [],
+    "anyOf": [
+      [
+        "ve read",
+        "have read"
+      ]
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "credit-stays-credit",
+    "why": "\"Всё благодаря тебе\" came back as \"All because of you\", which blames where the writer gave credit",
+    "kind": "sent",
+    "to": "English",
+    "text": "Всё благодаря тебе",
+    "must": [
+      "thanks to"
+    ],
+    "mustNot": [
+      "because of"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "a-pronoun-in-a-fragment-keeps-its-part",
+    "why": "\"А он...\" came back as \"And him...\": a subject turned into an object where there is no verb to go by",
+    "kind": "sent",
+    "to": "English",
+    "text": "А он...",
+    "must": [
+      "he"
+    ],
+    "mustNot": [
+      "him"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "praise-is-a-set-phrase",
+    "why": "\"Молодец\" was looked up as a noun for a young man instead of being said the way English praises someone",
+    "kind": "sent",
+    "to": "English",
+    "text": "Ты молодец",
+    "must": [],
+    "mustNot": [
+      "young man",
+      "fellow",
+      "lad"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "a-bare-hour-is-a-duration",
+    "why": "\"ждал час\" is \"waited for an hour\": a bare noun of time after a verb was taken for the thing waited for",
+    "kind": "sent",
+    "to": "English",
+    "text": "Я ждал час",
+    "must": [
+      "an hour"
+    ],
+    "mustNot": [
+      "the hour",
+      "waited hour"
+    ],
+    "group": "diet"
+  },
+  {
+    "id": "a-nickname-in-a-sentence-is-not-decoded",
+    "why": "a nickname that looks like a word came back as what its parts might mean",
+    "kind": "sent",
+    "to": "English",
+    "text": "Yumechka сказала, что придёт попозже",
+    "must": [
+      "Yumechka"
+    ],
+    "mustNot": [
+      "dream"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-nickname-stays-as-written-into-russian",
+    "why": "a nickname is a name in every direction, and an unsure one is left as written",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Yumechka said she'd come a bit later",
+    "must": [
+      "Yumechka"
+    ],
+    "mustNot": [
+      "мечт"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-name-takes-its-settled-spelling",
+    "why": "\"Claude\" came back as \"Кляд\", a spelling worked out letter by letter",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Michael and Claude will help you move tomorrow",
+    "must": [
+      "Майкл"
+    ],
+    "anyOf": [
+      [
+        "Клод",
+        "Claude"
+      ]
+    ],
+    "mustNot": [
+      "Кляд",
+      "Михаил",
+      "Микаэл"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-message-that-is-only-a-nickname",
+    "why": "a message that is nothing but a name, someone being called, comes back as written",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Yumechka!!",
+    "must": [
+      "Yumechka!!"
+    ],
+    "mustNot": [
+      "мечт"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-short-ok-stays-short",
+    "why": "\"ок\" came back as the full \"okay\"",
+    "kind": "sent",
+    "to": "English",
+    "text": "ок, давай завтра",
+    "must": [
+      "ok"
+    ],
+    "mustNot": [
+      "okay"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-plain-word-stays-plain",
+    "why": "Spanish \"todo bien\" came back as \"everything is ok\", a borrowing the writer never used",
+    "kind": "received",
+    "to": "English",
+    "text": "todo bien, gracias",
+    "anyOf": [
+      [
+        "fine",
+        "good",
+        "well"
+      ]
+    ],
+    "mustNot": [
+      "ok"
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "shouting-sent-stays-shouted",
+    "why": "EMPHASIS_RULE: \"Я ЖЕ ГОВОРИЛ\" went out as quiet lower case. Compared as typed, so lower case does not pass",
+    "kind": "sent",
+    "to": "English",
+    "text": "Я ЖЕ ГОВОРИЛ тебе, что так будет",
+    "mustExact": [
+      "TOLD YOU"
+    ],
+    "group": "case"
+  },
+  {
+    "id": "shouting-received-stays-shouted",
+    "why": "the same coming in: \"I TOLD YOU\" read in Russian as calm speech. Some capitalised Russian word has to carry the shout",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I TOLD YOU it would break",
+    "anyOfExact": [
+      [
+        "ГОВОРИЛ",
+        "ГОВОРИЛА",
+        "ПРЕДУПРЕЖДАЛ",
+        "ПРЕДУПРЕЖДАЛА",
+        "ТЕБЕ",
+        "ЖЕ"
+      ]
+    ],
+    "group": "case"
+  },
+  {
+    "id": "lower-case-sentences-stay-lower-case",
+    "why": "a message typed in lower case with full stops between its sentences came back with a capital on each; postProcess lowers only the first letter, so the middle is the model's to keep. Any capital fails it, not only one after a full stop",
+    "kind": "sent",
+    "to": "English",
+    "text": "завтра школы не будет. учитель заболел. погода хорошая, пойдем гулять",
+    "lowercase": true,
+    "group": "case"
+  },
+  {
+    "id": "learn-corrects-the-grammar-and-keeps-i-lower",
+    "why": "AI Learn fixed \"has\" and raised \"i\" in the same breath, which teaches a way of typing rather than a mistake",
+    "kind": "correct",
+    "to": "English",
+    "text": "i has been waiting for you since morning",
+    "must": [
+      "been waiting"
+    ],
+    "anyOfExact": [
+      [
+        "i have",
+        "i've"
+      ]
+    ],
+    "lowercase": true,
+    "group": "case"
+  },
+  {
+    "id": "a-statement-stays-a-statement",
+    "why": "the other half of no-question-mark-is-added: a statement opening with a question word went out as a question, the mark and the word order both, \"when will he come\" where the writer said they do not know when he will",
+    "kind": "sent",
+    "to": "English",
+    "text": "когда он придёт не знаю",
+    "must": [],
+    "mustNot": [
+      "?",
+      "when will he",
+      "when is he"
+    ],
+    "group": "format"
+  },
+  {
+    "id": "a-friend-is-ты",
+    "why": "an unmarked English message into Russian takes the familiar \"ты\": chat is talk between friends, and the polite \"вы\" makes the writer sound like a shop assistant",
+    "kind": "sent",
+    "to": "Russian",
+    "text": "hey can you send me the photos from yesterday?",
+    "anyOf": [
+      [
+        "можешь",
+        "скинь",
+        "скинешь",
+        "пришли",
+        "пришлёшь",
+        "пришлешь",
+        "отправь",
+        "отправишь",
+        "кинь",
+        "кинешь"
+      ]
+    ],
+    "mustNot": [
+      "можете",
+      "пришлите",
+      "скиньте",
+      "отправьте",
+      "сможете",
+      "вас"
+    ],
+    "group": "format"
+  },
+  {
+    "id": "a-friend-is-tu",
+    "why": "the same into French, a language the formality rule gives no example of: \"tu\", never \"vous\"",
+    "kind": "sent",
+    "to": "French",
+    "text": "hey can you send me the photos from yesterday?",
+    "anyOf": [
+      [
+        "tu ",
+        "peux",
+        "envoie-moi",
+        "t’",
+        "t'"
+      ]
+    ],
+    "mustNot": [
+      "vous"
+    ],
+    "group": "format"
+  },
+  {
+    "id": "a-sent-cat-face-stays",
+    "why": "\":3\" is a face, not text: it goes out exactly as typed, now that the rule about faces comes only with a message that draws one",
+    "kind": "sent",
+    "to": "English",
+    "text": "ну ладно, завтра увидимся :3",
+    "must": [
+      ":3"
+    ],
+    "mustNot": [],
+    "group": "faces"
+  },
+  {
+    "id": "a-received-cat-face-stays",
+    "why": "\":3\" in someone else's message is read as it was drawn, not dropped or redrawn",
+    "kind": "received",
+    "to": "Russian",
+    "text": "okay then, see you tomorrow :3",
+    "must": [
+      ":3"
+    ],
+    "mustNot": [],
+    "group": "faces"
+  },
+  {
+    "id": "crying-tt-is-not-a-word",
+    "why": "\"TT\" is two crying eyes, not letters to translate or a word in capitals",
+    "kind": "sent",
+    "to": "English",
+    "text": "я опять проспал TT",
+    "must": [
+      "TT"
+    ],
+    "mustNot": [
+      "ТТ"
+    ],
+    "group": "faces"
+  },
+  {
+    "id": "happy-eyes-stay-two-carets",
+    "why": "\"^^\" is two happy eyes and stays two carets, not \"^_^\" or a smile of another shape",
+    "kind": "received",
+    "to": "Russian",
+    "text": "thanks for the help ^^",
+    "must": [
+      "^^"
+    ],
+    "mustNot": [
+      "^_^"
+    ],
+    "group": "faces"
+  },
+  {
+    "id": "a-kaomoji-is-copied-whole",
+    "why": "A kaomoji drawn from several alphabets is copied character for character, its halfwidth katakana arms included",
+    "kind": "sent",
+    "to": "English",
+    "text": "ура, я сдал экзамен (ﾉ◕ヮ◕)ﾉ",
+    "must": [
+      "(ﾉ◕ヮ◕)ﾉ"
+    ],
+    "mustNot": [],
+    "group": "faces"
+  },
+  {
+    "id": "dreams-take-their-own-verb-in-russian",
+    "why": "dreams came back as \"снимаются\", a verb that only looks like the one Russian puts with them",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I keep having the same dreams lately",
+    "anyOf": [
+      [
+        "снятся",
+        "снился",
+        "снились",
+        "снилось",
+        "снится"
+      ]
+    ],
+    "mustNot": [
+      "снимаются",
+      "снимается"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-sister-in-law-is-not-a-sons-wife",
+    "why": "\"sister-in-law\" came back as \"сноха\", which is a son's wife and nothing else",
+    "kind": "received",
+    "to": "Russian",
+    "text": "My sister-in-law is coming to visit us this weekend",
+    "anyOf": [
+      [
+        "невестк",
+        "золовк",
+        "свояче"
+      ]
+    ],
+    "mustNot": [
+      "снох"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "an-ambiguous-word-is-read-by-sense",
+    "why": "a word with two readings has to take the one that leaves the sentence making sense: water is drawn from a spring, not a key",
+    "kind": "sent",
+    "to": "English",
+    "text": "Мы набрали воды из ключа у дороги",
+    "anyOf": [
+      [
+        "spring",
+        "stream",
+        "brook"
+      ]
+    ],
+    "mustNot": [
+      "key"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-stray-letter-is-the-conjunction-meant",
+    "why": "a single letter typed between two clauses is the conjunction the writer meant, not a word to carry over",
+    "kind": "sent",
+    "to": "English",
+    "text": "я поел т пошёл гулять",
+    "anyOf": [
+      [
+        "and",
+        "then"
+      ]
+    ],
+    "mustNot": [
+      " t "
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-copula-is-put-back-into-english",
+    "why": "\"Да, лучше завтра\" came back as \"Yes, better tomorrow\", short where English grammar needs the verb",
+    "kind": "sent",
+    "to": "English",
+    "text": "Да, лучше завтра",
+    "anyOf": [
+      [
+        "it's",
+        "it’s",
+        "it is",
+        "that's",
+        "that’s",
+        "that is",
+        "would be",
+        "'d be",
+        "’d be",
+        "is better"
+      ]
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-clause-with-poka-takes-the-present",
+    "why": "a clause of time with \"пока\" came back in the future the original put there, \"пока будет время\", where Russian says \"пока есть время\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Profitons-en tant qu'il y aura encore du temps",
+    "mustNot": [
+      "будет время",
+      "будет ещё время",
+      "будет еще время"
+    ],
+    "group": "every-message"
+  },
+  {
+    "id": "a-name-in-capitals-keeps-the-shouting-around-it",
+    "why": "\"CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ\" went out as \"CAPACITIES is what I was looking for\": the name kept its capitals and passed for the shouting the rest of the line lost, so nothing asked again",
+    "kind": "sent",
+    "to": "English",
+    "text": "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ",
+    "mustExact": [
+      "CAPACITIES"
+    ],
+    "mustNotExact": [
+      "what",
+      "looking",
+      "searching",
+      "the one"
+    ],
+    "group": "emphasis"
+  },
+  {
+    "id": "shouted-lines-are-translated-too",
+    "why": "of four lines, the two in capitals came back in English as they were: every word of them stood in the message, so each was counted as a name kept",
+    "kind": "received",
+    "to": "Russian",
+    "text": "No one is born to be fully 100% good\nWe all have bad sides\nBUT WE CAN DO BETTER\nYOU CAN DO BETTER",
+    "mustNot": [
+      "can do",
+      "better"
+    ],
+    "anyOf": [
+      [
+        "можем",
+        "сможем",
+        "способны"
+      ],
+      [
+        "можешь",
+        "сможешь",
+        "способен",
+        "способна"
+      ]
+    ],
+    "group": "emphasis"
+  },
+  {
+    "id": "every-line-is-translated",
+    "why": "\"Maybe she didn't see it...so its not your fault\" stayed in English under a translated first line: every word of it stood in the message, so each was counted as a name kept",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I will still tell you the same Mozumi\nMaybe she didn't see it...so its not your fault",
+    "mustNot": [
+      "maybe",
+      "didn't",
+      "fault"
+    ],
+    "anyOf": [
+      [
+        "вина",
+        "вины",
+        "винова"
+      ]
+    ],
+    "author": "H☆SHI",
+    "context": [
+      {
+        "who": "me",
+        "name": "Mozumi",
+        "text": "Я думаю, она обиделась на меня"
+      }
+    ],
+    "group": "left-behind"
+  },
+  {
+    "id": "chat-shorthand-is-translated",
+    "why": "\"cuz\" stayed \"cuz\" in a Russian answer: a word standing unchanged was counted as a name kept, and chat shorthand is no name",
+    "kind": "received",
+    "to": "Russian",
+    "text": "rn am studying physics and engg drawing, cuz i have my practical exams in 5hrsTT",
+    "mustNot": [
+      "cuz",
+      "rn ",
+      "engg"
+    ],
+    "author": "Sandwich",
+    "context": [
+      {
+        "who": "me",
+        "name": "Mozumi",
+        "text": "What are you doing rn?"
+      }
+    ],
+    "group": "left-behind"
+  },
+  {
+    "id": "disuko-that-is-opened-is-discord",
+    "why": "\"日本でディスコはみんなやってるぐらい人気だよ\" came back about discos 5 runs out of 5, and \"中々開けない\", rarely opening it, was bent into rarely going there to fit",
+    "kind": "received",
+    "to": "Russian",
+    "text": "日本でディスコはみんなやってるぐらい人気だよ！\n私は中々開けないけどね",
+    "anyOf": [
+      [
+        "discord",
+        "дискорд"
+      ]
+    ],
+    "mustNot": [
+      "дискотек",
+      "диско ",
+      "клуб",
+      "хожу"
+    ],
+    "group": "japanese"
+  },
+  {
+    "id": "a-sentence-ending-on-kedo-is-complete",
+    "why": "\"私は中々開けないけどね\" came back ending on a bare \"но\", 2 runs out of 5: a sentence broken off halfway",
+    "kind": "received",
+    "to": "Russian",
+    "text": "私は中々開けないけどね",
+    "mustNot": [
+      ", но"
+    ],
+    "author": "Kaii",
+    "context": [
+      {
+        "who": "them",
+        "name": "Kaii",
+        "text": "日本でディスコはみんなやってるぐらい人気だよ！"
+      }
+    ],
+    "group": "japanese"
+  },
+  {
+    "id": "praise-for-trying-stays-praise-into-japanese",
+    "why": "\"Ты молодец, что стараешься\" went into Japanese as \"頑張ってるね\", someone trying, the praise gone, 4 runs out of 6 on Groq. Not fixed: five wordings added to the praise rule, the fault named, the Japanese answer handed over, both, brought えらい or よく back 2 runs out of 15, so none was kept",
+    "kind": "sent",
+    "to": "Japanese",
+    "text": "Так что да... Ты молодец, что стараешься. Буду надеяться, что у тебя появиться больше времени на редактирования!",
+    "anyOf": [
+      [
+        "偉い",
+        "えらい",
+        "すごい",
+        "凄い",
+        "よくやって",
+        "よく頑張",
+        "さすが",
+        "素晴らしい",
+        "立派"
+      ]
+    ],
+    "group": "japanese"
+  },
+  {
+    "id": "japanese-leaves-you-unsaid",
+    "why": "\"у тебя появится больше времени\" went into Japanese as \"君に…時間が増える\": a \"you\" nobody says there, with a particle that does not fit it",
+    "kind": "sent",
+    "to": "Japanese",
+    "text": "Надеюсь, у тебя появится больше времени на монтаж!",
+    "mustNot": [
+      "君",
+      "あなた",
+      "お前"
+    ],
+    "group": "you"
+  },
+  {
+    "id": "a-pet-form-of-a-decorated-name-is-the-name",
+    "why": "\"Hoshechka TT\" went out as \"I want TT\": the name is written \"H☆SHI\", and nothing told the model that Hoshechka is a pet form of it",
+    "kind": "sent",
+    "to": "English",
+    "text": "Hoshechka, не грусти TT",
+    "must": [
+      "Hoshechka"
+    ],
+    "mustNot": [
+      "want",
+      "star"
+    ],
+    "context": [
+      {
+        "who": "them",
+        "name": "H☆SHI",
+        "text": "my head hurts so bad"
+      }
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-decorated-name-read-aloud-is-the-name",
+    "why": "\"Hoshi 🫂\" went out as \"Star 🫂\": the name is written \"H☆SHI\", and \"hoshi\" is Japanese for a star",
+    "kind": "sent",
+    "to": "English",
+    "text": "Hoshi, я тоже по тебе скучаю 🫂",
+    "must": [
+      "Hoshi"
+    ],
+    "mustNot": [
+      "star"
+    ],
+    "context": [
+      {
+        "who": "them",
+        "name": "H☆SHI",
+        "text": "i miss talking to you"
+      }
+    ],
+    "group": "names-borrowings"
   }
 ]

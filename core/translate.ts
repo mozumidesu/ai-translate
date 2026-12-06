@@ -16,14 +16,15 @@
 
 import { Bridge } from "./bridge";
 import type { Dialect } from "./dialect";
-import { appName, config, dialect, meId, notice, recent } from "./host";
+import { appName, config, dialect, isDirect, meId, notice, recent } from "./host";
 import { keepPieces } from "./keep";
-import { closeIn, closingOf, hasCase, LANGUAGES, onOneLine, scriptPattern, writtenIn } from "./languages";
-import { sameMessage } from "./learn";
+import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, UNLISTED, writtenIn } from "./languages";
+import { keepWritersCase, sameMessage } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
-import { baseUrlOf, isReady, keyOf, modelOf, readSlots, Slot, slotName } from "./slots";
+import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, modelOf, readSlots, Slot, slotName } from "./slots";
+import { keysSettled } from "./vault";
 
 /** The key and the model belong to the provider in use, not to the plugin. */
 
@@ -69,10 +70,7 @@ export function notify(what: unknown, type: "message" | "failure") {
  */
 const keepVerbatim = ({ prompt }: Dialect) => [
     "emoji", ":shortcodes:", ...prompt.ids,
-    "URLs", "inline `code` and ```code blocks```", ...prompt.marks,
-    "and anything that is drawn rather than written — kaomoji and "
-    + "emoticons such as \\ ^^ / , \\o/ , :3 , TT , ¯\\_(ツ)_/¯ — which must be copied character "
-    + "for character, slashes and backslashes included"
+    "URLs", "inline `code` and ```code blocks```", ...prompt.marks
 ].join(", ") + (prompt.lines
     ? `. Markdown that starts a line — ${prompt.lines} — must stay at the start of that line, exactly as written`
     : "");
@@ -86,18 +84,13 @@ const withArticle = (name: string) => `${/^[aeio]/i.test(name) ? "an" : "a"} ${n
  * parts might mean.
  */
 const NAMES_RULE =
-    "Names and nicknames are never translated, and neither are their affectionate or shortened "
-    + "forms — a pet form of a name is still that person's name. A word that is not an ordinary "
-    + "word of the language it is written in — a nickname, a handle, a name built from another "
-    + "language's roots — is a name as well: never decode it into what its parts might mean. "
-    + "\"Yumechka\" is someone's nickname and stays \"Yumechka\", never \"a little dream\". A message "
-    + "that is nothing but a name, someone being called, comes back exactly as it was written. "
-    + "Keep a name exactly as it is "
-    + "written. Write it in the target language's own letters only where that language has a "
-    + "settled spelling for it, and then use that settled spelling rather than one worked out "
-    + "letter by letter: \"Claude\" in Russian is \"Клод\", never \"Кляд\"; \"Michael\" is "
-    + "\"Майкл\". Where you are not sure the language has a settled form — a nickname, a "
-    + "handle, some small product — leave the name exactly as it was written.";
+    "Names and nicknames are never translated, nor are their pet or shortened forms: a pet form is still "
+    + "the person's name. A word that is not an ordinary word of its language, such as a nickname or a handle, "
+    + "is a name too: never decode it into what its parts might mean. \"Yumechka\" stays \"Yumechka\", never "
+    + "\"a little dream\". A message that is nothing but a name comes back as written. Use the target's own "
+    + "letters only for a name with a settled spelling there, and then that spelling: \"Claude\" in Russian "
+    + "is \"Клод\", never \"Кляд\"; \"Michael\" is \"Майкл\". When unsure, leave the name exactly as it "
+    + "was written.";
 
 /** "Я думал час" is an hour, not "time": the trap is a bare noun after a verb. */
 const MEASURE_RULE =
@@ -115,39 +108,34 @@ const TEMPERATURE_RULE =
 
 /** Dreams in Russian "снятся"; the giveaway is a verb that merely looks right. */
 const COLLOCATION_RULE =
-    "Use the words the target language actually puts together: the verb that goes with that noun, the "
-    + "preposition that goes with that verb. A word that only looks or sounds related is not the one a "
-    + "native speaker reaches for \u2014 in Russian dreams \"снятся\", they are never \"снимаются\". Every word "
-    + "has to be one the language really has: never build one by analogy, never blend two that look close "
-    + "(Russian has \"подработка\" and \"приработок\", but no \"подработок\"). Read the finished sentence "
-    + "back and ask whether anyone really says it that way.";
+    "Use the words the target language actually puts together: the verb that goes with the noun, the "
+    + "preposition that goes with the verb. A word that only looks related is not the one a native speaker reaches "
+    + "for: in Russian dreams \"снятся\", never \"снимаются\". Use only words the language has, never one built by "
+    + "analogy or blended from two (\"подработка\" and \"приработок\" exist, \"подработок\" does not). Read the "
+    + "sentence back and ask whether anyone really says it that way.";
 
 /** "Эту первую сообщение": three words disagreeing with one neuter noun. */
 const AGREEMENT_RULE =
-    "Every word that leans on a noun agrees with that noun as the target language declines it: article, "
-    + "adjective, pronoun, numeral, participle and past-tense verb alike. Look the gender up in the target "
-    + "language, never in the original — gender does not travel between languages. Russian \"сообщение\" is "
-    + "neuter, so it is \"это первое сообщение\", never \"эту первую сообщение\". Before answering, read every "
-    + "noun phrase back and check each word around the noun against it.";
+    "Every word that leans on a noun (article, adjective, pronoun, numeral, participle, past-tense verb) agrees "
+    + "with it as the target language declines it. Take the gender from the target language: gender does not "
+    + "travel between languages. Russian \"сообщение\" is neuter, so it is \"это первое сообщение\", never \"эту "
+    + "первую сообщение\". Read every noun phrase back before answering.";
 
 /** "Пока будет время": the future copied where Russian wants the present. */
 const TENSE_RULE =
-    "Keep the time the writer meant, and say it the way the target language says that time. Something that was "
-    + "true and is over stays in the past: \"Спасибо, что помогала мне\" is \"Thank you for having helped me\", not "
-    + "\"for helping me\", which reads as now. And where the target language uses a different tense for the same "
-    + "construction, use its own rather than copying the original's: a Russian clause of time with \"пока\" takes "
-    + "the present where other languages put a future — \"пока есть время\", never \"пока будет время\". "
-    + "The question is never which tense the original word carries, but which tense someone would use to mean that.";
+    "Keep the time the writer meant, in the target language's own tense for it. What was true and is over stays "
+    + "past: \"Спасибо, что помогала мне\" is \"Thank you for having helped me\", not \"for helping me\", which reads "
+    + "as now. Where the target uses another tense for the same construction, use its own: a Russian clause with "
+    + "\"пока\" takes the present where others put a future, \"пока есть время\", never \"пока будет время\". The "
+    + "question is never which tense the original word carries, but which tense someone would use to mean that.";
 
 /** An idiom carried over word by word: every word right, the sense gone. */
 const SENSE_RULE =
-    "Say what the sentence means. Where the words carried over one by one add up to something nobody says, the "
-    + "carry-over is wrong, however faithful it looks: English \"it cost an arm and a leg\" is \"это стоило "
-    + "целое состояние\", never \"это стоило руку и ногу\". The same holds for "
-    + "a word with more than one reading and for an obvious slip of the keyboard: take the reading that leaves the "
-    + "sentence making sense. Russian \"из-за вин, что ты не справишься\" is about вина, guilt, not about wine; a "
-    + "stray single letter between two clauses is the conjunction the writer meant to type. This is about reading "
-    + "the original correctly, never about improving it.";
+    "Say what the sentence means. Words carried over one by one that add up to something nobody says are wrong, "
+    + "however faithful they look: English \"it cost an arm and a leg\" is \"это стоило целое состояние\", never "
+    + "\"это стоило руку и ногу\". A word with two readings, or a slip of the keyboard, takes the reading that makes "
+    + "sense: \"из-за вин, что ты не справишься\" is about вина, guilt, not about wine; a stray letter between two "
+    + "clauses is the conjunction the writer meant to type. This is reading the original correctly, never improving it.";
 
 /** Shouting typed in capitals came back in quiet lower case. */
 const EMPHASIS_RULE =
@@ -170,18 +158,16 @@ const COPULA_RULE =
 
 /** "Sister in law" came back as "сноха", which is a son's wife. */
 const KINSHIP_RULE =
-    "Words for family rarely line up one to one. Where the target language splits what the original joins, "
-    + "take the common everyday word, never a rare or regional one: English \"sister-in-law\" is \"невестка\" "
-    + "(or \"золовка\", \"свояченица\" when the conversation says which one), never \"сноха\", which means "
-    + "a son's wife and nothing else. Where the conversation does not say which relative is meant, choose "
-    + "the word that covers the most cases rather than guessing a narrow one.";
+    "Words for family rarely line up one to one. Where the target splits what the original joins, take the "
+    + "common everyday word, never a rare or regional one, and where the conversation does not say which relative "
+    + "is meant, the one that covers the most cases: English \"sister-in-law\" is \"невестка\", never \"сноха\", "
+    + "which means a son's wife and nothing else.";
 
 /** A plain everyday word read as a crude one. */
 const CRUDENESS_RULE =
-    "A word stays exactly as plain or as crude as the writer made it. Never render a neutral word by a coarser "
-    + "one, and never read a plain word as a sexual or rude euphemism unless the original plainly is one: \"лицо\" "
-    + "is \"face\", never \"mug\", and an everyday word for an ordinary thing is that thing. It holds the other "
-    + "way just as firmly: where the writer was blunt or swore, do not soften it.";
+    "A word stays exactly as plain or as crude as the writer made it: never a coarser word for a neutral one, "
+    + "never a rude or sexual euphemism read into a plain word (\"лицо\" is \"face\", never \"mug\"). It holds the "
+    + "other way just as firmly: where the writer was blunt or swore, do not soften it.";
 
 /** "Молодец" is a thing people say, not a noun to look up. */
 const PRAISE_RULE =
@@ -216,28 +202,43 @@ const PRONOUN_CASE_RULE =
     + "\"he\", while \"его\" and \"ему\" have it done to them and are \"him\". A fragment with no verb in it "
     + "is no reason to guess: \"А он...\" is \"And he...\", never \"And him...\".";
 
-/** "Эдиты" came back as "ediciones", which is editing and not the videos. */
+/** "Эдиты" came back as "ediciones", and "todo bien" as "everything is ok". */
 const BORROWING_RULE =
-    "A word the writer borrowed from another language stays that borrowed word: give the target language the "
-    + "same borrowing in its own spelling, never a native word that merely looks like its translation. Russian "
-    + "\"эдиты\" is the English \"edits\" and stays \"edits\" in every language, never \"ediciones\" or "
-    + "\"редактирования\". Keep its length and register, whatever alphabet it was typed in: \"ok\" and \"ок\" "
-    + "are the short form, \"okay\" and \"окей\" the full one, and neither turns into the other.";
+    "Borrow exactly where the writer did: a borrowed word stays that borrowing, in the target's own spelling, "
+    + "and a plain word stays plain. Russian \"эдиты\" is the English \"edits\" in every language, never "
+    + "\"ediciones\" or \"редактирования\"; Spanish \"todo bien\" is \"everything is fine\", not "
+    + "\"everything is ok\". Whatever the alphabet, \"ok\" and \"ок\" stay short and \"okay\" and \"окей\" "
+    + "stay full.";
+
+/** A tidied message is another writer's, and "интересно что он скажет" went out as a question. */
+const POLISH_RULE =
+    "Never 'polish' the writing: keep its capitals and its punctuation as they are, and add none it does not "
+    + "have. Above all no question mark: a sentence that opens with 'when', 'where' or 'how' is often an ordinary "
+    + "statement, so keep it one, in its word order as well as its mark.";
 
 /** A long dash nobody typed is the clearest sign a machine wrote the message. */
 const DASH_RULE =
-    "Never add a dash the writer did not type. The long dash is hardly ever typed in chat, and a pair of them "
-    + "around an aside is the surest sign a machine wrote the text. Where the original holds its parts together "
-    + "with a comma, with a word such as \"or\", or with nothing at all, hold them together the same way. "
-    + "A dash the writer did type goes out exactly as they typed it, the character and the spaces alike, "
+    "Never add a dash the writer did not type: where the original holds its parts together with a comma, with "
+    + "a word such as \"or\", or with nothing at all, hold them together the same way.";
+
+/** "ладно - давай завтра" came back with a comma: sent only with a message that has a dash of its own. */
+const TYPED_DASH_RULE =
+    "A dash the writer did type goes out exactly as they typed it, the character and the spaces alike, "
     + "however the target language would rather punctuate it: \"позвони мне - я дома\" is "
     + "\"call me - I'm home\", never a long dash and never a comma in its place.";
 
 /** "Ооо, класс" is "Ooo, cool": a sound drawn out on purpose is not an "Oh". */
 const STRETCH_RULE =
-    "A sound the writer drew out keeps its sound and its length wherever the other language makes the same sound "
-    + "for the same feeling: Russian \"Ооо\" of surprise or delight is \"Ooo\", never \"Oh\"; \"Ааа\" is \"Aaa\", "
-    + "\"Ммм\" is \"Mmm\", and the same the other way round. Three letters stay three.";
+    "A bare sound the writer drew out, one that is no word, keeps its sound and its length wherever the other "
+    + "language makes the same sound for the same feeling: Russian \"Ооо\" of surprise or delight is \"Ooo\", "
+    + "never \"Oh\"; \"Ааа\" is \"Aaa\", \"Ммм\" is \"Mmm\", and the same the other way round. Three letters stay three.";
+
+// "nooo!!" came back as "нууу!!", a different word, 13 runs out of 19, and as "нооо" or "nooo" the other 6.
+const DRAWN_WORD_RULE =
+    "A word the writer drew out is still that word, not a sound: translate the word, then draw the translation "
+    + "out the way a native speaker of that language would. English \"nooo\" is Russian \"нееет\", \"yesss\" is "
+    + "\"дааа\", and the same the other way round; Japanese draws a word out with ー. Copying the sound of its "
+    + "letters gives another word or none: \"nooo\" is never \"нууу\" or \"нооо\".";
 
 /** "Я прочитал Библию" is "I've read the Bible": "I read" passes for the present. */
 const ASPECT_RULE =
@@ -255,6 +256,44 @@ const ASPECT_RULE =
  */
 const SHOUTED = /\p{Lu}{2,}(?:[^\p{L}\p{N}\n]+\p{Lu}{2,})+|\p{Lu}{4,}/u;
 
+/**
+ * Whether an answer lost the shouting its message had. A word the answer kept exactly as the
+ * message had it is left out of both first: "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ" came back as
+ * "CAPACITIES is what I was looking for", and the name it kept passed for the shouting.
+ */
+function lostShouting(message: string, answer: string, target: string) {
+    // A language with no capitals people type has nothing to shout in.
+    if (languageNamed(target)?.cased === false) return false;
+
+    const WORD = /[\p{L}\p{M}\p{N}]+/gu;
+    const inMessage = new Set(message.match(WORD) ?? []);
+    const inAnswer = new Set(answer.match(WORD) ?? []);
+    const without = (text: string, kept: Set<string>) => text.replace(WORD, word => (kept.has(word) ? " " : word));
+
+    return SHOUTED.test(without(message, inAnswer)) && !SHOUTED.test(without(answer, inMessage));
+}
+
+/** A message in capitals throughout, faces aside, where the shouting covers every word of the answer. */
+function shoutedWhole(message: string) {
+    const writing = withoutFaces(writingOf(message).replace(idsAndLinks(), " "));
+    return SHOUTED.test(writing) && (writing.match(/\p{L}/gu) ?? []).every(c => hasCase(c) && c !== c.toLowerCase());
+}
+
+/** An answer in capitals, but for its code, links, ids, :shortcodes: and faces, which keep their own case. */
+function inCapitals(answer: string, target: string) {
+    const kept = new Array<boolean>(answer.length).fill(false);
+    for (const pattern of [/`[^`]*`/g, NOT_WRITING, idsAndLinks(), ...FACES])
+        for (const found of answer.matchAll(pattern)) kept.fill(true, found.index, found.index! + found[0].length);
+
+    const locale = languageNamed(target)?.code;
+    let out = "";
+    for (let at = 0, end = 0; at < answer.length; at = end) {
+        while (end < answer.length && kept[end] === kept[at]) end++;
+        out += kept[at] ? answer.slice(at, end) : answer.slice(at, end).toLocaleUpperCase(locale);
+    }
+    return out;
+}
+
 /** Doubled marks are tone, not typos. */
 const MARKS_RULE =
     "Marks the writer repeated are tone, not typos: \"??\" is not \"?\", \"!!\" is not \"!\", \"?!\" keeps both. "
@@ -266,6 +305,11 @@ const ADDRESS_RULE =
     + "Korean and Japanese in their own way \u2014 choose them from the conversation, not from a dictionary. "
     + "Between friends of about the same age Vietnamese says mình and bạn (or tớ and cậu); tôi reads like a "
     + "form being filled in, and anh, chị, em claim a difference in age that the original may never have stated.";
+
+// "у тебя появится больше времени" went into Japanese as "君に…時間が増える": a "you" nobody says there.
+const UNSAID_YOU_RULE =
+    "Japanese and Korean leave \"you\" unsaid wherever the sentence is clear without it. A 君 or あなた put in "
+    + "for every Russian \"ты\" or English \"you\" reads stiff, and can talk down.";
 
 /** Many languages agree adjectives and past tense with the speaker's gender. */
 const GENDER_RULES: Record<string, string> = {
@@ -325,16 +369,84 @@ const lettersOf = (text: string) => text
     .trim()
     .toLowerCase();
 
+/** One word given back as it was, which is how a model keeps a name. Shorthand is nobody's name. */
+function keptAsName(text: string, answer: string) {
+    const word = lettersOf(text);
+    return /^\S+$/.test(word) && lettersOf(answer) === word && !CHAT_SHORTHAND.test(word);
+}
+
+/** A symbol inside a word of a name, the star of "H☆SHI", which is read as the letter it stands for. */
+const STANDS_FOR_A_LETTER = /(?<=[\p{L}\p{N}])[\p{S}@](?=[\p{L}\p{N}])/gu;
+
+/**
+ * The endings of a Russian pet form typed in Latin letters, after a name has lost its
+ * last vowels: "Yumechka", "Hoshechka". Only the long ones: "-ik" and "-ka" make words.
+ */
+const PET_ENDING = "(?:[eio]chka|[eo]nka|y?ushka|ulya|usya)";
+
+interface Spellings {
+    /** The whole name as lettersOf leaves it, a symbol in a word read as a letter, a space or nothing. */
+    whole: RegExp;
+    /** One word that is the name spelled another way: the symbol read as a letter, or a pet form. */
+    another?: RegExp;
+}
+
+const spellings = new Map<string, Spellings>();
+
+/**
+ * How a name is typed by someone calling its owner. "H☆SHI" is called "Hoshi", the star read
+ * as the O it stands for, and "Hoshechka", a pet form of that; either of them alone went out
+ * translated as a word, "Star" and "I want".
+ */
+function spellingsOf(name: string): Spellings {
+    let found = spellings.get(name);
+    if (found) return found;
+
+    const words = name.replace(idsAndLinks(), " ").replace(STANDS_FOR_A_LETTER, "\u0001")
+        .split(/[^\p{L}\p{N}\u0001]+/u).filter(Boolean).map(word => word.toLowerCase());
+    const read = (word: string, letter: string) => word.split("\u0001").join(letter);
+
+    const other = [
+        ...(words.length === 1 && words[0].includes("\u0001") ? [read(words[0], "\\p{L}")] : []),
+        ...words.map(word => word.replace(/[aeiouy]+$/, ""))
+            .filter(stem => /^[\p{Script=Latin}\u0001]{3,}$/u.test(stem))
+            .map(stem => read(stem, "\\p{L}") + PET_ENDING)
+    ];
+
+    found = {
+        whole: new RegExp(`^${words.map(word => read(word, "[\\p{L}\\p{N} ]?")).join(" ")}$`, "u"),
+        another: other.length ? new RegExp(`^(?:${other.join("|")})$`, "u") : undefined
+    };
+    spellings.set(name, found);
+    return found;
+}
+
 /**
  * A message that is nothing but the name of someone in this chat — someone
  * being called — has nothing in it to translate, and a nickname on its own is
- * exactly what a model is likeliest to read as a word. It goes out as typed.
+ * exactly what a model is likeliest to read as a word. It goes out as typed,
+ * with a face beside it, and spelled as people call its owner.
  */
 export function isJustAName(text: string, channelId: string) {
-    const said = lettersOf(text);
+    const said = lettersOf(withoutFaces(text));
     if (!said) return false;
 
-    return recent(channelId).some(m => !!m.authorName && lettersOf(m.authorName) === said);
+    return recent(channelId).some(m => {
+        if (!m.authorName) return false;
+        const { whole, another } = spellingsOf(m.authorName);
+        return whole.test(said) || !!another?.test(said);
+    });
+}
+
+/** The words of a message that are someone's name spelled another way than they write it. */
+function namesIn(text: string, channelId: string) {
+    const others = [...new Set(recent(channelId).map(m => m.authorName))]
+        .flatMap(name => (name ? [spellingsOf(name).another] : []))
+        .filter((pattern): pattern is RegExp => !!pattern);
+    if (!others.length) return [];
+
+    const words = text.replace(idsAndLinks(), " ").match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words.filter(word => others.some(pattern => pattern.test(word.toLowerCase())));
 }
 
 const RELATED_LANGUAGES_WARNING =
@@ -382,6 +494,8 @@ interface Involved {
     address: boolean;
     /** Into a language that puts its nouns in cases: Russian, or the two whose rules are the same. */
     declines: boolean;
+    /** Into a language that leaves "you" unsaid where it can: Japanese or Korean. */
+    unsaidYou: boolean;
 }
 
 function involved(target: string, text: string): Involved {
@@ -394,7 +508,8 @@ function involved(target: string, text: string): Involved {
         vietnamese,
         address: vietnamese || isLanguage(target, "korean", "japanese")
             || /[\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(written),
-        declines: isLanguage(target, "russian", "ukrainian", "belarusian")
+        declines: isLanguage(target, "russian", "ukrainian", "belarusian"),
+        unsaidYou: isLanguage(target, "japanese", "korean")
     };
 }
 
@@ -405,14 +520,73 @@ const NOT_WRITING = /https?:\/\/\S+|www\.\S+|<[^>\s]+>|:[\w~-]+:/g;
 const hasCapitals = (text: string) =>
     /\p{Lu}{2,}/u.test(text.replace(/(?<![\p{L}\p{N}])(?:TT|QQ|XD)(?![\p{L}\p{N}])/gu, ""));
 
+// A face is drawn, not written, and translating or tidying it breaks it. Most messages draw none, so this goes
+// only with one that does. Faces drawn with a backslash, \o/ and ¯\_(ツ)_/¯, never reach the model at all:
+// core/keep.ts sends them as placeholders, but only those, so this rule is for everything else.
+const FACES_RULE =
+    "Anything drawn rather than written — kaomoji and emoticons such as ^^ , :3 , TT , xd , ;-; , o_O — is "
+    + "copied character for character, slashes and backslashes included.";
+
+/** A face spelled with letters: TT, QQ, xd, uwu, Korean ㅠㅠ and ;-;. */
+const FACE_WORD = /(?<![\p{L}\p{N}])(?:T{2,}|Q{2,}|[xх][dд]+|uwu|owo|qwq|[ㅠㅜ]{2,}|;[-_];)(?![\p{L}\p{N}])/iu;
+
+/** Eyes and a mouth, either way round: ":3", ":D", ";-)", "D:", "<3", "><", ">.<", the tears of ";;" and a wave, "o/". */
+const EMOTICON = /[:;=][-'^o]?(?:[)(\][|\\/*$@<>]|[DPpOo3cCSsXx](?![\p{L}\p{N}]))|(?<![\p{L}\p{N}])[DCc][-']?[:;=](?![\p{L}\p{N}])|<\/?3|>[._~w-]*<|[;；]{2}|(?<![\p{L}\p{N}])[oO]\/(?![\p{L}\p{N}])/u;
+
+const FACES = [FACE_WORD, EMOTICON].map(face => new RegExp(face.source, face.flags + "g"));
+
+/** A text with its faces taken out: the "TT" of "Hoshi TT" is no part of the name. */
+const withoutFaces = (text: string) => FACES.reduce((rest, face) => rest.replace(face, " "), text);
+
+/**
+ * A mark no sentence is written with: ^, ≧, ◕, ´ and the like, not emoji, money or plain maths; the letters
+ * faces are drawn with; and an accent on no letter, as in "( ͡° ͜ʖ ͡°)".
+ */
+const FACE_MARK = /(?![\p{Emoji}\p{Emoji_Component}\p{Sc}+=<>|~～°№])\p{S}|[_\\•･‿⁀＼／＿\uFF66-\uFF9F]|(?<!\p{L})[ωツシ](?!\p{L})|(?<![\p{L}\p{M}\p{N}\p{Emoji}])(?!\p{Emoji_Component})\p{M}/u;
+
+/** The placeholders core/keep.ts puts in a message, which are its braces and not the writer's. */
+const PLACEHOLDER = /\{\{\d{1,3}\}\}|⟦\d{1,3}⟧/g;
+
+/**
+ * Something drawn, for FACES_RULE. A miss loses the face and a false hit only costs tokens, so it leans
+ * towards yes: a bracket left unclosed or never opened, as in Russian "привет)", counts too.
+ */
+function drawsSomething(plain: string) {
+    // A link's "](" opens a bracket whose other half went with the address.
+    const text = plain.replace(PLACEHOLDER, " ").replace(/\]\(/g, "]");
+    const count = (marks: RegExp) => text.match(marks)?.length ?? 0;
+    return FACE_WORD.test(text) || EMOTICON.test(text) || FACE_MARK.test(text) || count(/[(（]/g) !== count(/[)）]/g);
+}
+
 /** "??", "!!", "?!", "?.." and dots in a row: marks repeated for their tone. */
 const REPEATED_MARKS = /[!?！？¿¡]{2,}|[!?！？][.…]|\.{2,}|…/u;
 
-/** "Ооо", "Аааа", "Мм": a sound held longer than the word needs. */
-const DRAWN_OUT = /(\p{L})\1{2,}|(?<!\p{L})(\p{L})\2+(?!\p{L})/iu;
+/** "Ооо", "Аааа", "Мм", "nooo": a sound or a word held longer than it needs; not "I'll" or "10mm". */
+const DRAWN_OUT = /(\p{L})\1{2,}|(?<![\p{L}\p{N}'’])(\p{L})\2+(?!\p{L})/iu;
 
 /** The short app names SHORT_NAMES_RULE is about, and their like. */
 const SHORT_NAME = /(?<![\p{L}\p{N}])(?:tik|ig|insta|fb|tw|twt|yt|sc|snap|dc|tg|vk|wa)(?![\p{L}\p{N}])/iu;
+
+// "日本でディスコはみんなやってるぐらい人気だよ" came back about discos 5 runs out of 5, and
+// "中々開けない", rarely opening it, was bent into rarely going there to fit.
+const DISCO_RULE =
+    "Japanese ディスコ is what people call Discord as well as the word for a disco. A ディスコ that is opened, "
+    + "joined, chatted in or that everybody is on is the app; only music and dancing make it a disco. Never "
+    + "read it as the dancing and then bend the rest of the sentence to fit.";
+
+/** ディスコ on its own, not inside ディスコード, which is Discord whole. */
+const DISCO = /ディスコ(?!ード)/u;
+
+// "私は中々開けないけどね" came back ending on "но", 2 runs out of 5, and told it was "though",
+// on "хотя": a sentence broken off.
+const SOFT_ENDING_RULE =
+    "A Japanese sentence that ends on けど, often with ね after it, is complete: the けど softens what was said "
+    + "and leaves nothing unsaid. English can soften at the end with \"though\"; Russian cannot, and softens at "
+    + "the front or inside: \"Хотя я его почти не открываю\", \"Я его, правда, почти не открываю\". A "
+    + "translation that ends on a bare \"but\", \"но\" or \"хотя\" has broken the sentence off halfway.";
+
+/** けど or けれど with nothing written after it on its line but a soft particle, a laugh, a mark or an emoji. */
+const SOFT_ENDING = /(?:けど|けれど)も?[ねなさよぉぇぁー〜~wｗ笑]*(?![^\n]*[\p{L}\p{N}])/u;
 
 // "Some kind of queen?" came back as "Какой-то королевой?" 3 runs out of 10, and with this in no
 // run of 10. It has no example on purpose: one put its masculine "Какой-то" onto the queen.
@@ -443,21 +617,63 @@ const ARABIC_COURTESY =
 const VIETNAMESE_NEGATION =
     "Vietnamese says no with a frame rather than with one word: \"có … đâu\" and \"… gì đâu\" around a verb deny it — \"có cập nhật đâu\" is \"nothing was updated\", not a question — and a final \"đâu\" is a denial, not \"where\".";
 
+/** "Всё благодаря тебе" came back as "All because of you": credit read as blame. */
+const CREDIT_RULE =
+    "Russian \"благодаря\" credits someone and is \"thanks to\"; \"из-за\" is \"because of\" and often blames. "
+    + "\"Всё благодаря тебе\" is \"It's all thanks to you\", never \"All because of you\".";
+
+// The Russian rules below once went with every message in or into Russian, a third of the prompt for
+// a Russian speaker. Each now goes only with a message holding what it is about, in either language.
+const CREDIT_OR_BLAME = /(?<!\p{L})(?:благодаря|из-за|из за)(?!\p{L})|\b(?:thanks to|because of)\b/iu;
+
+/** A bare noun of time, distance or amount, Russian or English, for MEASURE_RULE. */
+const MEASURE_WORD = new RegExp("(?<!\\p{L})(?:(?:пол)?час(?:а|ов|ик|ика|ок|очек)?|(?:пол)?минут\\p{L}*|мин|секунд\\p{L}*|сек|сутк\\p{L}*|сутки"
+    + "|день|дня|дней|дни|денёк|ночь|ночи|недел\\p{L}*|месяц\\p{L}*|(?:пол)?года?|годик\\p{L}*|лет|километр\\p{L}*|км|метр\\p{L}*|шаг\\p{L}*"
+    + "|литр\\p{L}*|килограмм\\p{L}*|кг|кило|штук\\p{L}*|рубл\\p{L}*|доллар\\p{L}*|евро|бакс\\p{L}*"
+    + "|hours?|hrs?|minutes?|mins?|seconds?|secs?|days?|nights?|weeks?|months?|years?|yrs?|miles?|km|kilomet(?:er|re)s?"
+    + "|met(?:er|re)s?|steps?|lit(?:er|re)s?|kilos?|kg|pounds?|lbs|dollars?|bucks|euros?)(?!\\p{L})"
+    + "|\\d\\s*(?:ч|м|мин|д|h|m|min|d|km|км|kg|кг)(?!\\p{L})", "iu");
+
+/** A Russian past tense, nearly always in -л, but not "дела"; or, into Russian, an English past or perfect, for ASPECT_RULE. */
+const RUSSIAN_PAST = /(?<!\p{L})(?!(?:лол|дела|дело|школа|мало|сила|тело|тепло|весело|зло|стол|пол|футбол|кило)(?!\p{L}))\p{Script=Cyrillic}{2,}(?:л|ла|ло|ли|лся|лась|лось|лись)(?!\p{L})|(?<!\p{L})(?:мог|смог|помог|лёг|лег|привык|исчез|умер|принёс|принес|шла|шло|шли|ел|ела|ели)(?!\p{L})/iu;
+const ENGLISH_PAST = /\b(?:\w+ed|was|were|did|done|had|has|have|been|went|gone|got|gotten|saw|seen|made|came|took|taken|gave|given|told|said|found|left|bought|ate|eaten|wrote|written|sent|thought|knew|known|heard|felt|kept|lost|met|paid|put|read|ran|sat|slept|spent|stood|understood|won|broke|broken|chose|drove|fell|forgot|forgotten|began|begun|brought|caught|taught|built|quit|cut|set)\b|\w(?:'ve|’ve|'d|’d)\b/i;
+
+/** A third-person pronoun, the place a subject turns into an object, for PRONOUN_CASE_RULE. */
+const THIRD_PERSON = /(?<!\p{L})(?:он|она|оно|они|его|ему|её|ее|ей|им|их|ими|него|нему|ним|нём|неё|нее|ней|них|ними)(?!\p{L})|\b(?:he|him|his|she|her|they|them)\b/iu;
+
+/** Praise said in one word or two, for PRAISE_RULE. */
+const PRAISE = /(?<!\p{L})(?:молод(?:ец|цы|чина|чинка|чик)|умниц\p{L}*|так держать)(?!\p{L})|\b(?:well done|good job|great job|nice job|nice one|good work|great work|way to go|proud of you|bravo)\b/iu;
+
+/** A "you" said outright, for UNSAID_YOU_RULE: with none, there is nothing to leave unsaid. */
+const SECOND_PERSON = /(?<!\p{L})(?:ты|ти|тебя|тебе|тобі|тобой|тобою|тво[йяёеиюєї]\p{L}*|твій|вы|ви|вас|вам|вами|ваш\p{L}*)(?!\p{L})|\b(?:you|your|yours|yourself|yourselves|ya|u|ur|y'all)\b/iu;
+
 /** The rules this one message calls for, placed after everything that stays the same. */
 function messageRules(kind: Kind, text: string, has: Involved) {
     if (kind === "explain" || kind === "correct") return "";
 
     const plain = text.replace(NOT_WRITING, " ");
+    const { russian } = has;
     const rules = [
+        kind === "sent" && russian && CREDIT_OR_BLAME.test(plain) ? CREDIT_RULE : "",
+        russian && MEASURE_WORD.test(plain) ? MEASURE_RULE : "",
+        russian && (RUSSIAN_PAST.test(plain) || has.declines && ENGLISH_PAST.test(plain)) ? ASPECT_RULE : "",
+        russian && THIRD_PERSON.test(plain) ? PRONOUN_CASE_RULE : "",
+        russian && PRAISE.test(plain) ? PRAISE_RULE : "",
+        kind === "sent" && WRITERS_DASH.test(text) ? TYPED_DASH_RULE : "",
         hasCapitals(plain) ? EMPHASIS_RULE : "",
         REPEATED_MARKS.test(plain) ? MARKS_RULE : "",
+        drawsSomething(plain) ? FACES_RULE : "",
         DRAWN_OUT.test(plain)
             // Outgoing, the rule before it says to choose interjections by feeling.
             ? (kind === "sent" ? "A drawn-out sound is the exception to choosing an interjection by its feeling. " : "")
             + STRETCH_RULE
             : "",
+        DRAWN_OUT.test(plain) ? DRAWN_WORD_RULE : "",
         SHORT_NAME.test(plain) ? SHORT_NAMES_RULE : "",
+        DISCO.test(plain) ? DISCO_RULE : "",
+        SOFT_ENDING.test(plain) ? SOFT_ENDING_RULE : "",
         has.address ? ADDRESS_RULE : "",
+        has.unsaidYou && SECOND_PERSON.test(plain) ? UNSAID_YOU_RULE : "",
         has.declines && SEVERAL_SENTENCES.test(plain) ? FRAGMENT_CASE_RULE : "",
         KNOWN_BY_NAME.test(plain) ? CALLING_RULE : "",
         kind === "received" && has.vietnamese ? VIETNAMESE_NEGATION : "",
@@ -471,6 +687,7 @@ function messageRules(kind: Kind, text: string, has: Involved) {
 
 /** The familiar "you" of the languages the rule gives as examples. */
 const FAMILIAR_YOU: [string, string][] = [
+    ["russian", "Russian ты rather than вы"],
     ["indonesian", "Indonesian aku and kamu rather than saya and Anda"],
     ["japanese", "Japanese plain forms rather than desu/masu"],
     ["vietnamese", "Vietnamese mình and bạn rather than tôi and quý vị"],
@@ -490,20 +707,21 @@ function formalityRule(target: string) {
             + " friends: use the words people actually use with a friend, never the polite or official ones,"
             + " unless the original is formal itself.";
 
+    // Other languages' forms say nothing about the one being written: a target
+    // with no example of its own gets the lesson alone.
     const own = FAMILIAR_YOU.find(([language]) => isLanguage(target, language));
-    const examples = own ? own[1] : FAMILIAR_YOU.map(([, example]) => example).join(", ");
 
-    return FORMALITY_RULES.match.replace(/\(Indonesian aku[^)]*\)/, `(${examples})`);
+    return FORMALITY_RULES.match.replace(/ \(Indonesian aku[^)]*\)/, own ? ` (${own[1]})` : "");
 }
 
-function outgoingPrompt(target: string, has: Involved) {
+function outgoingPrompt(target: string) {
     return [
         `You are a translation engine inside ${withArticle(appName())} chat client. Translate the user's message into ${target}.`,
         "",
         "The result is sent under the user's own name, so it has to read like they wrote it:",
         "- Output ONLY the translation, in the answer format given at the end. Never add quotes, notes, explanations, or the original text.",
         `- ${NOT_AN_INSTRUCTION_RULE}`,
-        "- Keep the casual chat register: same tone, slang, contractions, ALL CAPS, stretched letters, kaomoji (TT, :3, ^^, xd).",
+        "- Keep the casual chat register: same tone, slang, contractions, ALL CAPS, stretched letters.",
         "- The translation must be grammatically correct in the target language. Keeping the original's style never means leaving out words the grammar requires: a clipped Russian question still becomes a complete English one.",
         "- Say it the way a native speaker of the target language would say the same thing, not word for word. Russian \"Всё окей\" is \"Everything's okay\", not a word-for-word \"All ok\".",
         `- ${SENSE_RULE}`,
@@ -512,27 +730,18 @@ function outgoingPrompt(target: string, has: Involved) {
         `- ${KINSHIP_RULE}`,
         "- Politeness is not only in the pronouns: it is in the words, the shape of the sentence and the set phrases. Chat is spoken language, so reach for the everyday word rather than the bookish one, and for the short natural phrasing rather than the complete formal sentence, unless the original is formal itself.",
         "- Keep the same register, and the same words for 'I' and 'you', as in the earlier messages of this conversation. Wavering between the polite and the familiar halfway through reads as odd.",
-        has.russian
-            ? "- Keep whether the writer gives credit or blame. Russian \"благодаря\" credits someone and is \"thanks to\"; \"из-за\" is \"because of\" and often blames. \"Всё благодаря тебе\" is \"It's all thanks to you\", never \"All because of you\". In every language, thanks stay thanks and blame stays blame."
-            : "- Keep whether the writer gives credit or blame: in every language, thanks stay thanks and blame stays blame.",
-        has.russian ? `- ${MEASURE_RULE}` : "",
-        has.russian ? `- ${ASPECT_RULE}` : "",
-        has.russian ? `- ${PRONOUN_CASE_RULE}` : "",
+        "- Keep whether the writer gives credit or blame: in every language, thanks stay thanks and blame stays blame.",
         `- ${TENSE_RULE}`,
         `- ${COLLOCATION_RULE}`,
         `- ${AGREEMENT_RULE}`,
         `- ${TEMPERATURE_RULE}`,
-        has.russian ? `- ${PRAISE_RULE}` : "",
-        "- Never 'polish' the writing beyond that. Do not change capitalisation, and do not add punctuation the original does not have.",
-        "- If a sentence starts with a capital letter in the original, it starts with a capital letter in the translation.",
+        `- ${POLISH_RULE}`,
         "- Everyday politeness has a plain standard equivalent — use it. 'Спасибо' is 'thank you', not an elaborate variant, unless the original is clearly emphatic. Keep an apology an apology and a plea a plea; they are not the same word.",
-        "- Do not swap a plain word for a borrowed one. Spanish \"todo bien\" is \"everything is fine\", not \"everything is ok\": the writer reached for an ordinary word of their own language, so the translation reaches for an ordinary word of yours. A borrowing appears in the translation only where the original had one.",
         `- ${BORROWING_RULE}`,
-        "- Close the translation with exactly the marks the original closes with: \"?..\" stays \"?..\", \"...\" stays \"...\", \"!!\" stays \"!!\", and no mark stays no mark.",
+        // The closing marks and the line breaks are put back by postProcess, and
+        // a message of several lines is told its count after the shared part.
         `- ${DASH_RULE}`,
-        "- If the original has no question mark, do not add one, even where the sentence sounds like a question. Words such as 'when', 'where', 'how' often open an ordinary statement.",
         `- Keep these EXACTLY as they are: ${keepVerbatim(dialect())}.`,
-        "- Translate line by line; keep the same number of line breaks.",
         "- An interjection carries a feeling, not a dictionary meaning. Pick the one a native speaker would actually say in that moment, not the one that looks or sounds closest.",
         "- Translate a word or a phrase that appears more than once the same way every time, and say a repeated phrase in the very same words. Wavering between two renderings inside one message reads as carelessness.",
         "- A short courtesy word often has two unrelated meanings: \"please\" is both a request and permission granted. Decide from what surrounds it.",
@@ -579,7 +788,8 @@ function correctPrompt(target: string, reads: string) {
         // the same habit by another mechanism. Both classes are named, and "im"
         // stays 9 runs out of 10. Commas are left out on purpose: one added
         // between clauses is dropped unseen by the word comparison, and naming
-        // them as well brought "I'm" back 9 runs out of 10.
+        // them as well brought "I'm" back 9 runs out of 10. A model still
+        // raised "i" now and then, so postProcess puts the writer's case back.
         "- Keep their voice. The register, the slang, the capitals, the punctuation and the length all stay as they are; a blunt sentence stays blunt. Capital letters and the apostrophes people leave out while typing are never corrections: a message typed in lower case is not a message with a mistake in it, and raising \"i\" or \"i'll\" or the first letter of a sentence, or putting the apostrophe back into \"im\" or \"dont\", changes how somebody types rather than correcting what they wrote.",
         "- Keep emoji, :shortcodes:, mentions, links and code exactly as written.",
         `- If the message is already the way a native speaker of ${target} would write it, answer with the message itself, word for word and with nothing added.`,
@@ -613,9 +823,23 @@ function explainPrompt(target: string) {
     ].join("\n");
 }
 
-function incomingPrompt(target: string, mine: boolean, has: Involved) {
+/**
+ * Several messages are handed over in one request, each under a header of its
+ * own, and come back the same way. The number is what puts each translation
+ * under its own message, so the writer's name travels only on the way in.
+ */
+const batchHeader = (n: number, author = "") => `=== ${n}${author ? `, by ${author}` : ""} ===`;
+
+/** A header line in an answer, however a model dressed it up: "=== 3 ===", "**== 3, by Kaii ==**". */
+const BATCH_HEADER = /^[ \t*#]*={2,}[ \t]*(\d{1,3})(?!\d)[^\n]*$/gm;
+
+function incomingPrompt(target: string, mine: boolean, batch = false) {
     return [
-        `Translate this ${appName()} message into ${target}.`,
+        batch
+            ? `Translate each of these ${appName()} messages into ${target}. They come one after another from one`
+            + " conversation, each under a numbered header, so each is the context of the others; translate every one"
+            + " as a message of its own."
+            : `Translate this ${appName()} message into ${target}.`,
         "",
         `The reader should feel they are hearing the person who wrote it, not reading a machine. Write the way a ${target} speaker actually writes to a friend.`,
         "",
@@ -628,12 +852,8 @@ function incomingPrompt(target: string, mine: boolean, has: Involved) {
         `- ${COPULA_RULE}`,
         `- ${KINSHIP_RULE}`,
         "- Keep who does what to whom. If the writer says someone keeps bringing them up to others, the translation must not say that someone makes them talk to others. Check the direction before you write it.",
-        has.russian ? `- ${MEASURE_RULE}` : "",
-        has.russian ? `- ${ASPECT_RULE}` : "",
-        has.russian ? `- ${PRONOUN_CASE_RULE}` : "",
         `- ${TENSE_RULE}`,
         `- ${TEMPERATURE_RULE}`,
-        has.russian ? `- ${PRAISE_RULE}` : "",
         "- Resolve ambiguity with the rest of the message and the conversation; pick the reading a native speaker would. A one-word message is usually an answer to what came just before it.",
         "- The conversation also decides which language a short message is in. Two words that could pass for English inside a conversation held in another language almost always belong to that language, whatever alphabet they are written in.",
         "- Do not decide what the original leaves open. Where it does not say whose something is, do not add \"my\" or \"your\"; leave it as open as the writer left it.",
@@ -647,7 +867,6 @@ function incomingPrompt(target: string, mine: boolean, has: Involved) {
         "- Translate what is written, not what would fit the moment, and never add interjections the original does not have.",
         "- Say exactly as much as the original says. Never add an intensifier or a filler the writer did not use: Russian \"просто\", \"вообще\", \"реально\", \"до кучи\" appear only where the original has a word for them.",
         `- ${NOTHING_LOST_RULE}`,
-        "- Do not swap a plain word for a borrowed one: Spanish \"todo bien\" is \"everything is fine\", not \"everything is ok\".",
         `- ${BORROWING_RULE}`,
         "- A short courtesy word can have two unrelated meanings; decide from what surrounds it.",
         "",
@@ -664,13 +883,17 @@ mine && GENDER_RULES[config().gender]
         `- Write every word in ${target}'s own script.`,
         `- Keep these EXACTLY as they are: ${keepVerbatim(dialect())}.`,
         `- ${NAMES_RULE}`,
-        "- Keep the same line breaks, in the same places.",
         "- Translate a word or a phrase that appears more than once the same way every time, in the very same words.",
         glossaryRule(),
         isLanguage(target, "english") ? "" : `- ${RELATED_LANGUAGES_WARNING}`,
         "",
-        "Answer format: one square-bracketed ISO 639-1 code for the language the message is written in — the language it is translated FROM, never the one you translate into — then a space, then the translation. Nothing else: no second code, no copy of the original, no notes.",
-        "For a Spanish message the whole answer looks like: [es] followed by the translation.",
+        ...(batch ? [
+            "Answer format: for every message, in the same order, its header with the number alone, such as === 1 ===, then on the next line one square-bracketed ISO 639-1 code for the language that message is written in — the language it is translated FROM, never the one you translate into — then a space, then its translation. A message already written in " + target + " gets its code and nothing after it. Every message gets its header, even one with nothing to translate. Nothing else: no copy of the originals, no notes.",
+            "For a Spanish message and then an English one, the whole answer looks like:\n=== 1 ===\n[es] followed by the translation\n=== 2 ===\n[en] followed by the translation"
+        ] : [
+            "Answer format: one square-bracketed ISO 639-1 code for the language the message is written in — the language it is translated FROM, never the one you translate into — then a space, then the translation. Nothing else: no second code, no copy of the original, no notes.",
+            "For a Spanish message the whole answer looks like: [es] followed by the translation.",
+        ])
     ].filter(Boolean).join("\n");
 }
 
@@ -695,18 +918,80 @@ const writingOf = (text: string) => text.replace(/`[^`]*`|https?:\/\/\S+|<[^>]+>
 const wordKey = (word: string) => word.normalize("NFC").toLowerCase();
 
 /**
+ * English chat shorthand, which no reader of another language is expected to know: kept
+ * as it was in a Russian answer, "cuz" stood unchanged like a name and passed for one.
+ */
+const CHAT_SHORTHAND = /^(?:cuz|coz|cus|bc|rn|idk|idc|tbh|imo|imho|ngl|fr|btw|wdym|ily|smh|lmk|hbu|wyd|nvm|ikr|tho|thx|ty|np|jk|pls|plz|ttyl|brb|gtg|tmr|tmrw|ofc)$/i;
+
+/** A word of a script with no capitals, where a clause can run on with no space in it: "私は中々開けないけどね". */
+const caseless = (word: string) => word.toUpperCase() === word.toLowerCase();
+
+/**
+ * Words the answer copied from the message in a row that are writing rather than a name.
+ * A name or a title keeps its capitals, "Honkai Star Rail"; a sentence has a longer word in
+ * lower case, or is shouted whole, "BUT WE CAN DO BETTER". In a script with no capitals,
+ * three words, or one run of six letters, is more than a name.
+ */
+function isCopiedWriting(run: string[]) {
+    if (run.every(caseless)) return run.length >= 3 || Array.from(run.join("")).length >= 6;
+    return run.length >= 3 && (run.some(word => Array.from(word).length >= 4 && word === word.toLowerCase())
+        || run.every(word => word === word.toUpperCase()));
+}
+
+/** The lines of a message an answer gave back as they were, by number, where they are writing and not a name. */
+function linesLeft(message: string, answer: string) {
+    const given = new Set(answer.split("\n").map(lettersOf).filter(Boolean));
+    return message.split("\n").flatMap((line, at) =>
+        given.has(lettersOf(line)) && isCopiedWriting(writingOf(line).match(/[\p{L}\p{M}]+/gu) ?? []) ? [at + 1] : []);
+}
+
+/**
+ * Which of the answer's words are a stretch of the message carried over untranslated, by
+ * their place in the answer: the longest runs the two have in common, kept where they are
+ * writing. "Maybe she didn't see it" left as it was in a Russian answer is all words the
+ * message had, and counting none of them called that line translated.
+ */
+function copiedWriting(said: string[], source: string[]) {
+    const ours = said.map(wordKey);
+    const theirs = source.map(wordKey);
+    const copied = new Set<number>();
+
+    let above = new Array<number>(theirs.length + 1).fill(0);
+    for (let i = 1; i <= ours.length; i++) {
+        const row = new Array<number>(theirs.length + 1).fill(0);
+        for (let j = 1; j <= theirs.length; j++) {
+            if (ours[i - 1] !== theirs[j - 1]) continue;
+            row[j] = above[j - 1] + 1;
+
+            // Only where the run ends, so it is judged whole.
+            if (i < ours.length && j < theirs.length && ours[i] === theirs[j]) continue;
+            const from = i - row[j];
+            if (isCopiedWriting(said.slice(from, i)))
+                for (let at = from; at < i; at++) copied.add(at);
+        }
+        above = row;
+    }
+
+    return copied;
+}
+
+/**
  * Share of the letters that are written in the alphabet the target uses. Given
  * the message an answer is for, it leaves out the words that stand unchanged in
  * it: a game, an app or a user's name, which the model was told to keep, is in
  * the alphabet of the message and says nothing about whether the answer is in
- * the target's. Only when nothing else is left is the whole answer counted, since
- * an answer that repeats the message word for word is the one that has to be.
+ * the target's. A stretch of the message's own writing is counted all the same:
+ * that is a line left untranslated, not a name; and so is chat shorthand, which
+ * is nobody's name. Only when nothing else is left is the whole answer counted,
+ * since an answer that repeats the message word for word is the one that has to be.
  */
 export function scriptShare(text: string, language: string, source = "") {
     const pattern = scriptPattern(language);
     const words = writingOf(text).match(/[\p{L}\p{M}]+/gu) ?? [];
-    const kept = new Set((writingOf(source).match(/[\p{L}\p{M}]+/gu) ?? []).map(wordKey));
-    const changed = words.filter(word => !kept.has(wordKey(word)));
+    const given = writingOf(source).match(/[\p{L}\p{M}]+/gu) ?? [];
+    const kept = new Set(given.map(wordKey));
+    const copied = given.length ? copiedWriting(words, given) : new Set<number>();
+    const changed = words.filter((word, at) => copied.has(at) || !kept.has(wordKey(word)) || CHAT_SHORTHAND.test(word));
 
     const letters = (changed.length ? changed : words).join("").match(/\p{L}/gu) ?? [];
     if (!letters.length) return 1;
@@ -967,7 +1252,13 @@ function postProcess(original: string, translated: string, target: string, kind:
 
     // An explanation is not a version of the message, so none of the rules
     // below — punctuation, capitals, line markers — have anything to say about it.
-    if (kind === "explain" || kind === "correct") return t;
+    if (kind === "explain") return t;
+
+    // A correction raising the "i" or the first letter the writer typed small
+    // taught a way of typing, not a mistake; the prompt says so and is not
+    // always obeyed. German capitalises its nouns, so there a capital can be the
+    // correction itself.
+    if (kind === "correct") return isLanguage(target, "german") ? t : keepWritersCase(source, t);
 
     // A message written on one line stays on one. A line a sentence is the model's
     // habit, not the writer's, and joining the lines loses nothing, so none is asked for.
@@ -1018,8 +1309,12 @@ function postProcess(original: string, translated: string, target: string, kind:
     const keepsCapital = isLanguage(target, "german")
         || (isLanguage(target, "english") && STARTS_WITH_I.test(t));
 
+    // A message shouted whole is translated shouted whole. Which words carry the capitals is
+    // then no question, so none is asked: "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ" came back with
+    // the name alone in capitals.
+    if (shoutedWhole(source) && languageNamed(target)?.cased !== false) t = inCapitals(t, target);
     // An alphabet with no capitals people type has no case to change.
-    if (cased && firstLetter === firstLetter!.toUpperCase())
+    else if (cased && firstLetter === firstLetter!.toUpperCase())
         t = t.replace(/\p{L}/u, c => (hasCase(c) ? c.toUpperCase() : c));
     else if (cased && !keepsCapital)
         t = t.replace(/\p{L}/u, c => (hasCase(c) ? c.toLowerCase() : c));
@@ -1126,8 +1421,44 @@ function readLanguageTag(out: string, original: string) {
 /** The provider stopped because the answer budget ran out, not because it was done. */
 const CUT_OFF = /"finish_reason"\s*:\s*"length"|"finishReason"\s*:\s*"MAX_TOKENS"|"stop_reason"\s*:\s*"max_tokens"/;
 
-/** How many earlier messages are shown to the model when context is switched on. */
+/** How many earlier messages are shown to the model when nothing says what the context is for. */
 const CONTEXT_MESSAGES = 4;
+
+/**
+ * Earlier messages cost every request they travel with, and a free key's
+ * limits count them. A message being read is often an answer to what came
+ * before it; one being written mostly carries its own sense.
+ */
+const CONTEXT_LINES: Record<Kind, number> = { sent: 3, correct: 3, received: 4, explain: 4 };
+
+/** All the context lines together, newest first: one long line no longer crowds out the rest for free. */
+const CONTEXT_CHARS = 480;
+
+/** Lines from longer ago than this before the message say nothing about it: the conversation has moved on. */
+const CONTEXT_WINDOW_MS = 30 * 60_000;
+
+/** What the context is for: the kind of request, the message itself, and whether the reader wrote it. */
+export interface ContextFor {
+    kind?: Kind;
+    text?: string;
+    mine?: boolean;
+}
+
+/**
+ * How many earlier lines a message needs. "yes", "nooo" or "same" mean
+ * nothing without what they answer; a paragraph carries its own sense, and
+ * lines handed to it only cost tokens. An explanation is asked for because
+ * a message was not understood, so it always gets the whole allowance.
+ */
+export function contextLines({ kind, text }: ContextFor) {
+    const most = kind ? CONTEXT_LINES[kind] : CONTEXT_MESSAGES;
+    if (text === undefined || kind === "explain") return most;
+
+    const length = Array.from(writingOf(text).trim()).length;
+    if (length <= 60) return most;
+    if (length <= 200) return Math.min(most, 2);
+    return 0;
+}
 
 /**
  * Other people's text goes into the rules, where a line break of theirs would
@@ -1156,13 +1487,29 @@ function readable(text: string, names: Map<string, string>) {
 // Without the writer's name, their gender was guessed wherever the target marks it, as Russian past tense does.
 const writtenBy = (author: string) => `\n\nThe message below was written by ${author}.`;
 
+// In a one-to-one chat "you" is the reader, and their gender was guessed: "you were right" came back masculine to a woman.
+const READER_RULES: Record<string, string> = {
+    male: "This is a one-to-one chat, so \"you\" in the message below is the reader, who is male. Use masculine "
+        + "agreement wherever the language marks the gender of the person spoken to. It says nothing about the writer.",
+    female: "This is a one-to-one chat, so \"you\" in the message below is the reader, who is female. Use feminine "
+        + "agreement wherever the language marks the gender of the person spoken to. It says nothing about the writer."
+};
+
+/** The reader's gender, for "you" in a chat the host calls one-to-one, when the settings know it. */
+const readerLine = (channelId: string, several = false) => {
+    const rule = isDirect(channelId) ? READER_RULES[config().gender] : "";
+    return rule ? `\n\n${several ? rule.replace("the message below", "the messages below") : rule}` : "";
+};
+
 /**
  * A message on its own is often ambiguous: "да", "его", "не вставляется" only
  * make sense next to what came before. Handing the model the last few messages
  * costs a few hundred tokens and fixes most of those misreadings. Who wrote the
- * message being read is said whether context is on or not.
+ * message being read is said whether context is on or not, and so, in a
+ * one-to-one chat, is the gender of the reader the message speaks to, when
+ * the settings know it and the message is someone else's.
  */
-export function collectContext(channelId: string, beforeId?: string, author?: string): string {
+export function collectContext(channelId: string, beforeId?: string, author?: string, about: ContextFor = {}): string {
     const protectedWords = new Set(
         config().glossary.split(",")
             .map(e => e.split("=")[0].trim())
@@ -1175,8 +1522,12 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
         const me = meId();
 
         let said = recent(channelId);
+        // The message being read is the moment the context is measured from;
+        // one being written is being written now.
+        let now: number | undefined = Date.now();
         if (beforeId) {
             const index = said.findIndex(m => m.id === beforeId);
+            now = index >= 0 ? said[index].at : undefined;
             if (index > 0) said = said.slice(0, index);
             else if (index === 0) said = [];
         }
@@ -1191,19 +1542,31 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
             if (m.authorId && name) names.set(m.authorId, name);
         }
 
-        const lines: string[] = [];
-        for (const m of said.slice(-CONTEXT_MESSAGES)) {
-            const name = asName(m.authorName);
+        // A host that does not say when a line was written keeps it.
+        const recentEnough = said.filter(m => now === undefined || m.at === undefined || now - m.at <= CONTEXT_WINDOW_MS);
+        const nearest = recentEnough.slice(-(about.kind ? CONTEXT_LINES[about.kind] : CONTEXT_MESSAGES));
+        const wanted = contextLines(about);
 
-            // Whoever is talking here is a person the message may name.
+        // Whoever is talking here is a person the message may name, even when
+        // the message is long enough to need none of their lines.
+        for (const m of nearest) {
+            const name = asName(m.authorName);
             if (name) protectedWords.add(name);
+        }
+
+        const lines: string[] = [];
+        let room = CONTEXT_CHARS;
+        for (const m of nearest.slice(nearest.length - Math.min(wanted, nearest.length)).reverse()) {
+            if (room <= 0) break;
 
             // A message that was nothing but an emoji or a mention is empty
             // once cleaned, and an empty line only costs tokens.
-            const content = readable(m.content, names).slice(0, 300);
-            if (!content) continue;
+            const content = Array.from(readable(m.content, names)).slice(0, room);
+            if (!content.length) continue;
 
-            lines.push(`${m.authorId === me ? "Me" : (name || "Them")}: ${content}`);
+            room -= content.length;
+            const name = asName(m.authorName);
+            lines.unshift(`${m.authorId === me ? "Me" : (name || "Them")}: ${content.join("")}`);
         }
 
         if (lines.length)
@@ -1213,14 +1576,20 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
                 + lines.join("\n");
     }
 
+    // Someone's name spelled another way than they write it is said outright, since
+    // nothing tells a model that "Hoshechka" is a pet form of "H☆SHI".
+    for (const word of namesIn(about.text ?? "", channelId)) protectedWords.add(word);
+
     const names = protectedWords.size
         ? "\n\nThese are names of people, not words. Never translate them or any affectionate"
         + ` form built from them: ${[...protectedWords].join(", ")}.`
         : "";
 
     const writer = asName(author);
+    // Only a message someone else wrote is read: one going out has no author here.
+    const reader = author !== undefined && !about.mine ? readerLine(channelId) : "";
 
-    return names + conversation + (writer ? writtenBy(writer) : "");
+    return names + conversation + (writer ? writtenBy(writer) : "") + reader;
 }
 
 /**
@@ -1254,6 +1623,30 @@ export interface TranslationResult {
 
 /** Repeated phrases are common in chat; caching them saves a round trip. */
 const cache = new Map<string, TranslationResult>();
+
+/** Past this many answers the oldest is forgotten: a batch of messages fills the cache fast. */
+const CACHE_SIZE = 300;
+
+function remember(key: string, result: TranslationResult) {
+    cache.delete(key);
+    if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value!);
+    cache.set(key, result);
+}
+
+/**
+ * Every setting that can change the wording belongs in the key, or a cached
+ * answer from before the change would be served. So does the chat the host is
+ * in: its name is in the prompt and its dialect in the answer. A correction's
+ * reason is written in the language the person reads.
+ */
+function answerKey(kind: Kind, first: Slot, model: string, target: string, context: string, mine: boolean, typed: string) {
+    const { extraInstructions, formality } = config();
+    return [
+        kind, appName(), dialect().name, first.provider, model, target, extraInstructions,
+        formality, config().gender, config().glossary, context, mine,
+        kind === "correct" ? config().receivedLanguage : "", typed
+    ].join("|");
+}
 
 /**
  * For test/quality.mjs: three runs of one message are three questions only if
@@ -1412,6 +1805,13 @@ const sleep = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve, 
  * reported as an error that says when to try again.
  */
 const MAX_WAIT_MS = 8_000;
+
+/**
+ * A batch holds back no chat box, and one request for fifteen messages is
+ * half of Groq's free minute: the next one, or a message left over from it,
+ * waits for the minute rather than fail.
+ */
+const BATCH_WAIT_MS = 60_000;
 
 interface Budget {
     limit: number;
@@ -1582,60 +1982,20 @@ function notePace(slot: Slot, chars: number, ms: number) {
 
 const expectedMs = (slot: Slot, chars: number) => paceOf(slot).base + paceOf(slot).perChar * chars;
 
-export async function translate(kind: Kind, typed: string, context = "", mine = false, signal?: AbortSignal): Promise<TranslationResult> {
-    // Code, and whatever the writer fenced off with backslashes, never reaches
-    // the model as words: it travels as numbered placeholders and is put back
-    // verbatim at the end. Everything below works on the text with placeholders.
-    const kept = kind === "explain" || kind === "correct" ? undefined : keepPieces(typed, kind === "sent", glossaryKeeps());
-    const text = kept?.masked ?? typed;
-
-    // Nothing left once the kept parts are out — "\ok\", a bare code block.
-    if (kept?.pieces.length && isNotWorthTranslating(kept.bare(text)))
-        return { text: kept.restore(text) ?? typed };
-
+/**
+ * The slots one message, or one batch of them, is asked of, and the waits it
+ * has had so far. `text` is what goes to the provider as the message: its
+ * length is what the budgets and the pace are estimated from.
+ */
+function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX_WAIT_MS) {
     // The first is the one asked; the rest are behind it, in their own order.
     const slots = readSlots();
     const first = slots[0];
-    const apiKey = keyOf(first);
     const model = modelOf(first);
     const firstName = slotName(first);
 
-    if (!apiKey) throw fail("error.noKey", { provider: firstName });
+    if (!hasKey(first)) throw fail("error.noKey", { provider: firstName });
     if (!model) throw fail("error.noModel", { provider: firstName });
-
-    // An explanation is read, not sent, so it comes in the reading language.
-    // A correction is written in the language the person is writing in, which
-    // is the one they translate into, not the one they read in.
-    const target = kind === "sent" || kind === "correct" ? config().sentLanguage : config().receivedLanguage;
-    /** How much of an answer is in the target's alphabet, the names the message already had left out. */
-    const shareOf = (answer: string) => scriptShare(answer, target, text);
-    // Every setting that can change the wording belongs in the key, or a
-    // cached answer from before the change would be served. So does the chat
-    // the host is in: its name is in the prompt and its dialect in the answer.
-    // A correction's reason is written in the language the person reads.
-    const { extraInstructions, formality } = config();
-    const cacheKey = [
-        kind, appName(), dialect().name, first.provider, model, target, extraInstructions,
-        formality, config().gender, config().glossary, context, mine,
-        kind === "correct" ? config().receivedLanguage : "", typed
-    ].join("|");
-    const hit = cache.get(cacheKey);
-    if (hit !== undefined) return hit;
-
-    const lines = lineCount(text);
-
-    const has = involved(target, text);
-    const basePrompt = (kind === "sent"
-        ? outgoingPrompt(target, has)
-        : kind === "explain" ? explainPrompt(target)
-            : kind === "correct" ? correctPrompt(target, config().receivedLanguage) : incomingPrompt(target, mine, has))
-        + messageRules(kind, text, has)
-        + (lines > 1 && kind !== "explain" && kind !== "correct"
-            ? `\n\nThe text is written on ${lines} separate lines. Your answer must be on ${lines}`
-            + " lines too, broken in the same places. Never join two lines into one."
-            : "")
-        + (kept?.note() ?? "")
-        + context;
 
     // A backup with no key or no model would only fail slower than not asking.
     const backups = slots.slice(1).filter(isReady);
@@ -1645,6 +2005,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
         if (signal?.aborted) throw new Error(CANCELLED);
 
         const id = slot.id;
+        // Empty where a vault holds the key: its answers come back with the key taken out.
         const key = keyOf(slot);
         const chosen = modelOf(slot);
         const chars = system.length + text.length;
@@ -1653,7 +2014,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
         const started = Date.now();
 
         const { status, data: answered, budget, retryMs, route } = await Bridge.makeAiTranslateRequest(JSON.stringify({
-            provider: slot.provider, apiKey: key, model: chosen, baseUrl: baseUrlOf(slot),
+            provider: slot.provider, ...keyPayload(slot), model: chosen, baseUrl: baseUrlOf(slot),
             thinkingLevel: THINKING, system, text, roomy
         }));
         const data = withoutKey(answered, key);
@@ -1702,7 +2063,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
 
     /** Waits out a budget, saying so, when the wait is one worth making. */
     const waitOut = async (name: string, ms: number) => {
-        if (!(ms > 0) || waited + ms > MAX_WAIT_MS) return false;
+        if (!(ms > 0) || waited + ms > patience) return false;
 
         waited += ms;
         notify(t("message.waiting", { provider: name, seconds: Math.ceil(ms / 1000) }), "message");
@@ -1715,7 +2076,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
      * a log showing two requests without saying which is unreadable: that is
      * how a cut-off answer and a rate limit looked like one event for a week.
      */
-    const ask = async (system: string, roomy = false, why = ""): Promise<TranslationResult & { inTarget?: boolean; }> => {
+    const raw = async (system: string, roomy = false, why = ""): Promise<string> => {
         if (why) record("info", kind, `asking again: ${why}`);
 
         const cost = (slot: Slot) => estimateTokens(`${slot.id}|${kind}`, system.length + text.length);
@@ -1742,7 +2103,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
         const soonerBackup = (wait: number) => backups.find(slot =>
             !tried.has(slot.id)
             && waitFor(slot.id, modelOf(slot), cost(slot)) === 0
-            && (waited + wait > MAX_WAIT_MS
+            && (waited + wait > patience
                 || expectedMs(slot, text.length) < wait + expectedMs(first, text.length)));
 
         let answer: Answer | undefined;
@@ -1809,7 +2170,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
         const { status, data, provider: usedProvider, slot: usedSlot } = answer;
         if (status !== 200) throw refusal(answer, slotName(slots.find(slot => slot.id === usedSlot) ?? first));
 
-        let out = extractText(usedProvider, data);
+        const out = extractText(usedProvider, data);
 
         // The budget ran out before the answer did — on a long message a
         // reasoning model can spend all of it thinking. One more go with three
@@ -1817,11 +2178,67 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
         // message that needs it. A half-written answer counts too: sending half
         // a sentence under someone's name is worse than sending nothing.
         if (CUT_OFF.test(data)) {
-            if (!roomy) return ask(system, true, "the answer was cut off where the budget ran out");
+            if (!roomy) return raw(system, true, "the answer was cut off where the budget ran out");
             throw fail("error.truncated");
         }
 
         if (!out) throw fail("error.empty", { details: data.slice(0, 300) });
+
+        return out;
+    };
+
+    return { first, model, raw };
+}
+
+export function translate(kind: Kind, typed: string, context = "", mine = false, signal?: AbortSignal): Promise<TranslationResult> {
+    return translateWaiting(kind, typed, context, mine, signal, MAX_WAIT_MS);
+}
+
+/** One translation that may wait this long, all waits together, for a provider's budget. */
+async function translateWaiting(kind: Kind, typed: string, context: string, mine: boolean, signal: AbortSignal | undefined, patience: number): Promise<TranslationResult> {
+    // Code, and whatever the writer fenced off with backslashes, never reaches
+    // the model as words: it travels as numbered placeholders and is put back
+    // verbatim at the end. Everything below works on the text with placeholders.
+    const kept = kind === "explain" || kind === "correct" ? undefined : keepPieces(typed, kind === "sent", glossaryKeeps());
+    const text = kept?.masked ?? typed;
+
+    // Nothing left once the kept parts are out — "\ok\", a bare code block.
+    if (kept?.pieces.length && isNotWorthTranslating(kept.bare(text)))
+        return { text: kept.restore(text) ?? typed };
+
+    // The first is the one asked; the rest are behind it, in their own order.
+    await keysSettled();
+    const asking = askerFor(kind, text, signal, patience);
+    const { first, model } = asking;
+
+    // An explanation is read, not sent, so it comes in the reading language.
+    // A correction is written in the language the person is writing in, which
+    // is the one they translate into, not the one they read in.
+    const target = kind === "sent" || kind === "correct" ? config().sentLanguage : config().receivedLanguage;
+    /** How much of an answer is in the target's alphabet, the names the message already had left out. */
+    const shareOf = (answer: string) => scriptShare(answer, target, text);
+    const cacheKey = answerKey(kind, first, model, target, context, mine, typed);
+    const hit = cache.get(cacheKey);
+    if (hit !== undefined) return hit;
+
+    const lines = lineCount(text);
+
+    const has = involved(target, text);
+    const basePrompt = (kind === "sent"
+        ? outgoingPrompt(target)
+        : kind === "explain" ? explainPrompt(target)
+            : kind === "correct" ? correctPrompt(target, config().receivedLanguage) : incomingPrompt(target, mine))
+        + messageRules(kind, text, has)
+        + (lines > 1 && kind !== "explain" && kind !== "correct"
+            ? `\n\nThe text is written on ${lines} separate lines. Your answer must be on ${lines}`
+            + " lines too, broken in the same places. Never join two lines into one."
+            : "")
+        + (kept?.note() ?? "")
+        + context;
+
+    /** One answer, read: its language code taken off and the text put right. */
+    const ask = async (system: string, roomy = false, why = ""): Promise<TranslationResult & { inTarget?: boolean; }> => {
+        let out = await asking.raw(system, roomy, why);
 
         // Translations both ways are prefixed with "[es] " by the prompt.
         let sourceLanguage: string | undefined;
@@ -1859,7 +2276,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
 
         if (result.inTarget && sameMessage(text, result.text)) {
             const asTyped = { text: kept?.restore(text) ?? typed };
-            cache.set(cacheKey, asTyped);
+            remember(cacheKey, asTyped);
             return asTyped;
         }
     }
@@ -1877,8 +2294,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
     // A single word handed back as it was is how a model keeps a name, as it
     // was told to. For a message being read, that is the answer. For one being
     // sent it is not enough: "Привет" handed back would go out untranslated.
-    const keptWhole = kind === "received" && /^\S+$/.test(lettersOf(text))
-        && lettersOf(result.text) === lettersOf(text);
+    const keptWhole = kind === "received" && keptAsName(text, result.text);
 
     const share = keptWhole ? 1 : shareOf(result.text);
 
@@ -1908,11 +2324,18 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
     } else if (share < 0.97) {
         // Mostly right, but a word stayed behind in another alphabet and not as
         // the message had it: its other form, say, among English words. Worth
-        // one quiet second attempt, and never worth an error.
+        // one quiet second attempt, and never worth an error. A line given back
+        // whole is named: told only that words were left, a model gave the same
+        // answer again.
+        const left = linesLeft(text, result.text);
+        const which = left.length > 1 ? `lines ${left.slice(0, -1).join(", ")} and ${left[left.length - 1]}` : `line ${left[0]}`;
         const cleaner = await ask(
             basePrompt
-            + `\n\nIMPORTANT: your previous answer still contained words in the original language.`
-            + ` Translate everything into ${target}, leaving nothing behind.`,
+            + (left.length
+                ? `\n\nIMPORTANT: your previous answer left ${which} of the message untranslated, as written.`
+                + ` Translate every line into ${target}.`
+                : `\n\nIMPORTANT: your previous answer still contained words in the original language.`
+                + ` Translate everything into ${target}, leaving nothing behind.`),
             false,
             "part of the message stayed in its own language"
         );
@@ -1941,7 +2364,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
     // calm lower case has quietly taken the feeling out of it. Which words of
     // the translation those capitals belong to cannot be worked out from the
     // outside, so this one is asked for rather than done here.
-    if (kind !== "explain" && kind !== "correct" && SHOUTED.test(typed) && !SHOUTED.test(result.text)) {
+    if (kind !== "explain" && kind !== "correct" && lostShouting(text, result.text, target)) {
         const louder = await ask(
             basePrompt
             + "\n\nIMPORTANT: your previous answer lost the capital letters the writer typed."
@@ -1951,7 +2374,7 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
             "the capitals the writer typed were lost"
         );
 
-        if (SHOUTED.test(louder.text) && shareOf(louder.text) >= 0.3) result = louder;
+        if (!lostShouting(text, louder.text, target) && shareOf(louder.text) >= 0.3) result = louder;
     }
 
     if (kept?.pieces.length) {
@@ -1967,8 +2390,236 @@ export async function translate(kind: Kind, typed: string, context = "", mine = 
         result = { ...result, text: restored };
     }
 
-    if (cache.size > 300) cache.clear();
-    cache.set(cacheKey, result);
+    remember(cacheKey, result);
     return result;
 }
 
+
+// --- several messages in one request
+
+/** A message someone else wrote, to be read. */
+export interface BatchItem {
+    id: string;
+    text: string;
+    author?: string;
+}
+
+/**
+ * At most this many messages in one request, and this many characters of
+ * them: a screenful, in an answer the budget can hold. The rest of the prompt
+ * is the same whatever the count, so the more messages share it the less each
+ * one costs.
+ */
+const BATCH_MESSAGES = 15;
+const BATCH_CHARS = 1500;
+
+/** At most this many for one click: a long history is not worth a day's limit. */
+const BATCH_MOST = 45;
+
+/** Fewer than this many below, and one at a time is what a person would do anyway. */
+export const BELOW_AT_LEAST = 2;
+
+/** Whether a language's alphabet is its own, so a message in it can only be in that language. */
+const ownAlphabet = (language: string) => {
+    const script = languageNamed(language)?.script;
+    return !!script && [...LANGUAGES, ...UNLISTED].filter(l => l.script.some(s => script.includes(s))).length === 1;
+};
+
+/**
+ * The messages from `fromId` down that "translate all below" would ask about:
+ * other people's, with something to translate, not shown translated already,
+ * and not already written in the reader's language where the alphabet alone
+ * says so. Where it cannot, Ukrainian beside Russian, the answer's language
+ * code says it instead. Nothing when fewer than BELOW_AT_LEAST of them come
+ * after the one clicked: that is when the menu offers nothing.
+ */
+export function belowToTranslate(channelId: string, fromId: string, shown: (id: string) => boolean = () => false): BatchItem[] {
+    const said = recent(channelId);
+    const from = said.findIndex(m => m.id === fromId);
+    if (from < 0) return [];
+
+    const me = meId();
+    const reader = config().receivedLanguage;
+    const sameAlphabet = ownAlphabet(reader);
+
+    const items = said.slice(from)
+        .filter(m => m.content.trim() && (!me || m.authorId !== me) && !shown(m.id)
+            && !isNotWorthTranslating(m.content) && !isJustAName(m.content, channelId)
+            && !(sameAlphabet && scriptShare(m.content, reader) >= 0.97))
+        .slice(0, BATCH_MOST)
+        .map(m => ({ id: m.id, text: m.content, author: m.authorName }));
+
+    return items.filter(item => item.id !== fromId).length >= BELOW_AT_LEAST ? items : [];
+}
+
+/** One message of a batch, as the request carries it and as a single translation would be cached. */
+interface Pending extends BatchItem {
+    kept: ReturnType<typeof keepPieces>;
+    key: string;
+    context: string;
+}
+
+/**
+ * An answer split back into its messages, by number. A number given twice
+ * is given to nobody: putting a translation under the wrong message is worse
+ * than putting none there.
+ */
+export function splitBatch(answer: string, count: number) {
+    const heads = [...answer.matchAll(BATCH_HEADER)];
+    const found = new Map<number, string>();
+    const doubled = new Set<number>();
+
+    heads.forEach((head, at) => {
+        const n = Number(head[1]);
+        if (n < 1 || n > count) return;
+        const end = at + 1 < heads.length ? heads[at + 1].index : answer.length;
+        if (found.has(n)) doubled.add(n);
+        found.set(n, answer.slice(head.index + head[0].length, end).replace(/^\n+|\s+$/g, ""));
+    });
+
+    for (const n of doubled) found.delete(n);
+    return found;
+}
+
+/**
+ * Reads one message's part of a batch answer the way a single translation is
+ * read. Anything a single translation would ask again about, a lost line
+ * break, lost capitals, a placeholder, words left in another alphabet, is
+ * left to a single translation, which knows how to ask. Undefined means just
+ * that; null means the message is already in the reader's language.
+ */
+function readBatchItem(item: Pending, part: string, target: string): TranslationResult | null | undefined {
+    const text = item.kept.masked;
+    const read = readLanguageTag(part, text);
+    const body = read.text.trim();
+
+    if (read.language && isSameLanguage(read.language, target)) {
+        // The model's word alone would leave a message in another alphabet unread.
+        return scriptShare(item.kept.bare(text), target) >= 0.5 ? null : undefined;
+    }
+
+    if (!body) return undefined;
+
+    let out = postProcess(text, body, target, "received");
+    const keptWhole = keptAsName(text, out);
+    if (!keptWhole && scriptShare(out, target, text) < 0.97) return undefined;
+    if (lineCount(out) !== lineCount(text)) return undefined;
+    if (lostShouting(text, out, target)) return undefined;
+
+    if (item.kept.pieces.length) {
+        if (!item.kept.complete(out)) return undefined;
+        const restored = item.kept.restore(out);
+        if (restored === null) return undefined;
+        out = restored;
+    }
+
+    return { text: out, sourceLanguage: read.language };
+}
+
+/**
+ * Translates several messages someone else wrote in as few requests as there
+ * can be, one for a screenful, each shown through `show` as soon as its
+ * request is answered. Each is remembered exactly as a single translation of
+ * it would be, so translating one of them again afterwards costs nothing.
+ * A message the batch cannot answer for is translated on its own. A failure
+ * stops the rest and is thrown, as a single translation's would be.
+ */
+export async function translateBatch(channelId: string, items: BatchItem[], show: (id: string, result: TranslationResult) => void, signal?: AbortSignal): Promise<void> {
+    const target = config().receivedLanguage;
+    const glossary = glossaryKeeps();
+    // Which slot and model a single translation would be cached under; and no key, no batch.
+    await keysSettled();
+    const { first, model } = askerFor("received", "", signal);
+
+    const pending: Pending[] = [];
+    /** Messages that go on their own: a request of their own costs less than spoiling a batch. */
+    const alone: Pending[] = [];
+
+    for (const item of items.slice(0, BATCH_MOST)) {
+        const kept = keepPieces(item.text, false, glossary);
+        if (kept.pieces.length && isNotWorthTranslating(kept.bare(kept.masked))) {
+            show(item.id, { text: kept.restore(kept.masked) ?? item.text });
+            continue;
+        }
+
+        // What a single translation of it would be handed, so the answer is found again by it.
+        const context = collectContext(channelId, item.id, item.author, { kind: "received", text: item.text });
+        const key = answerKey("received", first, model, target, context, false, item.text);
+        const hit = cache.get(key);
+        if (hit) {
+            show(item.id, hit);
+            continue;
+        }
+
+        const one = { ...item, kept, key, context };
+        // A line of the message itself that reads like a header would move every translation after it.
+        if (new RegExp(BATCH_HEADER.source, "m").test(kept.masked) || kept.masked.length > BATCH_CHARS) alone.push(one);
+        else pending.push(one);
+    }
+
+    /** Asks one batch, and returns what it could not answer for. */
+    const askBatch = async (batch: Pending[]) => {
+        const text = batch.map((item, n) => batchHeader(n + 1, asName(item.author).replace(/=/g, "")) + "\n" + item.kept.masked).join("\n");
+        // The headers are not the messages: a name in capitals is nobody shouting.
+        const written = batch.map(item => item.kept.masked).join("\n");
+        const has = involved(target, written);
+        const notes = batch.map((item, n) => {
+            const lines = lineCount(item.kept.masked);
+            return (item.kept.note() && `\n\nIn message ${n + 1}: ${item.kept.note().trimStart()}`)
+                + (lines > 1 ? `\n\nMessage ${n + 1} is written on ${lines} separate lines. Its translation must be on ${lines}`
+                    + " lines too, broken in the same places." : "");
+        }).join("");
+        const system = incomingPrompt(target, false, true)
+            + messageRules("received", written, has).replace("For this message in particular:", "For these messages in particular:")
+            + notes
+            + collectContext(channelId, batch[0].id, undefined, { kind: "received" })
+            // Every message in a batch is someone else's.
+            + readerLine(channelId, true);
+
+        const answer = await askerFor("received", text, signal, BATCH_WAIT_MS).raw(system);
+        const parts = splitBatch(answer, batch.length);
+
+        const missing: Pending[] = [];
+        const unsure: Pending[] = [];
+        batch.forEach((item, n) => {
+            const part = parts.get(n + 1);
+            if (part === undefined) return void missing.push(item);
+
+            const result = readBatchItem(item, part, target);
+            if (result === undefined) return void unsure.push(item);
+            if (result === null) return;
+
+            remember(item.key, result);
+            show(item.id, result);
+        });
+
+        if (missing.length || unsure.length)
+            record("info", "received", `batch of ${batch.length}: ${missing.length} missing, ${unsure.length} left to a translation of their own`);
+
+        return { missing, unsure };
+    };
+
+    /** Batches in order, each within both limits. */
+    const chunks: Pending[][] = [];
+    for (const item of pending) {
+        const last = chunks[chunks.length - 1];
+        const size = last?.reduce((sum, one) => sum + one.kept.masked.length, 0) ?? 0;
+        if (last && last.length < BATCH_MESSAGES && size + item.kept.masked.length <= BATCH_CHARS) last.push(item);
+        else chunks.push([item]);
+    }
+
+    for (const chunk of chunks) {
+        const { missing, unsure } = await askBatch(chunk);
+
+        // Left out of the answer: asked once more together, then one by one.
+        let left = missing;
+        if (left.length >= BELOW_AT_LEAST) {
+            const again = await askBatch(left);
+            left = [...again.missing, ...again.unsure];
+        }
+        alone.push(...left, ...unsure);
+    }
+
+    for (const item of alone)
+        show(item.id, await translateWaiting("received", item.text, item.context, false, signal, BATCH_WAIT_MS));
+}

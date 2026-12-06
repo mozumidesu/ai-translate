@@ -55,8 +55,8 @@ effort level is set in `.claude/settings.json`.
 
 | File | Responsible for |
 |---|---|
-| `core/translate.ts` | The prompts, the translation itself, post-processing, the glossary, conversation context and pacing. The biggest file and the one that matters most |
-| `core/host.ts` | What the core cannot know by itself: settings, recent messages, the current user, notices, and optionally the chat's name, its dialect and the app's language. Answers empty, not throwing, until a host is installed |
+| `core/translate.ts` | The prompts, the translation itself, post-processing, the glossary, conversation context and pacing, and "Translate all below": several messages in one request, split back by number. The biggest file and the one that matters most |
+| `core/host.ts` | What the core cannot know by itself: settings, recent messages, the current user, notices, and optionally the chat's name, its dialect, the app's language and whether a chat is one-to-one. Answers empty, not throwing, until a host is installed |
 | `core/dialect.ts` | How a chat writes text: what Discord draws out of it (raw ids, line markdown, escapes), what Telegram draws (marks around text, @username), and a plain dialect with none of that. The host chooses; Discord when it does not |
 | `core/bridge.ts` | Where a request goes: Electron's main process, or straight from here in a browser. The robot writes the build's name and channel into two constants here |
 | `core/builds.ts` | Where the build robot publishes, and what each channel hands out now |
@@ -66,7 +66,8 @@ effort level is set in `.claude/settings.json`.
 | `core/languages.ts` | One record for each language: its names for the dropdowns, its alphabet, its closing marks, whether it has capitals, whether a space stands between its sentences. Finding a record by name, and reading a text by them |
 | `core/locales.ts` | Interface text in 16 languages |
 | `core/chats.ts` | Which chats have auto-translation on |
-| `core/slots.ts` | Which providers this copy asks, in what order, and what each is called; keys saved and read clean, and `checkKey`, which asks and logs |
+| `core/slots.ts` | Which providers this copy asks, in what order, and what each is called; keys saved and read clean, whether a slot has one wherever it is kept, moving keys out of the settings, and `checkKey`, which asks and logs |
+| `core/vault.ts` | Where keys are kept when not in the settings: the vault a host installs, what the renderer may know of a key (provider, address, last four characters), and `withSavedKey`, which puts a key named by reference into a request for its own provider and server only |
 | `core/version.ts` | The version people see, and the only place it is written down |
 | `core/learn.ts` | AI Learn without Discord: whether it is the writer's own attempt, what a correction changed, the `why:` line, the last fifty corrections |
 | `core/log.ts` | The last 200 things that happened, for the Logs panel, with key-shaped runs masked |
@@ -94,8 +95,9 @@ which has it as a submodule pinned to a commit, uses it unchanged and speaks the
 | File | Responsible for |
 |---|---|
 | `index.tsx` | The plugin as Vencord sees it: the chat-bar button, the block under a message, the right-click menu, `definePlugin` |
-| `vencord-host.ts` | Answers `core/host.ts` with Vencord's settings, message store, user and toasts, reading `Settings.plugins["AI Translate"]` directly |
-| `native.ts` | Electron's main process: provider requests, which CORS blocks in the renderer, and installing updates, all through a session of its own on Chromium's network stack, so they take Discord's proxy and route |
+| `vencord-host.ts` | Answers `core/host.ts` with Vencord's settings, message store, user, channels and toasts, reading `Settings.plugins["AI Translate"]` directly |
+| `native.ts` | Electron's main process: provider requests, which CORS blocks in the renderer, and installing updates, all through a session of its own on Chromium's network stack, so they take Discord's proxy and route. Also the API keys, encrypted with `safeStorage` in Discord's data folder and never handed back |
+| `keystore.ts` | Picks the vault at start, the main process's or, in a browser, a database of its own, and moves the keys the settings still hold into it |
 | `settings.ts` | The settings page and its migrations |
 | `updater.ts` | When a copy on a disk looks for an update, and which channel it follows |
 | `ui/modal.tsx` | The panel behind a left click on the button |
@@ -118,7 +120,7 @@ from the older name `AiTranslate`.
 
 | Path | Responsible for |
 |---|---|
-| `test/` | The checks. `prompts.mjs`, `bare.mjs`, `interface.mjs`, `log.mjs`, `keys.mjs`, `defaults.mjs` and `native.mjs` run in CI; `imports.mjs` and `types.mjs` need a Vencord checkout; `measure.mjs` and `rules.mjs` count tokens |
+| `test/` | The checks. `prompts.mjs`, `bare.mjs`, `interface.mjs`, `log.mjs`, `keys.mjs`, `defaults.mjs`, `native.mjs`, `installer.mjs`, `install-sh.mjs` and `worker.mjs` run in CI; `imports.mjs` and `types.mjs` need a Vencord checkout; `measure.mjs` and `rules.mjs` count tokens |
 | `test/corpus/cases.json`, `test/quality.mjs` | Whether a prompt rule works, asked of a real provider several times a case. Costs tokens, so never part of the robot. A count from before 7 November is one answer counted several times |
 | `install/install.ps1`, `install/install.sh` | The one-command install for Windows and for macOS/Linux. **Keep both**: the `.sh` is for users, not a leftover |
 | `build/github.sh` | What the build robot does. **Keep**: it runs on Ubuntu inside Actions |
@@ -126,6 +128,7 @@ from the older name `AiTranslate`.
 | `.github/workflows/checks.yml` | The tests, on every push to `main` and on every pull request |
 | `CHANGELOG.md` | What changed in each version, under Added, Changed and Fixed; the robot puts the matching section into the release on GitHub |
 | `docs/` | The 15 translated READMEs and the banner |
+| `design/` | Agreed designs not yet built, each with its prototype's source: `themes-and-settings.md` is the Themes window, the settings layout and right-to-left, and `themes-handoffs.md` the three sessions that build it |
 | `web/` | A standalone browser build with no Vencord, which nothing publishes. What people run in a browser is the userscript the robot builds with Vencord's own `pnpm buildWeb`: the whole plugin, AI Learn included, updated by its userscript manager. Say which of the two you mean |
 | `tools/` | A Rust binary of its own, `ai-translate-tools`: `css`, `header`, `tokens`, `preview` and `sync`, upkeep for this repository and the website's. Nothing here imports it, and `tools sync` leaves it out of the copy into Vencord |
 | `.claude/` | `settings.json`, which sets the effort level, and the skills this file points to |
@@ -141,7 +144,15 @@ field has been left; a network or a country turned away gets a line of its own,
 not red. `keyVerdict` in `core/providers.ts` is the one rule for both, used by
 every settings page, by the Telegram panel and by the notice a translation shows. Settings from before the list
 are still read when no list exists, which is what `web/` and every test hand
-over. Other takes any OpenAI-compatible address under the id `openai`, the one
+over. **No key is a setting.** On the desktop the main process keeps them
+(`native.ts`), encrypted with `safeStorage`; the renderer, where every other
+plugin runs, saves a key, forgets one and names one by reference in a request,
+and no function exported from `native.ts` may ever return a key. A saved key goes
+only to its own provider, and Other's only to the server it was saved with. In a
+browser there is no such process, and the keys sit in a database of their own
+for discord.com: out of Vencord's settings, backup and Cloud Sync, not out of
+reach of the page. Keys found in the settings are moved at start and wiped.
+Other takes any OpenAI-compatible address under the id `openai`, the one
 saved settings already carry, and a sentence calls it by its address's host.
 Anthropic keeps its own API: its OpenAI-compatible layer is meant for testing.
 
@@ -163,7 +174,9 @@ a rule anywhere: do not create one.
 - What the chat is called and what it draws itself (mentions, spoilers, line
   markdown) come from the host's dialect, `core/dialect.ts`; the wording of the
   rule stays here. A host that says nothing is Discord, and Discord's prompts
-  stay byte for byte what they were, which `test/prompts.mjs` pins.
+  stay byte for byte what they were, which `test/prompts.mjs` pins, but for
+  one deliberate change: the clause on faces left that rule for every dialect
+  alike, and goes only with a message that draws one.
 - What varies per message goes after the "Answer format" line, under "For this
   message in particular:". Everything above it stays byte-identical from message
   to message, which a check enforces, so providers can cache it.
@@ -176,16 +189,26 @@ changed, a last line beginning `why:` in the language the person reads.
 Unasked, it stays silent when the message was right; asked from the right-click
 menu, it always answers, "nothing to correct here" included.
 
+"Translate all below" is the incoming prompt with its first line and its answer
+format for several messages, each under a numbered header; never a copy of its
+rules. A message the answer leaves out, numbers twice or gets wrong goes to a
+single translation, and each is cached as a single translation would be. How
+much conversation goes along is `contextLines`: three lines out, four in,
+fewer for a longer message, none past 200 characters.
+
 ## Running things
 
 ```
-node test/prompts.mjs      # 377 checks; needs esbuild
+node test/prompts.mjs      # 631 checks; needs esbuild
 node test/log.mjs          # 36 checks on the log and on error notices; needs esbuild
 node test/keys.mjs         # 100 checks: a pasted key cleaned, each provider's answers judged, saved slots read, the check logged, a translation's notice for them; needs esbuild
 node test/defaults.mjs     # does the browser build still agree with the settings page; needs esbuild
 node test/interface.mjs    # 190 checks on strings, provider names, the echo, an edit left as typed, the headings, browser updating, the report's build line, which build a copy is; needs esbuild
-node test/bare.mjs         # 44 checks: the core on a bare engine, a fake Net and Host, no DOM globals; needs esbuild
-node test/native.mjs       # 40 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route; needs esbuild
+node test/bare.mjs         # 45 checks: the core on a bare engine, a fake Net and Host, no DOM globals; needs esbuild
+node test/native.mjs       # 86 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
+node test/installer.mjs    # 81 checks: install.ps1 parsed, held to PowerShell 5.1, its functions run against a fake %LOCALAPPDATA%; needs pwsh
+node test/install-sh.mjs   # 152 checks under each of dash, bash and bash --posix: install.sh's functions run against a fake home; needs dash and bash
+node test/worker.mjs       # 287 checks: the Worker build/github.sh deploys, /install for each User-Agent, the old addresses untouched; needs node only
 node test/imports.mjs      # are the Vencord imports still real; needs esbuild and a Vencord checkout
 node test/types.mjs        # do the types still agree with Vencord; needs npm and that same checkout
 node test/quality.mjs      # do the rules work; needs esbuild and a provider key in the environment
@@ -205,7 +228,7 @@ no colour or margin, so `styles.css` names both and doubles the class.
 
 ## How a change reaches users
 
-- The version lives in `core/version.ts` and nowhere else, `0.2.5a` today. The
+- The version lives in `core/version.ts` and nowhere else, `0.3.0a` today. The
   third number counts fixes, the second anything new and puts the third back to
   zero, nine is the ceiling for both, and `1.0.0` drops the letter. Raising it
   is part of moving `release`, never of a commit; builds made because Vencord

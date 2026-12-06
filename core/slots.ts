@@ -6,7 +6,9 @@
  * from two accounts are two quotas, and nothing here ties them together.
  *
  * A key and a model are kept per provider inside the slot, so switching a
- * slot from one provider to another and back loses neither.
+ * slot from one provider to another and back loses neither. Where the host
+ * has a vault (vault.ts), the key is kept there instead, under the slot's id
+ * and the provider, and never written into the settings.
  *
  * Settings written before any of this existed are still read: a copy that has
  * never been through the new page answers from provider, fallbackProvider and
@@ -20,9 +22,10 @@ import { Bridge } from "./bridge";
 import { config, set } from "./host";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
-import { cleanAddress, cleanKey, KeyVerdict, keyVerdict, notAnApiKey } from "./providers";
+import { cleanAddress, cleanKey, KeyVerdict, keyVerdict, notAnApiKey, PROVIDER_IDS } from "./providers";
+import { forgetKeys, hintOf, knownKeys, sameOrigin, saveKey, vaultIn } from "./vault";
 
-export const PROVIDERS = ["groq", "gemini", "glm", "anthropic", "openai"];
+export const PROVIDERS = PROVIDER_IDS;
 
 /** Other: any OpenAI-compatible address. Its id is the one saved settings already carry. */
 export const OTHER = "openai";
@@ -91,8 +94,119 @@ export const cleanSlot = (slot: Slot): Slot => ({
     ...(slot.baseUrls ? { baseUrls: cleaned(slot.baseUrls, cleanAddress) } : {})
 });
 
+// --- where a slot's key is: in the slot itself, or in the host's vault (vault.ts) ---
+
+/** What names a slot's key for its provider in a vault. The slot's id is stable across reordering. */
+export const keyRef = (slot: Slot) => `${slot.id}:${slot.provider}`;
+
+const savedFor = (slot: Slot) => knownKeys()[keyRef(slot)];
+
+/**
+ * Whether the slot has a key for its provider. In a vault, Other's key counts
+ * only for an address on the server it was saved with, since that is the only
+ * place the vault will send it.
+ */
+export function hasKey(slot: Slot) {
+    if (!vaultIn()) return !!keyOf(slot);
+
+    const saved = savedFor(slot);
+    return !!saved && saved.provider === slot.provider
+        && (slot.provider !== OTHER || sameOrigin(saved.baseUrl, baseUrlOf(slot)));
+}
+
+/** The saved key's last four characters, to show beside it, or nothing. */
+export const keyHint = (slot: Slot) => (vaultIn() ? savedFor(slot)?.hint ?? "" : hintOf(keyOf(slot)));
+
+/** Other's key saved for another server than the address now in the slot: that server, or nothing. */
+export function keySavedElsewhere(slot: Slot) {
+    if (!vaultIn() || slot.provider !== OTHER) return "";
+
+    const saved = savedFor(slot);
+    return saved && !sameOrigin(saved.baseUrl, baseUrlOf(slot)) ? hostOf(saved.baseUrl) || saved.baseUrl : "";
+}
+
+/** How a request names its key: by reference to a vault, or the key itself where there is none. */
+export const keyPayload = (slot: Slot): { keyRef: string; } | { apiKey: string; } =>
+    (vaultIn() ? { keyRef: keyRef(slot) } : { apiKey: keyOf(slot) });
+
+/** Other's key is bound to its address, so it waits for one. */
+export const keyNeedsAddress = (slot: Slot) => !!vaultIn() && slot.provider === OTHER && !baseUrlOf(slot);
+
+/** Saves a key for the slot's provider, and hands back the slot as the settings should now hold it. */
+export async function storeKey(slot: Slot, key: string): Promise<Slot> {
+    const clean = cleanKey(key);
+    if (!vaultIn()) return { ...slot, keys: { ...slot.keys, [slot.provider]: clean } };
+
+    await saveKey(keyRef(slot), slot.provider, clean, slot.provider === OTHER ? baseUrlOf(slot) : "");
+    return { ...slot, keys: {} };
+}
+
+/** Takes the slot's key for its provider away. */
+export async function dropKey(slot: Slot): Promise<Slot> {
+    if (!vaultIn()) {
+        const { [slot.provider]: _, ...keys } = slot.keys ?? {};
+        return { ...slot, keys };
+    }
+
+    await forgetKeys([keyRef(slot)]);
+    return { ...slot, keys: {} };
+}
+
+/** Forgets the keys of slots that are gone, so a removed backup takes its key with it. */
+export async function pruneKeys(slots: Slot[]) {
+    const ids = new Set(slots.map(slot => slot.id));
+    const gone = Object.keys(knownKeys()).filter(ref => !ids.has(ref.slice(0, ref.lastIndexOf(":"))));
+    if (gone.length) await forgetKeys(gone);
+}
+
+/**
+ * Moves every key the settings still hold into the vault, and only once all of
+ * them are there, takes them out of the settings: the slots' own, and those of
+ * the layout from before the list. A key from before the list for a provider
+ * no slot stands for is kept with the first slot, which finds it again when
+ * that provider is chosen there. Other's key with no address has nowhere it
+ * could ever go and is left behind. Answers how many keys moved.
+ */
+export async function moveKeysToVault() {
+    if (!vaultIn()) return 0;
+
+    const c = config() as any;
+    const slots = readSlots();
+    const moves: [string, string, string, string][] = [];
+
+    for (const slot of slots) {
+        for (const [provider, typed] of Object.entries(slot.keys ?? {})) {
+            const key = cleanKey(typed);
+            const address = provider === OTHER ? cleanAddress(slot.baseUrls?.[provider]) : "";
+            if (key && PROVIDERS.includes(provider) && (provider !== OTHER || address))
+                moves.push([`${slot.id}:${provider}`, provider, key, address]);
+        }
+    }
+
+    for (const provider of PROVIDERS) {
+        const key = cleanKey(c[`${provider}ApiKey`]);
+        const ref = `${slots[0].id}:${provider}`;
+        const address = provider === OTHER ? cleanAddress(c.baseUrl) : "";
+        if (key && !moves.some(([was]) => was === ref) && (provider !== OTHER || address))
+            moves.push([ref, provider, key, address]);
+    }
+
+    const held = slots.some(slot => Object.values(slot.keys ?? {}).some(key => cleanKey(key)))
+        || PROVIDERS.some(provider => c[`${provider}ApiKey`]) || !!c.apiKey;
+    if (!held) return 0;
+
+    for (const move of moves) await saveKey(...move);
+
+    // Written back without keys, which writeSlots leaves out wherever a vault is.
+    writeSlots(slots);
+    for (const provider of PROVIDERS) if (c[`${provider}ApiKey`]) set(`${provider}ApiKey`, "");
+    if (c.apiKey) set("apiKey", "");
+
+    return moves.length;
+}
+
 /** Set up enough to be asked: something to send, and something to send it to. */
-export const isReady = (slot: Slot) => !!keyOf(slot) && !!modelOf(slot);
+export const isReady = (slot: Slot) => hasKey(slot) && !!modelOf(slot);
 
 /** Short, and only ever compared with itself. */
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -160,7 +274,8 @@ export function readSlots(): Slot[] {
 
 /** Saves the slots cleaned, and hands them back so the page shows what was saved. */
 export function writeSlots(slots: Slot[]) {
-    const clean = slots.slice(0, MOST_SLOTS).map(cleanSlot);
+    // With a vault, no key is ever written into the settings.
+    const clean = slots.slice(0, MOST_SLOTS).map(cleanSlot).map(slot => (vaultIn() ? { ...slot, keys: {} } : slot));
     set("providerSlots", JSON.stringify(clean));
     return clean;
 }
@@ -190,6 +305,7 @@ export interface KeyCheck {
  * memory, without the one line that says why.
  */
 export async function checkKey(slot: Slot): Promise<KeyCheck> {
+    // Empty where a vault holds the key: what comes back from there has it taken out already.
     const apiKey = keyOf(slot);
     let status = -1;
     let models: string[] = [];
@@ -198,7 +314,7 @@ export async function checkKey(slot: Slot): Promise<KeyCheck> {
 
     try {
         ({ status, models, data, route } = await Bridge.listAiModels(JSON.stringify({
-            provider: slot.provider, apiKey, baseUrl: baseUrlOf(slot)
+            provider: slot.provider, ...keyPayload(slot), baseUrl: baseUrlOf(slot)
         })));
     } catch (e) {
         // An answer that never arrives is a failure like any other.

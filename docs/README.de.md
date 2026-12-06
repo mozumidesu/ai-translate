@@ -95,8 +95,11 @@ jeder Nachricht.
 Die Anfragen gehen aus dem Hintergrundprozess von Discord raus, über eine eigene
 Verbindung des Plugins. Deshalb werden sie nicht blockiert, wie es die einer
 Webseite würden, und sie nehmen denselben Weg wie Discords eigener Verkehr, samt
-seinem Proxy. Dein Schlüssel liegt bei den übrigen Einstellungen von Vencord,
-und Code, der im Fenster von Discord läuft, auch andere Plugins, kann ihn lesen.
+seinem Proxy. Deine Schlüssel verwahrt derselbe Hintergrundprozess,
+verschlüsselt vom System, wo es das kann, und gibt sie nie an das Fenster von
+Discord zurück: Andere Plugins können sie nicht lesen, und jeder Schlüssel geht
+nur an seinen eigenen Anbieter. Ein anderes Plugin könnte zwar eine Übersetzung
+mit deinem Schlüssel anstoßen, den Schlüssel selbst sieht es aber nicht.
 
 ## Installation
 
@@ -157,12 +160,14 @@ Vencord-Web-Erweiterung installiert ist, schalte sie aus: in diesem Skript
 steckt schon Vencord, und zwei davon in einem Tab vertragen sich nicht.
 
 Öffne dann **Einstellungen → Vencord → Plugins → AI Translate**, wähle einen
-Anbieter und füge deinen Schlüssel ein, genauso wie in der App. Den Schlüssel
-speichert Vencord mit seinen übrigen Einstellungen im Speicher von discord.com
-in diesem Browser, wo Code, der auf der Seite läuft, ihn lesen kann; die
-Anfragen laufen über den Userscript-Manager. Zum Entfernen lösche das Skript im
-Userscript-Manager; die Einstellungen, die es gespeichert hat, samt Schlüssel,
-bleiben im Speicher von discord.com.
+Anbieter und füge deinen Schlüssel ein, genauso wie in der App. Der Schlüssel
+liegt in einem eigenen Speicher von discord.com in diesem Browser, getrennt von
+den Einstellungen von Vencord, also weder in Vencords Einstellungs-Backup noch
+in Cloud Sync. Einen Hintergrundprozess, der ihn verwahren könnte, hat ein
+Browser aber nicht, deshalb kann Code, der auf der Seite läuft, ihn weiterhin
+lesen. Die Anfragen laufen über den Userscript-Manager. Zum Entfernen lösche das
+Skript im Userscript-Manager; die Einstellungen und der Schlüssel, die es
+gespeichert hat, bleiben im Speicher von discord.com.
 
 Dein Userscript-Manager sucht nach seinem eigenen Zeitplan nach einer neuen
 Version. **Nach Updates suchen** unten in den Einstellungen des Plugins fragt
@@ -201,9 +206,9 @@ die Verbindung von Discord wieder ab, Discord ist also genau wie vorher, und
 fragt dann, ob auch die heruntergeladenen Dateien gelöscht werden sollen.
 Discord komplett beenden und neu starten.
 
-Deine API-Schlüssel und Einstellungen liegen bei den Einstellungen von Vencord,
-nicht in den heruntergeladenen Dateien, sie sind also noch da, falls du später
-wieder installierst.
+Deine Einstellungen liegen bei den Einstellungen von Vencord und deine
+API-Schlüssel im Datenordner von Discord selbst, nicht in den heruntergeladenen
+Dateien, sie sind also noch da, falls du später wieder installierst.
 
 ## Du baust Vencord schon selbst
 

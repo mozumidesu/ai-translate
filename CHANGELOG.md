@@ -7,6 +7,174 @@ commits, which is what the releases before this file have. What is on `main`
 and not yet released waits under Unreleased, which takes the version's name
 when `release` moves.
 
+## 0.3.0a
+
+Released on 6 December 2026.
+
+### Added
+
+- **Translate all below, in a message's right-click menu.** Right after
+  AI Translate, it translates that message and every one under it that
+  someone else wrote, in one request for a screenful instead of one request
+  each, and shows each translation under its own message as AI Translate
+  does. It is offered only when at least two such messages are below the one
+  clicked. Your own messages, ones already shown translated and ones already
+  in the language you read are left out. Up to 15 messages and 1500
+  characters go in one request and up to 45 messages in one click; more take
+  another request. Ten short messages cost one request and about 3,400 tokens
+  instead of ten requests and about 30,000. A message the answer leaves out
+  or gets wrong is translated on its own, and each translation is remembered,
+  so translating one of them again afterwards costs nothing.
+
+### Changed
+
+- **One address installs on every system.** The install command is now
+  `irm https://builds.zolatau.com/install | iex` in PowerShell on Windows and
+  `sh -c "$(curl -fsSL https://builds.zolatau.com/install)"` in a terminal on
+  macOS and Linux: the same address hands each system its own script, and a
+  browser opened on it is sent to the install instructions. The commands with
+  install.ps1 and install.sh go on working as before.
+- **A translation in or into Russian costs about 430 to 570 fewer tokens.**
+  The rules about Russian verbs, durations, pronouns, praise and "благодаря"
+  went with every such message; now each goes only with a message that holds
+  what it is about, such as a past tense or a word for an hour. The rule
+  about keeping a dash the writer typed goes only with a message that has
+  one, which takes about 90 tokens off every message you send in any
+  language. The part of the prompt every message shares is now the same for a
+  message in Cyrillic and one in Latin letters, so a provider that caches it,
+  as Groq does, can reuse it across both.
+- **Every translation costs about 115 to 150 fewer tokens.** The rules on
+  names and on borrowed words say the same things in fewer words, and the
+  rule against swapping a plain word for a borrowed one is now part of the
+  rule on borrowed words instead of a line of its own.
+- **Every message you send costs about 75 fewer tokens, and about 120 fewer
+  into Russian, Arabic and most other languages.** The rules about capitals,
+  punctuation and question marks are said once instead of four times, and the
+  ones about closing marks and line breaks are gone from the prompt, since the
+  plugin puts those back itself. A translation into a language with no
+  example of its own of the familiar "you" is no longer handed six other
+  languages' examples; Russian now gets its own, "ты" rather than "вы".
+- **Every message costs about 55 to 65 fewer tokens.** The instruction to copy
+  faces such as ":3", "TT", "^^" or "(ﾉ◕ヮ◕)ﾉ" exactly went with every
+  message; now it goes only with a message that draws one, and a message
+  with a stray bracket, like "спасибо)", counts as drawing one.
+- **Every translation costs about 115 fewer tokens.** Six rules every message
+  carries, on idioms and words with two readings, tenses, words that go
+  together, family words, agreement and crude words, keep each lesson with
+  one example and drop the sentences that said it again.
+- **The conversation sent along with a message is smaller.** Up to three
+  earlier messages go with one you send and up to four with one you read,
+  and fewer when they cannot help: two for a message of a sentence or two,
+  none for a long one that carries its own sense, and the whole allowance for
+  a short reply such as "yes" or "same". Messages older than half an hour
+  before it are left out, and all the lines share 480 characters, newest
+  first. AI Explain still gets four.
+- **A translation shown under a message stays until Discord restarts.** Past
+  200 of them, the oldest is forgotten, one at a time, where before all of
+  them went at once. Translations kept to be reused work the same way.
+- **In a one-to-one chat, "you" in someone's message now agrees with your own
+  gender.** When "My grammatical gender" is set, a direct message's "you" is
+  you, so "you were right" reaches a reader set as female as "ты была права",
+  where it used to come out masculine or as a guess. Group chats and server
+  channels are unchanged, and so is your own message read back.
+
+### Fixed
+
+- **Other plugins can no longer read your API keys in the Discord app.** The
+  keys used to be ordinary Vencord settings, which every other plugin and any
+  code in Discord's window could read, and which Vencord's settings backup and
+  Cloud Sync carried along. They are now kept by Discord's background process,
+  encrypted by your system's keychain, and never handed back to the window:
+  the settings page shows only a key's last four characters, with a cross to
+  remove it. Keys already saved move there the first time Discord starts with
+  this version and are wiped from Vencord's settings. A saved key is only ever
+  sent to its own provider; for Other, only to the server it was saved with,
+  so changing Other's address to another server asks for the key again.
+  Another plugin could still have a translation made with your key, but it
+  cannot see the key. In a browser the keys move out of Vencord's settings
+  into a storage of their own; code running on discord.com can still read
+  them there, as nothing inside a web page can prevent. If you used Vencord's
+  Cloud Sync or shared a settings backup, consider replacing your keys with
+  new ones at your provider. Going back to an older version means pasting the
+  keys again, and Discord Stable, PTB and Canary each keep their own.
+
+- **AI Learn no longer raises the "i" you typed small.** "i has been waiting
+  for you" came back "I have been waiting for you" on some models: the grammar
+  was right and the capital was a change to how you type, not a mistake. A
+  correction now keeps the lower case of a word you wrote small, "i", "i'll" or
+  the first letter of a sentence, and still changes the words it corrected.
+  Your own capitals, names and words the correction replaced are left as they
+  were, and so is the line explaining the mistake. German keeps its capitals,
+  because there a capital can be the correction.
+
+- **A word drawn out for feeling is translated, then drawn out.** "nooo!!"
+  came in as "нууу!!", another word, or as "nooo" left in English; it is now
+  "нееет!!", and "нееет" goes out as "nooo", "yesss" comes in as "дааа". A bare
+  sound such as "Ооо" or "Ммм" keeps its sound as before.
+
+- **The install command on macOS and Linux no longer deletes the old folder
+  while a Discord still loads from it, when the home folder's name has `&`,
+  `<`, `>`, `"` or `\` in it.** Vencord's installer writes such a character
+  into a Discord's app.asar as an escape, `&` as `\u0026`, and the command
+  looked for the folder's name as typed. So it never found a Discord still on
+  the old folder, never offered to patch it, and deleted the folder that
+  Discord loads from, after which it no longer started. It now looks for the
+  name the way Vencord's installer writes it. Removing AI Translate was
+  affected the same way. Version 0.2.5a has this fault; the fix reaches users
+  with the next release.
+
+- **"I'll", "we'll" and the like no longer bring the two drawn-out rules.** The
+  gate took the "ll" after the apostrophe for a bare sound, so every English
+  message with such a contraction was sent about 200 tokens of rules for
+  nothing: 286 tokens after "Answer format" instead of 79 for "can you send me
+  the link, I'll look tonight". A run of letters right after an apostrophe, or
+  after a digit as in "10mm", is no longer a bare sound; "Мм", "Ооо", "nooo"
+  and "yesss" bring the rules as before.
+
+- **A line left in its own language no longer passes for translated.** "Maybe
+  she didn't see it...so its not your fault" came in under a Russian first
+  line still in English, and so did two lines typed in capitals: every word of
+  them stood in the message, and a word that stands unchanged was taken for a
+  name the model had kept, as it is told to. A stretch of the message's own
+  writing now counts as left untranslated, and so does chat shorthand such as
+  "cuz" or "idk", which is nobody's name. The translation is then asked for
+  again, naming the line that was left: told only that words were left, the
+  model gave the same answer. Names and titles such as "League of Legends"
+  still stand unchanged without a second request.
+
+- **A message typed in capitals keeps all of them.** "CAPACITIES ЭТО ТО, ЧТО Я
+  ИСКАЛ" went out as "CAPACITIES is what I was looking for": the name kept its
+  capitals and passed for the shout, so nothing asked again. A message in
+  capitals throughout is now put in capitals by the plugin itself, without a
+  second request, its links, emoji and faces aside; one shouted in part is
+  asked for again as before, and a name in capitals no longer passes for the
+  shout. A shouted message translated into Japanese, Chinese or another
+  language with no capitals no longer costs a second request asking for them.
+
+- **A name typed the way people call its owner goes out as typed.** Someone
+  who writes their name "H☆SHI" is called "Hoshi" or "Hoshechka", and those
+  went out as "Star" and "I want". A message that is only someone's name now
+  goes out untranslated with a face beside it, "Hoshi 🫂", with a symbol in
+  the name read as the letter it stands for, and as a Russian pet form typed
+  in Latin letters, "Hoshechka TT". In a longer message, such a spelling is
+  named to the model as someone's name, with the conversation context on or
+  off.
+
+- **Japanese ディスコ comes in as Discord.** "日本でディスコはみんなやってるぐらい人気だよ"
+  came in about discos every time, and the line after it, about rarely
+  opening it, was bent into rarely going there. ディスコ is what people call
+  Discord as well as a disco, and one that is opened, joined or that
+  everybody is on is now the app.
+
+- **A Japanese sentence ending on けど comes in whole.** "私は中々開けないけどね"
+  came in broken off on a bare "но". It now comes in as a whole sentence: "Я
+  его почти не открываю, правда".
+
+- **A translation into Japanese or Korean is told to leave "you" unsaid.**
+  "у тебя появится больше времени на монтаж" went into Japanese with "君に", a
+  word Japanese leaves out there and that can read as talking down. A message
+  that says "you" now goes into either language with a rule that says so.
+
 ## 0.2.5a
 
 Released on 22 November 2026.

@@ -96,9 +96,12 @@ notification en donne la raison, une fois et non à chaque message.
 Les requêtes partent du processus d'arrière-plan de Discord, par une connexion
 propre au plugin : elles ne sont donc pas bloquées comme le seraient celles
 d'une page web, et elles suivent le même chemin que le trafic de Discord
-lui-même, proxy compris. Votre clé est enregistrée avec les autres paramètres de
-Vencord, et le code qui tourne dans la fenêtre de Discord, autres plugins
-compris, peut la lire.
+lui-même, proxy compris. Vos clés sont gardées par ce même processus
+d'arrière-plan, chiffrées par votre système là où il le permet, et ne sont
+jamais rendues à la fenêtre de Discord : les autres plugins ne peuvent pas les
+lire, et chaque clé n'est envoyée qu'à son propre fournisseur. Un autre plugin
+pourrait encore faire faire une traduction avec votre clé, mais il ne peut pas
+voir la clé.
 
 ## Installation
 
@@ -160,11 +163,13 @@ font pas bon ménage.
 
 Ouvrez ensuite **Paramètres → Vencord → Plugins → AI Translate**, choisissez un
 fournisseur et collez votre clé, comme dans l'application. La clé est
-enregistrée avec les autres paramètres de Vencord dans le stockage de
-discord.com de ce navigateur, où le code qui tourne sur cette page peut la lire,
-et les requêtes passent par le gestionnaire de userscripts. Pour enlever le
-plugin, supprimez le script dans votre gestionnaire ; les paramètres qu'il a
-enregistrés, votre clé comprise, restent dans le stockage de discord.com.
+enregistrée dans un stockage à part de discord.com dans ce navigateur, séparé
+des paramètres de Vencord : ni la sauvegarde des paramètres de Vencord ni Cloud
+Sync ne l'emportent. Mais un navigateur n'a pas de processus d'arrière-plan où
+la garder, donc le code qui tourne sur cette page peut toujours la lire. Les
+requêtes passent par le gestionnaire de userscripts. Pour enlever le plugin,
+supprimez le script dans votre gestionnaire ; les paramètres et la clé qu'il a
+enregistrés restent dans le stockage de discord.com.
 
 Votre gestionnaire de userscripts cherche une nouvelle version à son rythme.
 **Rechercher des mises à jour**, en bas des paramètres du plugin, le demande
@@ -203,9 +208,9 @@ retire le lien de Discord, Discord redevient donc exactement comme avant, puis
 elle demande s'il faut aussi supprimer les fichiers téléchargés. Quittez Discord
 complètement et relancez-le.
 
-Vos clés d'API et vos paramètres sont rangés avec les paramètres de Vencord, pas
-dans les fichiers téléchargés : ils sont donc toujours là si vous réinstallez un
-jour.
+Vos paramètres sont rangés avec les paramètres de Vencord, et vos clés d'API
+dans le dossier de données de Discord lui-même, pas dans les fichiers
+téléchargés : ils sont donc toujours là si vous réinstallez un jour.
 
 ## Vous compilez déjà Vencord vous-même
 

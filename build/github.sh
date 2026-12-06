@@ -394,9 +394,9 @@ testing_install=""
 if grep -q AIT_CHANNEL "$site/install.sh" && grep -q AIT_CHANNEL "$site/install.ps1"; then
     testing_install=$(cat <<HTML
   <p class="note">On Windows:</p>
-  <pre><code>\$env:AIT_CHANNEL = "testing"; irm $SITE/install.ps1 | iex</code></pre>
+  <pre><code>\$env:AIT_CHANNEL = "testing"; irm $SITE/install | iex</code></pre>
   <p class="note">On macOS and Linux:</p>
-  <pre><code>AIT_CHANNEL=testing sh -c "\$(curl -fsSL $SITE/install.sh)"</code></pre>
+  <pre><code>AIT_CHANNEL=testing sh -c "\$(curl -fsSL $SITE/install)"</code></pre>
 HTML
 )
 else
@@ -541,16 +541,68 @@ The complete source these files were built from is linked above.</footer>
 HTML
 # --- publishing ---
 
-# Hands out the files and nothing else. The /builds/ prefix is understood too,
-# so the same Worker can sit behind translate.zolatau.com/builds/ one day.
+# Hands out the files and nothing else, but for /install, which hands each
+# system its own installer. A file that exists is served before this runs, so
+# /install.ps1 and /install.sh never reach it. The /builds/ prefix is
+# understood too, so the same Worker can sit behind translate.zolatau.com/builds/
+# one day. test/worker.mjs runs this very text.
 cat > "$work/worker.js" <<'JS'
+// Where a browser opening /install is sent: the page that shows the commands.
+const INSTALL_PAGE = "https://zolatau.com/discord/#install";
+
+// Said to anything that is neither PowerShell, curl, wget nor a browser. A
+// script guessed for it could run in the wrong shell, so it gets both commands.
+const UNKNOWN = `This address hands each system its own AI Translate installer, and could not tell which one asked.
+Windows, in PowerShell:  irm https://builds.zolatau.com/install.ps1 | iex
+macOS and Linux:         sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+`;
+
+// PowerShell's irm names itself (WindowsPowerShell/5.1, PowerShell/7) after a
+// Mozilla/ like a browser's, so it is asked about first.
+function installerFor(agent) {
+    if (/PowerShell\//i.test(agent)) return "/install.ps1";
+    if (/^(curl|wget)/i.test(agent)) return "/install.sh";
+    if (/^Mozilla\//.test(agent)) return "page";
+    return "";
+}
+
+// One address, two scripts: no cache may keep one and hand it to the other.
+const NO_STORE = { "Vary": "User-Agent", "Cache-Control": "private, no-store" };
+
+async function install(request, env) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response(null, { status: 405, headers: { "Allow": "GET, HEAD", ...NO_STORE } });
+    }
+
+    const file = installerFor(request.headers.get("User-Agent") || "");
+    if (file === "page") {
+        return new Response(null, { status: 302, headers: { "Location": INSTALL_PAGE, ...NO_STORE } });
+    }
+    if (!file) {
+        return new Response(request.method === "HEAD" ? null : UNKNOWN,
+            { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8", ...NO_STORE } });
+    }
+
+    // A bare request, so no If-None-Match can turn into a 304 for the other script.
+    const asset = await env.ASSETS.fetch(new Request(new URL(file, request.url), { method: request.method }));
+    const response = new Response(asset.body, asset);
+    response.headers.delete("ETag");
+    response.headers.delete("Last-Modified");
+    for (const [name, value] of Object.entries(NO_STORE)) response.headers.set(name, value);
+    return response;
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
 
         if (url.pathname === "/builds" || url.pathname.startsWith("/builds/")) {
             url.pathname = url.pathname.slice("/builds".length) || "/";
-            return env.ASSETS.fetch(new Request(url, request));
+            request = new Request(url, request);
+        }
+
+        if (url.pathname === "/install" || url.pathname === "/install/") {
+            return install(request, env);
         }
 
         return env.ASSETS.fetch(request);

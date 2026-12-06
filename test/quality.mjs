@@ -12,7 +12,7 @@
  *
  *   node test/quality.mjs                  every case, both providers, 3 runs
  *   node test/quality.mjs --provider=groq --runs=5
- *   node test/quality.mjs --case=a-pronoun-keeps-its-part
+ *   node test/quality.mjs --case=a-pronoun-keeps-its-part   or several, joined by commas
  *   node test/quality.mjs --group=reverse   one batch of cases
  *   node test/quality.mjs --dry             say what would be asked, ask nothing
  *   node test/quality.mjs --pace=30        seconds between requests
@@ -22,6 +22,20 @@
  * of which one is enough: "I" in Japanese is any of several words. A correction can
  * also be "unchanged": judged the way the plugin judges it, by its words
  * alone, because a comma or a capital it added is never shown to anybody.
+ *
+ * "must", "mustNot" and "anyOf" ignore case, which is right for words and
+ * wrong for capitals. Where case is the lesson, "mustExact", "mustNotExact" and
+ * "anyOfExact" take the same shapes and compare the answer as it is: a message
+ * typed in lower case stays in lower case, "TOLD YOU" stays shouted.
+ * "lowercase": true says the answer holds no capital at all: any letter that
+ * has case and is upper case fails the run and is named. A script with no case
+ * (Japanese, Arabic) never counts, and for a correction only the corrected
+ * message is read, not the "why:" line under it. "allowCapitals" lists whole
+ * words that may keep theirs, those the plugin or the language puts there:
+ * ["I", "Anna"]. A word is a run of letters, so "I" also covers "I'm" and
+ * "I'll"; a capital inside a longer word ("McDonald") needs the word itself.
+ * "author" names who wrote the message, and "direct" makes its chat one
+ * between the reader and that one person.
  *
  * Keys come from the environment and never from the repository:
  *   GROQ_API_KEY, or GROQ_API_KEY_ADDITIONAL, GROQ_API_ADDITIONAL or GROQ_API_KEY_2
@@ -108,7 +122,7 @@ const { useHost, translate, collectContext, forgetAnswers, asText, clear, sameMe
 
 const cases = JSON.parse(await readFile(join(HERE, "corpus", "cases.json"), "utf-8"));
 const chosen = cases
-    .filter(c => !ONLY || c.id === ONLY)
+    .filter(c => !ONLY || ONLY.split(",").includes(c.id))
     .filter(c => !GROUP || c.group === GROUP);
 if (!chosen.length) {
     console.error(ONLY ? `No case called ${ONLY}.` : "The corpus is empty.");
@@ -117,13 +131,16 @@ if (!chosen.length) {
 
 let settings = {};
 let history = [];
+/** Whether the case's chat is between the reader and one other person. */
+let direct = false;
 const notices = [];
 useHost({
     config: () => settings,
     set: () => { },
     recent: () => history,
     meId: () => "me",
-    notice: text => notices.push(text)
+    notice: text => notices.push(text),
+    isDirect: () => direct
 });
 
 /** A case's own conversation, in the shape core/host.ts hands over. */
@@ -174,6 +191,11 @@ function settingsFor(kase, provider) {
     };
 }
 
+/** The first word of the text that carries a capital and is not allowed to, or undefined. */
+function firstCapital(text, allowed = []) {
+    return (text.match(/\p{L}+/gu) ?? []).find(word => /[\p{Lu}\p{Lt}]/u.test(word) && !allowed.includes(word));
+}
+
 /** What went wrong with one answer, or nothing when it is right. */
 function faults(kase, text) {
     const said = text.toLowerCase();
@@ -181,14 +203,28 @@ function faults(kase, text) {
     const present = (kase.mustNot ?? []).filter(p => said.includes(p.toLowerCase()));
     const noneOf = (kase.anyOf ?? []).filter(list => !list.some(p => said.includes(p.toLowerCase())));
 
+    // The same, with case counted.
+    const missingExactly = (kase.mustExact ?? []).filter(p => !text.includes(p));
+    const presentExactly = (kase.mustNotExact ?? []).filter(p => text.includes(p));
+    const noneOfExactly = (kase.anyOfExact ?? []).filter(list => !list.some(p => text.includes(p)));
+
     // The plugin shows a correction only when a word changed, so that, and not
     // a comma it added and then dropped unseen, is what fails the case.
     const shown = kase.unchanged && !sameMessage(kase.text, splitCorrection(text).native);
+
+    // A correction is a message and a "why:" line in the reader's language;
+    // only the message is typed by the writer.
+    const typed = kase.kind === "correct" ? splitCorrection(text).native : text;
+    const capital = kase.lowercase ? firstCapital(typed, kase.allowCapitals) : undefined;
 
     return [
         ...missing.map(p => `missing ${JSON.stringify(p)}`),
         ...present.map(p => `says ${JSON.stringify(p)}`),
         ...noneOf.map(list => `missing any of ${list.map(p => JSON.stringify(p)).join(" / ")}`),
+        ...missingExactly.map(p => `missing exactly ${JSON.stringify(p)}`),
+        ...presentExactly.map(p => `says exactly ${JSON.stringify(p)}`),
+        ...noneOfExactly.map(list => `missing exactly any of ${list.map(p => JSON.stringify(p)).join(" / ")}`),
+        ...(capital ? [`has a capital: ${JSON.stringify(capital)}`] : []),
         ...(shown ? ["a correction would be shown"] : [])
     ];
 }
@@ -208,6 +244,10 @@ if (DRY) {
         if (kase.must?.length) console.log(`  must     ${kase.must.join(" · ")}`);
         if (kase.mustNot?.length) console.log(`  must not ${kase.mustNot.join(" · ")}`);
         for (const list of kase.anyOf ?? []) console.log(`  one of   ${list.join(" / ")}`);
+        if (kase.mustExact?.length) console.log(`  must, as typed      ${kase.mustExact.join(" · ")}`);
+        if (kase.mustNotExact?.length) console.log(`  must not, as typed  ${kase.mustNotExact.join(" · ")}`);
+        for (const list of kase.anyOfExact ?? []) console.log(`  one of, as typed    ${list.join(" / ")}`);
+        if (kase.lowercase) console.log(`  lower case throughout${kase.allowCapitals?.length ? `, but may keep: ${kase.allowCapitals.join(" · ")}` : ""}`);
         if (kase.unchanged) console.log("  unchanged, by its words");
     }
     console.log(`\n${chosen.filter(c => !c.skip).length} case(s) would be asked, nothing was.`);
@@ -225,6 +265,7 @@ for (const provider of Object.keys(PROVIDERS)) {
 
     for (const kase of chosen) {
         history = conversation(kase);
+        direct = !!kase.direct;
 
         // A case the corpus holds but cannot yet judge. Named rather than left
         // out, so it is plain what is not covered.
@@ -254,7 +295,11 @@ for (const provider of Object.keys(PROVIDERS)) {
                 forgetAnswers();
                 clear();
                 try {
-                    answer = (await translate(kase.kind, kase.text, kase.context ? collectContext("c") : "")).text;
+                    // The context the plugin would choose for this kind and this message, and who wrote
+                    // it, as Discord says it, where a case names them.
+                    const context = kase.context || kase.author !== undefined
+                        ? collectContext("c", undefined, kase.author, { kind: kase.kind, text: kase.text }) : "";
+                    answer = (await translate(kase.kind, kase.text, context)).text;
                     break;
                 } catch (e) {
                     const asked = waitAsked(e.message);

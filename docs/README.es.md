@@ -91,8 +91,11 @@ una vez y no con cada mensaje.
 Las peticiones salen del proceso en segundo plano de Discord, por una conexión
 propia del plugin, así que no se bloquean como se bloquearían las de una página
 web y siguen el mismo camino que el tráfico del propio Discord, su proxy
-incluido. Tu clave se guarda con el resto de los ajustes de Vencord, y el código
-que corre en la ventana de Discord, otros plugins incluidos, puede leerla.
+incluido. Tus claves las guarda ese mismo proceso en segundo plano, cifradas por
+tu sistema donde este lo permite, y nunca vuelven a la ventana de Discord: otros
+plugins no pueden leerlas, y cada clave se envía solo a su propio proveedor.
+Otro plugin aún podría pedir una traducción con tu clave, pero no puede ver la
+clave.
 
 ## Instalación
 
@@ -152,11 +155,13 @@ desactívala: este script ya lleva Vencord dentro, y dos en una misma pestaña n
 se llevan bien.
 
 Después abre **Ajustes → Vencord → Plugins → AI Translate**, elige un proveedor
-y pega tu clave, igual que en la aplicación. La clave se guarda con el resto de
-los ajustes de Vencord en el almacenamiento de discord.com en este navegador,
-donde el código que corre en esa página puede leerla, y las peticiones salen por
-el gestor de userscripts. Para quitarlo, borra el script en tu gestor; los
-ajustes que guardó, tu clave incluida, se quedan en el almacenamiento de
+y pega tu clave, igual que en la aplicación. La clave se guarda en un
+almacenamiento propio de discord.com en este navegador, aparte de los ajustes de
+Vencord, así que ni la copia de seguridad de los ajustes de Vencord ni Cloud
+Sync se la llevan. Pero un navegador no tiene un proceso en segundo plano donde
+guardarla, así que el código que corre en esa página todavía puede leerla. Las
+peticiones salen por el gestor de userscripts. Para quitarlo, borra el script en
+tu gestor; los ajustes y la clave que guardó se quedan en el almacenamiento de
 discord.com.
 
 Tu gestor de userscripts busca una versión nueva según su propio calendario.
@@ -195,8 +200,9 @@ conexión a Discord, así que Discord vuelve a estar exactamente como estaba, y
 luego pregunta si borrar también los archivos descargados. Cierra Discord del
 todo y ábrelo otra vez.
 
-Tus claves de API y tus ajustes se guardan con los ajustes de Vencord, no en los
-archivos descargados, así que siguen ahí si algún día vuelves a instalarlo.
+Tus ajustes se guardan con los ajustes de Vencord, y tus claves de API en la
+carpeta de datos del propio Discord, no en los archivos descargados, así que
+siguen ahí si algún día vuelves a instalarlo.
 
 ## ¿Ya compilas Vencord tú mismo?
 

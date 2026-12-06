@@ -90,9 +90,11 @@ değil, bir kez.
 
 İstekler Discord'un arka plan sürecinden, eklentinin kendi bağlantısı üzerinden
 gönderilir; bu yüzden bir web sayfasının istekleri gibi engellenmez ve
-Discord'un kendi trafiğiyle aynı yolu, proxy'si dahil, izler. Anahtarınız
-Vencord'un diğer ayarlarıyla birlikte saklanır ve Discord'un penceresinde
-çalışan kod, başka eklentiler de dahil, onu okuyabilir.
+Discord'un kendi trafiğiyle aynı yolu, proxy'si dahil, izler. Anahtarlarınızı
+aynı arka plan süreci, sisteminiz destekliyorsa şifrelenmiş olarak saklar ve
+onları Discord'un penceresine asla geri vermez: başka eklentiler onları okuyamaz
+ve her anahtar yalnızca kendi sağlayıcısına gönderilir. Başka bir eklenti yine
+de anahtarınızla bir çeviri yaptırabilir, ama anahtarın kendisini göremez.
 
 ## Kurulum
 
@@ -152,11 +154,13 @@ kapatın: bu betiğin içinde zaten Vencord var ve aynı sekmede iki tanesi
 geçinemez.
 
 Sonra **Ayarlar → Vencord → Plugins → AI Translate** yolunu açın, uygulamadaki
-gibi bir sağlayıcı seçin ve anahtarınızı yapıştırın. Anahtar, Vencord'un diğer
-ayarlarıyla birlikte bu tarayıcıda discord.com'un depolama alanında saklanır ve
-o sayfada çalışan kod onu okuyabilir; istekler ise userscript yöneticisi
-üzerinden gider. Kaldırmak için betiği yöneticiden silin; betiğin kaydettiği
-ayarlar, anahtarınız da dahil, discord.com'un depolama alanında kalır.
+gibi bir sağlayıcı seçin ve anahtarınızı yapıştırın. Anahtar, bu tarayıcıda
+discord.com'a ait ayrı bir depolama alanında, Vencord'un ayarlarından ayrı
+saklanır; bu yüzden ne Vencord'un ayar yedeği ne de Cloud Sync onu taşır. Ancak
+tarayıcıda onu saklayabilecek bir arka plan süreci yoktur, bu yüzden o sayfada
+çalışan kod onu hâlâ okuyabilir. İstekler userscript yöneticisi üzerinden gider.
+Kaldırmak için betiği yöneticiden silin; betiğin kaydettiği ayarlar ve anahtar
+discord.com'un depolama alanında kalır.
 
 Userscript yöneticiniz yeni sürümü kendi takvimine göre arar. Eklenti
 ayarlarının altındaki **Güncellemeleri denetle** hemen sorar ve yeni bir şey
@@ -192,9 +196,9 @@ Discord'dan alır, böylece Discord tam eskisi gibi olur, sonra indirilen
 dosyaların da silinip silinmeyeceğini sorar. Discord'u tamamen kapatıp yeniden
 başlatın.
 
-API anahtarlarınız ve ayarlarınız indirilen dosyalarda değil, Vencord'un
-ayarlarıyla birlikte tutulur, yani bir gün yeniden kurarsanız hepsi yerinde
-olur.
+Ayarlarınız Vencord'un ayarlarıyla birlikte, API anahtarlarınız ise Discord'un
+kendi veri klasöründe tutulur, indirilen dosyalarda değil; yani bir gün yeniden
+kurarsanız hepsi yerinde olur.
 
 ## Vencord'u zaten kendiniz derliyor musunuz?
 

@@ -10,6 +10,7 @@
  */
 
 import { config, set } from "./host";
+import { hasCase } from "./languages";
 
 /** Below this many words a correction is pedantry: "ok", "thanks", "lol". */
 const ENOUGH_WORDS = 4;
@@ -102,15 +103,12 @@ export interface Part {
 }
 
 /**
- * What a correction changed, word by word. The longest run of words both
- * versions share is found first, so the parts that did not move are recognised
- * as unmoved even when a word is added in the middle.
+ * Which word of the original each word of the corrected text is, or -1 when the
+ * correction put it there. The longest run of words both versions share is
+ * found first, so the parts that did not move are recognised as unmoved even
+ * when a word is added in the middle.
  */
-export function changedWords(before: string, after: string): Part[] {
-    const a = compared(before);
-    const b = compared(after);
-    const shown = after.match(WORDS) ?? [];
-
+function aligned(a: string[], b: string[]) {
     // Longest common subsequence, by length only: the table is small because a
     // chat message is short, and the words themselves are compared once.
     const table: number[][] = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
@@ -118,24 +116,67 @@ export function changedWords(before: string, after: string): Part[] {
         for (let j = b.length - 1; j >= 0; j--)
             table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
 
-    const parts: Part[] = [];
+    const at: number[] = new Array(b.length).fill(-1);
     let i = 0, j = 0;
     while (j < b.length) {
-        if (i < a.length && a[i] === b[j]) {
-            parts.push({ text: shown[j], changed: false });
-            i++; j++;
-        } else if (i < a.length && table[i + 1][j] >= table[i][j + 1]) {
-            // A word of the original that the correction dropped: nothing to show.
-            i++;
-        } else {
-            parts.push({ text: shown[j], changed: true });
-            j++;
-        }
+        if (i < a.length && a[i] === b[j]) at[j++] = i++;
+        // A word of the original that the correction dropped has no place in the corrected text.
+        else if (i < a.length && table[i + 1][j] >= table[i][j + 1]) i++;
+        else j++;
     }
 
-    return parts;
+    return at;
+}
+
+/** What a correction changed, word by word. */
+export function changedWords(before: string, after: string): Part[] {
+    const at = aligned(compared(before), compared(after));
+    const shown = after.match(WORDS) ?? [];
+
+    return shown.map((text, j) => ({ text, changed: at[j] < 0 }));
 }
 
 /** Nothing to show when the correction is the message again. */
 export const sameMessage = (before: string, after: string) =>
     compared(before).join(" ") === compared(after).join(" ");
+
+/**
+ * A correction that only raised a letter the writer typed in lower case has put
+ * the capital back: "i" for "I", "i'll" for "I'll", the first letter of a
+ * sentence. The prompt says that is no correction and is not always obeyed, so
+ * the writer's case is restored here, letter by letter, on the words that are
+ * otherwise the same. A capital the writer typed, and a word the correction
+ * replaced, stay as the answer has them. The "why:" line is not the message.
+ */
+export function keepWritersCase(typed: string, answer: string) {
+    const lines = answer.split("\n");
+    const reason = lines.length > 1 && WHY.test(lines[lines.length - 1]) ? lines.pop()! : undefined;
+    const message = lines.join("\n");
+
+    const was = typed.match(WORDS) ?? [];
+    const now = [...message.matchAll(WORDS)];
+    const from = aligned(compared(typed), compared(message));
+
+    let fixed = "";
+    let end = 0;
+    now.forEach((m, j) => {
+        const theirs = from[j] < 0 ? undefined : Array.from(was[from[j]]);
+        const word = Array.from(m[0]);
+        let put = m[0];
+
+        // The same length, so that letter n of one is letter n of the other.
+        if (theirs && theirs.length === word.length) {
+            put = word.map((c, k) => {
+                const mine = theirs[k];
+                return hasCase(mine) && mine === mine.toLowerCase() && mine !== mine.toUpperCase()
+                    && c !== c.toLowerCase() && c.toLowerCase().replace(/i\u0307/, "i") === mine ? mine : c;
+            }).join("");
+        }
+
+        fixed += message.slice(end, m.index) + put;
+        end = m.index! + m[0].length;
+    });
+
+    fixed += message.slice(end);
+    return reason === undefined ? fixed : fixed + "\n" + reason;
+}

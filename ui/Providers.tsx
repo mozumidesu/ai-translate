@@ -18,13 +18,14 @@ import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { classNameFactory } from "@utils/css";
 import { Margins } from "@utils/margins";
-import { SearchableSelect, TextInput, useState } from "@webpack/common";
+import { SearchableSelect, TextInput, useEffect, useState } from "@webpack/common";
 
 import { t } from "../core/locales";
 import {
-    baseUrlOf, canRemove, emptySlot, keyHeading, keyOf, MOST_SLOTS, NONE, OTHER, PROVIDERS, providerLabel, readSlots,
-    Slot, slotName, writeSlots
+    baseUrlOf, canRemove, dropKey, emptySlot, hasKey, keyHeading, keyHint, keyNeedsAddress, keySavedElsewhere, MOST_SLOTS,
+    NONE, OTHER, pruneKeys, PROVIDERS, providerLabel, readSlots, Slot, slotName, storeKey, writeSlots
 } from "../core/slots";
+import { refreshKeys } from "../core/vault";
 import { ModelPicker, Verdict } from "./ModelPicker";
 
 const cl = classNameFactory("vc-aitrans-");
@@ -40,6 +41,13 @@ const EyeIcon = ({ off }: { off: boolean; }) => (
     </svg>
 );
 
+/** A cross with no text of its own: its name is the aria-label. */
+const CrossIcon = () => (
+    <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true">
+        <path stroke="currentColor" strokeWidth="2" strokeLinecap="round" d="M6 6 18 18M18 6 6 18" />
+    </svg>
+);
+
 export function Providers() {
     const [slots, setSlots] = useState(readSlots);
     /** Bumped when a key or an address is finished, to ask the provider again. */
@@ -47,9 +55,43 @@ export function Providers() {
     const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
     /** Which keys are being read back. Hidden again as soon as the page closes. */
     const [shown, setShown] = useState<Record<string, boolean>>({});
+    /**
+     * A key being typed or pasted, until the field is left. A saved key is
+     * never put back into the field: where a key store holds it, this side of
+     * Discord cannot read it, and the field shows its last four characters.
+     */
+    const [drafts, setDrafts] = useState<Record<string, string>>({});
+    /** Redrawn once the key store has said what it holds. */
+    const [, setKnown] = useState(0);
 
-    // The field shows the key as saved, with whatever a paste brought along taken out.
-    const save = (next: Slot[]) => setSlots(writeSlots(next));
+    useEffect(() => {
+        refreshKeys().then(() => setKnown(n => n + 1), () => undefined);
+    }, []);
+
+    const save = (next: Slot[]) => {
+        setSlots(writeSlots(next));
+        void pruneKeys(next).then(() => setKnown(n => n + 1), () => undefined);
+    };
+
+    /** The slot as the settings hold it now, after a wait for the key store. */
+    const replace = (id: string, made: Slot) =>
+        save(readSlots().map(slot => (slot.id === id ? { ...slot, keys: made.keys } : slot)));
+
+    /** Saves the typed key once the field is left. Other's waits for its address, which it is bound to. */
+    const commit = async (slot: Slot) => {
+        const typed = drafts[slot.id] ?? "";
+        if (!typed.trim() || keyNeedsAddress(slot)) return;
+
+        const made = await storeKey(slot, typed);
+        setDrafts(({ [slot.id]: _, ...rest }) => rest);
+        replace(slot.id, made);
+        bump(slot.id);
+    };
+
+    const remove = async (slot: Slot) => {
+        replace(slot.id, await dropKey(slot));
+        bump(slot.id);
+    };
 
     const change = (at: number, make: (slot: Slot) => Slot) =>
         save(slots.map((slot, i) => (i === at ? make(slot) : slot)));
@@ -128,15 +170,22 @@ export function Providers() {
                                     {keyHeading(slot.provider)}
                                 </Heading>
 
-                                {/* The provider is asked when the field is left, not while it
-                                    is being filled: one request for a key however it arrives. */}
-                                <div className={cl("key-row")} onBlur={() => bump(slot.id)}>
+                                {/* The key is saved and the provider asked when the field is
+                                    left, not while it is being filled: one request for a key
+                                    however it arrives. Moving to the eye is not leaving. */}
+                                <div
+                                    className={cl("key-row")}
+                                    onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
+                                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commit(slot);
+                                    }}
+                                >
                                     <TextInput
                                         type={shown[slot.id] ? "text" : "password"}
-                                        value={keyOf(slot)}
-                                        placeholder={t("apiKey.desc")}
-                                        onChange={(value: string) => change(at, s =>
-                                            ({ ...s, keys: { ...s.keys, [s.provider]: value } }))}
+                                        value={drafts[slot.id] ?? ""}
+                                        placeholder={hasKey(slot)
+                                            ? t("apiKey.saved", { end: `••••${keyHint(slot)}` })
+                                            : t("apiKey.desc")}
+                                        onChange={(value: string) => setDrafts(was => ({ ...was, [slot.id]: value }))}
                                     />
                                     <Button
                                         size="small"
@@ -146,7 +195,23 @@ export function Providers() {
                                     >
                                         <EyeIcon off={!!shown[slot.id]} />
                                     </Button>
+                                    {hasKey(slot) && !drafts[slot.id] && (
+                                        <Button
+                                            size="small"
+                                            variant="secondary"
+                                            aria-label={t("apiKey.remove")}
+                                            onClick={() => void remove(slot)}
+                                        >
+                                            <CrossIcon />
+                                        </Button>
+                                    )}
                                 </div>
+
+                                {!!keySavedElsewhere(slot) && !drafts[slot.id] && (
+                                    <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
+                                        {t("apiKey.elsewhere", { host: keySavedElsewhere(slot) })}
+                                    </Paragraph>
+                                )}
 
                                 {(verdicts[slot.id] === "bad" || verdicts[slot.id] === "notAKey") && (
                                     <Paragraph className={cl("warning")} defaultColor={false}>
@@ -166,7 +231,8 @@ export function Providers() {
                                         <Heading className={`${Margins.top16} ${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
                                             {t("baseUrl.name")}
                                         </Heading>
-                                        <div onBlur={() => bump(slot.id)}>
+                                        {/* A key typed before the address was waiting for it. */}
+                                        <div onBlur={() => (drafts[slot.id] ? void commit(slot) : bump(slot.id))}>
                                             <TextInput
                                                 value={baseUrlOf(slot)}
                                                 onChange={(value: string) => change(at, s =>

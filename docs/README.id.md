@@ -91,8 +91,11 @@ pemberitahuan singkat menyebut alasannya, sekali saja dan tidak di setiap pesan.
 Permintaan dikirim dari proses latar Discord, lewat koneksi milik plugin
 sendiri, jadi tidak diblokir seperti permintaan dari halaman web dan menempuh
 jalur yang sama dengan lalu lintas Discord sendiri, termasuk proxy-nya. Kunci
-Anda disimpan bersama pengaturan Vencord lainnya, dan kode yang berjalan di
-jendela Discord, termasuk plugin lain, bisa membacanya.
+Anda disimpan oleh proses latar yang sama, dienkripsi oleh sistem Anda bila
+didukung, dan tidak pernah diserahkan kembali ke jendela Discord: plugin lain
+tidak bisa membacanya, dan setiap kunci hanya dikirim ke penyedianya sendiri.
+Plugin lain masih bisa meminta terjemahan dengan kunci Anda, tetapi tidak bisa
+melihat kuncinya.
 
 ## Pemasangan
 
@@ -153,12 +156,13 @@ matikan: skrip ini sudah berisi Vencord, dan dua-duanya dalam satu tab tidak
 akur.
 
 Lalu buka **Pengaturan → Vencord → Plugins → AI Translate**, pilih penyedia, dan
-tempel kunci Anda, sama seperti di aplikasi. Kunci disimpan bersama pengaturan
-Vencord lainnya di penyimpanan discord.com di browser ini, tempat kode yang
-berjalan di halaman itu bisa membacanya, dan permintaan keluar lewat pengelola
-userscript. Untuk melepas plugin ini, hapus skripnya di pengelola Anda;
-pengaturan yang disimpannya, termasuk kunci Anda, tetap ada di penyimpanan
-discord.com.
+tempel kunci Anda, sama seperti di aplikasi. Kunci disimpan di penyimpanan
+tersendiri milik discord.com di browser ini, terpisah dari pengaturan Vencord,
+jadi cadangan pengaturan Vencord dan Cloud Sync tidak ikut membawanya. Namun
+browser tidak punya proses latar untuk menyimpannya, jadi kode yang berjalan di
+halaman itu tetap bisa membacanya. Permintaan keluar lewat pengelola userscript.
+Untuk melepas plugin ini, hapus skripnya di pengelola Anda; pengaturan dan kunci
+yang disimpannya tetap ada di penyimpanan discord.com.
 
 Pengelola userscript Anda mencari versi baru sesuai jadwalnya sendiri. **Periksa
 pembaruan** di bagian bawah pengaturan plugin menanyakannya seketika dan, kalau
@@ -197,9 +201,9 @@ melepas sambungan dari Discord, jadi Discord kembali persis seperti semula, lalu
 bertanya apakah berkas yang diunduh juga dihapus. Tutup Discord sepenuhnya lalu
 buka lagi.
 
-Kunci API dan pengaturan Anda disimpan bersama pengaturan Vencord, bukan di
-berkas yang diunduh, jadi semuanya masih ada kalau suatu saat Anda memasang
-lagi.
+Pengaturan Anda disimpan bersama pengaturan Vencord, dan kunci API Anda di
+folder data milik Discord sendiri, bukan di berkas yang diunduh, jadi semuanya
+masih ada kalau suatu saat Anda memasang lagi.
 
 ## Sudah mem-build Vencord sendiri?
 
