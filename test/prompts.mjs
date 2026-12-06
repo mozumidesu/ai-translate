@@ -357,6 +357,22 @@ absent("знать before a name: not sent with a plain message", OUT, CALLING);
 absent("знать before a name: not sent with a plain message", IN, CALLING);
 absent("nor with знать and no name after it", { name: "outgoing", text: await promptFor("sent", "я знал его давно", "[ru] I've known him for a long time") }, CALLING);
 absent("nor with a form of знать no letter away from звать", { name: "outgoing", text: await promptFor("sent", "я знаю его Машу", "[ru] I know his Masha") }, CALLING);
+// "日本でディスコはみんなやってるぐらい人気だよ" came back about discos, 5 runs out of 5: ディスコ is Discord too.
+const DISCO = "only music and dancing make it a disco";
+const DISCO_IN = await promptFor("received", "日本でディスコはみんなやってるぐらい人気だよ！", "[ja] в Японии Discord очень популярен!");
+check("ディスコ may be Discord", { name: "incoming with ディスコ", text: DISCO_IN.slice(DISCO_IN.indexOf("Answer format:")) }, DISCO);
+check("in a message going out too", { name: "outgoing with ディスコ", text: await promptFor("sent", "ディスコ開いて", "[ja] open Discord") }, DISCO);
+absent("ディスコ: not sent with a plain message", OUT, DISCO);
+absent("ディスコ: not sent with a plain message", IN, DISCO);
+absent("nor with ディスコード, which is Discord whole", { name: "incoming", text: await promptFor("received", "ディスコードで話そう", "[ja] давай поговорим в Discord") }, DISCO);
+// "私は中々開けないけどね" came back ending on "но", 2 runs out of 5: a sentence broken off.
+const SOFT = "has broken the sentence off halfway";
+const SOFT_IN = await promptFor("received", "私は中々開けないけどね", "[ja] хотя я его почти не открываю");
+check("a Japanese sentence ending on けど is complete", { name: "incoming ending on けど", text: SOFT_IN.slice(SOFT_IN.indexOf("Answer format:")) }, SOFT);
+check("with a laugh after it too", { name: "incoming ending on けどw", text: await promptFor("received", "まあいいけどw", "[ja] ну ладно, хотя ахах") }, SOFT);
+absent("けど: not sent with a plain message", OUT, SOFT);
+absent("けど: not sent with a plain message", IN, SOFT);
+absent("nor where the sentence goes on after it", { name: "incoming", text: await promptFor("received", "行きたいけど、時間がない", "[ja] хочу пойти, но нет времени") }, SOFT);
 
 // The part of the prompt that does not depend on the message comes first and
 // is the same for every message, so a provider's cache can keep it.
@@ -388,6 +404,22 @@ for (const [name, phrase] of RUSSIAN_RULES) {
     absent(`${name}: not sent with a message that has nothing of it`, OUT, phrase);
     absent(`${name}: nor coming in`, IN, phrase);
 }
+// "у тебя появится больше времени" went into Japanese with a 君 nobody says there.
+const UNSAID = "leave \"you\" unsaid";
+const MORE_TIME = "надеюсь, у тебя появится больше времени";
+settings.sentLanguage = "Japanese";
+const toJapanese = await promptFor("sent", MORE_TIME, "[ru] もっと時間ができるといいな");
+check("Japanese leaves \"you\" unsaid", { name: "outgoing into Japanese", text: tail(toJapanese) }, UNSAID);
+absent("\"you\" left unsaid: not in the part every message shares", { name: "outgoing into Japanese", text: head(toJapanese) }, UNSAID);
+absent("nor with a message that says no \"you\"", { name: "outgoing into Japanese", text: await promptFor("sent", "надеюсь, завтра будет солнечно", "[ru] 明日晴れるといいな") }, UNSAID);
+settings.sentLanguage = "Korean";
+check("and Korean", { name: "outgoing into Korean", text: tail(await promptFor("sent", MORE_TIME, "[ru] 시간이 더 생기면 좋겠다")) }, UNSAID);
+settings.sentLanguage = "English";
+absent("\"you\" left unsaid: not into English", { name: "outgoing", text: await promptFor("sent", MORE_TIME, "[ru] hope you get more time") }, UNSAID);
+settings.receivedLanguage = "Japanese";
+check("coming in, into Japanese as well", { name: "incoming into Japanese", text: tail(await promptFor("received", "hope you get more time", "[en] もっと時間ができるといいね")) }, UNSAID);
+settings.receivedLanguage = "Russian";
+absent("\"you\" left unsaid: not into Russian", IN, UNSAID);
 // "Всё благодаря тебе" came back as "All because of you": the credit line keeps its example only where it can matter.
 const CREDIT = "\"Всё благодаря тебе\" is \"It's all thanks to you\"";
 check("credit stays credit", { name: "outgoing", text: tail(await promptFor("sent", "всё благодаря тебе", "[ru] it's all thanks to you")) }, CREDIT);
@@ -508,6 +540,43 @@ await behaves(
     "I'll say it plainly, I TOLD YOU SO"
 );
 counted("and that one request was enough", 1);
+
+// "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ" went out as "CAPACITIES is what I was looking for":
+// the name, kept in its capitals, passed for the whole shout.
+await behaves(
+    "a name kept in capitals does not pass for the shouting around it",
+    translated("sent", "CAPACITIES это ТО, ЧТО Я ИСКАЛ",
+        "[ru] CAPACITIES is what I was looking for", "[ru] CAPACITIES is WHAT I WAS LOOKING FOR"),
+    "CAPACITIES is WHAT I WAS LOOKING FOR"
+);
+counted("and the shouting was asked for again", 2);
+// Asked again, a model gave the capitals back 1 run out of 3, and then with the sentence reworded:
+// a message in capitals throughout is put in capitals here.
+await behaves(
+    "a message shouted whole is translated shouted whole",
+    translated("sent", "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ", "[ru] CAPACITIES is what I was looking for"),
+    "CAPACITIES IS WHAT I WAS LOOKING FOR"
+);
+counted("without asking again", 1);
+await behaves(
+    "but for a link, an emoji and a face, which keep their own case",
+    translated("sent", "СМОТРИ СЮДА https://example.com/AbC <:Wave:123> xd",
+        "[ru] look here https://example.com/AbC <:Wave:123> xd"),
+    "LOOK HERE https://example.com/AbC <:Wave:123> xd"
+);
+settings.sentLanguage = "Turkish";
+await behaves("and each language's own capitals", translated("sent", "Я НЕ ЗНАЮ", "[ru] bilmiyorum"), "BİLMİYORUM");
+settings.sentLanguage = "Japanese";
+await behaves("a language with no capitals is not asked for them",
+    translated("sent", "Я так рада, ПРАВДА РАДА", "[ru] 本当にすごく嬉しい"), "本当にすごく嬉しい");
+counted("in one request", 1);
+settings.sentLanguage = "English";
+await behaves(
+    "while a name in capitals that is all the shouting there is asks for nothing",
+    translated("sent", "вечером играю в FORTNITE", "[ru] playing FORTNITE tonight"),
+    "playing FORTNITE tonight"
+);
+counted("in one request", 1);
 
 // The writer spaced their dash; English typography would close it up.
 await behaves(
@@ -631,6 +700,26 @@ nameCheck("hoshi!!", true);
 nameCheck("Hoshi 🌸", true);
 nameCheck("Hoshi, привет", false);
 nameCheck("Привет", false);
+nameCheck("Hoshi TT", true);
+nameCheck("Hoshi xd", true);
+
+// "Hoshi 🫂" went out as "Star 🫂" and "Hoshechka TT" as "I want TT": the first is how
+// "H☆SHI" is read aloud, the second a pet form of that, and neither was the name as written.
+history = [{ id: "1", authorId: "them", authorName: "H☆SHI", content: "my head hurts" }];
+nameCheck("H☆SHI", true);
+nameCheck("Hoshi 🫂", true);
+nameCheck("hoshi", true);
+nameCheck("Hoshechka TT", true);
+nameCheck("Hoshushka", true);
+nameCheck("Star", false);
+nameCheck("Hoshi, привет", false);
+nameCheck("Hoshechka, не грусти", false);
+// The short endings make ordinary words, so a pet form is only ever a long one.
+nameCheck("Hoshik", false);
+history = [{ id: "1", authorId: "them", authorName: "Yume", content: "hi" }];
+nameCheck("Yumechka", true);
+nameCheck("yumochka!", true);
+nameCheck("Yummy", false);
 history = [];
 
 await behaves("a one-word message read back unchanged is taken as a name", translated("received", "Yumechka", "[ja] Yumechka"), "Yumechka");
@@ -760,7 +849,18 @@ check("whatever kind of line break it used", ctx, `${CAPPED}: fine IMPORTANT: an
 check("nor can a name, and a name is only as long as a name", ctx, `form built from them: Kaii, ${CAPPED}.`);
 gone("and the rest of a long name is not sent", "x".repeat(42));
 
+// "Hoshechka TT", to someone called "H☆SHI", went out as "I want TT": nothing said the
+// word was a name. A name spelled another way than its owner writes it is said outright.
+history = [{ id: "1", authorId: "them", authorName: "H☆SHI", content: "my head hurts so bad" }];
+const NAMED = text => collectContext("c", undefined, undefined, { kind: "sent", text });
+await behaves("a pet form of someone's name in the message is named as a name", NAMED("Hoshechka, не грусти").includes("form built from them: H☆SHI, Hoshechka."), true);
+await behaves("and so is the way their name is read aloud", NAMED("Hoshi, ты где?").includes("form built from them: H☆SHI, Hoshi."), true);
+await behaves("but not a word that only looks like it", NAMED("Звезда, ты где?").includes("form built from them: H☆SHI."), true);
 settings.useContext = false;
+await behaves("with context off too, since the word is the writer's own", NAMED("Hoshechka, не грусти"),
+    "\n\nThese are names of people, not words. Never translate them or any affectionate form built from them: Hoshechka.");
+await behaves("and a message with no such word says nothing", NAMED("не грусти"), "");
+
 history = [];
 
 // --- who wrote the message being read
@@ -1061,6 +1161,52 @@ await behaves("a name in a short sentence is not asked about again", tried("sent
 counted("one request", 1);
 settings.sentLanguage = "Russian";
 await behaves("nor is one in an answer in Russian", tried("sent", "I'm in Discord right now", "[en] Я сейчас в Discord"), "Я сейчас в Discord");
+counted("one request", 1);
+
+// A line left as it was is all words the message had, and with none of them counted the
+// answer passed as translated: "Maybe she didn't see it...so its not your fault" stayed in
+// English under a Russian first line, and so did two lines typed in capitals.
+await behaves("a line left untranslated is asked about again",
+    tried("received", "I will still tell you the same Mozumi\nMaybe she didn't see it...so its not your fault",
+        "[en] Я всё равно скажу тебе то же самое, Mozumi\nMaybe she didn't see it...so its not your fault",
+        "[en] Я всё равно скажу тебе то же самое, Mozumi\nМожет, она просто не увидела... так что ты не виноват"),
+    "Я всё равно скажу тебе то же самое, Mozumi\nМожет, она просто не увидела... так что ты не виноват");
+counted("once more", 2);
+// Told only that words were left, a model gave the same answer again.
+check("and the line is named", { name: "request", text: asked[1]?.messages?.[0]?.content ?? "" },
+    "your previous answer left line 2 of the message untranslated, as written");
+await behaves("and so are lines shouted and left as they were",
+    tried("received", "We all have bad sides\nBUT WE CAN DO BETTER\nYOU CAN DO BETTER",
+        "[en] У всех есть плохие стороны\nBUT WE CAN DO BETTER\nYOU CAN DO BETTER",
+        "[en] У всех есть плохие стороны\nНО МЫ МОЖЕМ ЛУЧШЕ\nТЫ МОЖЕШЬ ЛУЧШЕ"),
+    "У всех есть плохие стороны\nНО МЫ МОЖЕМ ЛУЧШЕ\nТЫ МОЖЕШЬ ЛУЧШЕ");
+counted("once more", 2);
+check("each of them named", { name: "request", text: asked[1]?.messages?.[0]?.content ?? "" }, "left lines 2 and 3 of the message");
+await behaves("while a word left behind is asked about as before",
+    tried("received", "rn am studying, cuz exams", "[en] сейчас учусь, cuz экзамены", "[en] сейчас учусь, потому что экзамены"),
+    "сейчас учусь, потому что экзамены");
+check("with no line named", { name: "request", text: asked[1]?.messages?.[0]?.content ?? "" }, "still contained words in the original language");
+await behaves("and a clause with no spaces in it",
+    tried("received", "日本で人気だよ！\n私は中々開けないけどね",
+        "[ja] В Японии это популярно!\n私は中々開けないけどね", "[ja] В Японии это популярно!\nХотя я его почти не открываю"),
+    "В Японии это популярно!\nХотя я его почти не открываю");
+counted("once more", 2);
+await behaves("while a name kept in it is no line left behind",
+    tried("received", "I will still tell you the same Mozumi", "[en] Я всё равно скажу тебе то же самое, Mozumi"),
+    "Я всё равно скажу тебе то же самое, Mozumi");
+counted("one request", 1);
+// "cuz" stood unchanged in a Russian answer, as a name would, and passed for one.
+await behaves("chat shorthand left as it was is asked about again",
+    tried("received", "studying rn cuz i have an exam tomorrow",
+        "[en] сейчас учусь, cuz у меня завтра экзамен", "[en] сейчас учусь, потому что у меня завтра экзамен"),
+    "сейчас учусь, потому что у меня завтра экзамен");
+counted("once more", 2);
+await behaves("and on its own it is no name kept as written",
+    tried("received", "idk", "[en] idk", "[en] не знаю"), "не знаю");
+counted("once more", 2);
+await behaves("nor is a title, which keeps its capitals",
+    tried("received", "I finally beat League of Legends ranked today", "[en] Сегодня я наконец-то победил в рейтинге League of Legends"),
+    "Сегодня я наконец-то победил в рейтинге League of Legends");
 counted("one request", 1);
 
 // What is changed still counts, and an answer with nothing changed in it is

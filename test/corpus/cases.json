@@ -1732,5 +1732,212 @@
       "будет еще время"
     ],
     "group": "every-message"
+  },
+  {
+    "id": "a-name-in-capitals-keeps-the-shouting-around-it",
+    "why": "\"CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ\" went out as \"CAPACITIES is what I was looking for\": the name kept its capitals and passed for the shouting the rest of the line lost, so nothing asked again",
+    "kind": "sent",
+    "to": "English",
+    "text": "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ",
+    "mustExact": [
+      "CAPACITIES"
+    ],
+    "mustNotExact": [
+      "what",
+      "looking",
+      "searching",
+      "the one"
+    ],
+    "group": "emphasis"
+  },
+  {
+    "id": "shouted-lines-are-translated-too",
+    "why": "of four lines, the two in capitals came back in English as they were: every word of them stood in the message, so each was counted as a name kept",
+    "kind": "received",
+    "to": "Russian",
+    "text": "No one is born to be fully 100% good\nWe all have bad sides\nBUT WE CAN DO BETTER\nYOU CAN DO BETTER",
+    "mustNot": [
+      "can do",
+      "better"
+    ],
+    "anyOf": [
+      [
+        "можем",
+        "сможем",
+        "способны"
+      ],
+      [
+        "можешь",
+        "сможешь",
+        "способен",
+        "способна"
+      ]
+    ],
+    "group": "emphasis"
+  },
+  {
+    "id": "every-line-is-translated",
+    "why": "\"Maybe she didn't see it...so its not your fault\" stayed in English under a translated first line: every word of it stood in the message, so each was counted as a name kept",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I will still tell you the same Mozumi\nMaybe she didn't see it...so its not your fault",
+    "mustNot": [
+      "maybe",
+      "didn't",
+      "fault"
+    ],
+    "anyOf": [
+      [
+        "вина",
+        "вины",
+        "винова"
+      ]
+    ],
+    "author": "H☆SHI",
+    "context": [
+      {
+        "who": "me",
+        "name": "Mozumi",
+        "text": "Я думаю, она обиделась на меня"
+      }
+    ],
+    "group": "left-behind"
+  },
+  {
+    "id": "chat-shorthand-is-translated",
+    "why": "\"cuz\" stayed \"cuz\" in a Russian answer: a word standing unchanged was counted as a name kept, and chat shorthand is no name",
+    "kind": "received",
+    "to": "Russian",
+    "text": "rn am studying physics and engg drawing, cuz i have my practical exams in 5hrsTT",
+    "mustNot": [
+      "cuz",
+      "rn ",
+      "engg"
+    ],
+    "author": "Sandwich",
+    "context": [
+      {
+        "who": "me",
+        "name": "Mozumi",
+        "text": "What are you doing rn?"
+      }
+    ],
+    "group": "left-behind"
+  },
+  {
+    "id": "disuko-that-is-opened-is-discord",
+    "why": "\"日本でディスコはみんなやってるぐらい人気だよ\" came back about discos 5 runs out of 5, and \"中々開けない\", rarely opening it, was bent into rarely going there to fit",
+    "kind": "received",
+    "to": "Russian",
+    "text": "日本でディスコはみんなやってるぐらい人気だよ！\n私は中々開けないけどね",
+    "anyOf": [
+      [
+        "discord",
+        "дискорд"
+      ]
+    ],
+    "mustNot": [
+      "дискотек",
+      "диско ",
+      "клуб",
+      "хожу"
+    ],
+    "group": "japanese"
+  },
+  {
+    "id": "a-sentence-ending-on-kedo-is-complete",
+    "why": "\"私は中々開けないけどね\" came back ending on a bare \"но\", 2 runs out of 5: a sentence broken off halfway",
+    "kind": "received",
+    "to": "Russian",
+    "text": "私は中々開けないけどね",
+    "mustNot": [
+      ", но"
+    ],
+    "author": "Kaii",
+    "context": [
+      {
+        "who": "them",
+        "name": "Kaii",
+        "text": "日本でディスコはみんなやってるぐらい人気だよ！"
+      }
+    ],
+    "group": "japanese"
+  },
+  {
+    "id": "praise-for-trying-stays-praise-into-japanese",
+    "why": "\"Ты молодец, что стараешься\" went into Japanese as \"頑張ってるね\", someone trying, the praise gone, 4 runs out of 6 on Groq. Not fixed: five wordings added to the praise rule, the fault named, the Japanese answer handed over, both, brought えらい or よく back 2 runs out of 15, so none was kept",
+    "kind": "sent",
+    "to": "Japanese",
+    "text": "Так что да... Ты молодец, что стараешься. Буду надеяться, что у тебя появиться больше времени на редактирования!",
+    "anyOf": [
+      [
+        "偉い",
+        "えらい",
+        "すごい",
+        "凄い",
+        "よくやって",
+        "よく頑張",
+        "さすが",
+        "素晴らしい",
+        "立派"
+      ]
+    ],
+    "group": "japanese"
+  },
+  {
+    "id": "japanese-leaves-you-unsaid",
+    "why": "\"у тебя появится больше времени\" went into Japanese as \"君に…時間が増える\": a \"you\" nobody says there, with a particle that does not fit it",
+    "kind": "sent",
+    "to": "Japanese",
+    "text": "Надеюсь, у тебя появится больше времени на монтаж!",
+    "mustNot": [
+      "君",
+      "あなた",
+      "お前"
+    ],
+    "group": "you"
+  },
+  {
+    "id": "a-pet-form-of-a-decorated-name-is-the-name",
+    "why": "\"Hoshechka TT\" went out as \"I want TT\": the name is written \"H☆SHI\", and nothing told the model that Hoshechka is a pet form of it",
+    "kind": "sent",
+    "to": "English",
+    "text": "Hoshechka, не грусти TT",
+    "must": [
+      "Hoshechka"
+    ],
+    "mustNot": [
+      "want",
+      "star"
+    ],
+    "context": [
+      {
+        "who": "them",
+        "name": "H☆SHI",
+        "text": "my head hurts so bad"
+      }
+    ],
+    "group": "names-borrowings"
+  },
+  {
+    "id": "a-decorated-name-read-aloud-is-the-name",
+    "why": "\"Hoshi 🫂\" went out as \"Star 🫂\": the name is written \"H☆SHI\", and \"hoshi\" is Japanese for a star",
+    "kind": "sent",
+    "to": "English",
+    "text": "Hoshi, я тоже по тебе скучаю 🫂",
+    "must": [
+      "Hoshi"
+    ],
+    "mustNot": [
+      "star"
+    ],
+    "context": [
+      {
+        "who": "them",
+        "name": "H☆SHI",
+        "text": "i miss talking to you"
+      }
+    ],
+    "group": "names-borrowings"
   }
 ]

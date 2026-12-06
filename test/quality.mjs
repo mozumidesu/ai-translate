@@ -12,7 +12,7 @@
  *
  *   node test/quality.mjs                  every case, both providers, 3 runs
  *   node test/quality.mjs --provider=groq --runs=5
- *   node test/quality.mjs --case=a-pronoun-keeps-its-part
+ *   node test/quality.mjs --case=a-pronoun-keeps-its-part   or several, joined by commas
  *   node test/quality.mjs --group=reverse   one batch of cases
  *   node test/quality.mjs --dry             say what would be asked, ask nothing
  *   node test/quality.mjs --pace=30        seconds between requests
@@ -122,7 +122,7 @@ const { useHost, translate, collectContext, forgetAnswers, asText, clear, sameMe
 
 const cases = JSON.parse(await readFile(join(HERE, "corpus", "cases.json"), "utf-8"));
 const chosen = cases
-    .filter(c => !ONLY || c.id === ONLY)
+    .filter(c => !ONLY || ONLY.split(",").includes(c.id))
     .filter(c => !GROUP || c.group === GROUP);
 if (!chosen.length) {
     console.error(ONLY ? `No case called ${ONLY}.` : "The corpus is empty.");

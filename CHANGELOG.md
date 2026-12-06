@@ -105,6 +105,50 @@ when `release` moves.
   after a digit as in "10mm", is no longer a bare sound; "Мм", "Ооо", "nooo"
   and "yesss" bring the rules as before.
 
+- **A line left in its own language no longer passes for translated.** "Maybe
+  she didn't see it...so its not your fault" came in under a Russian first
+  line still in English, and so did two lines typed in capitals: every word of
+  them stood in the message, and a word that stands unchanged was taken for a
+  name the model had kept, as it is told to. A stretch of the message's own
+  writing now counts as left untranslated, and so does chat shorthand such as
+  "cuz" or "idk", which is nobody's name. The translation is then asked for
+  again, naming the line that was left: told only that words were left, the
+  model gave the same answer. Names and titles such as "League of Legends"
+  still stand unchanged without a second request.
+
+- **A message typed in capitals keeps all of them.** "CAPACITIES ЭТО ТО, ЧТО Я
+  ИСКАЛ" went out as "CAPACITIES is what I was looking for": the name kept its
+  capitals and passed for the shout, so nothing asked again. A message in
+  capitals throughout is now put in capitals by the plugin itself, without a
+  second request, its links, emoji and faces aside; one shouted in part is
+  asked for again as before, and a name in capitals no longer passes for the
+  shout. A shouted message translated into Japanese, Chinese or another
+  language with no capitals no longer costs a second request asking for them.
+
+- **A name typed the way people call its owner goes out as typed.** Someone
+  who writes their name "H☆SHI" is called "Hoshi" or "Hoshechka", and those
+  went out as "Star" and "I want". A message that is only someone's name now
+  goes out untranslated with a face beside it, "Hoshi 🫂", with a symbol in
+  the name read as the letter it stands for, and as a Russian pet form typed
+  in Latin letters, "Hoshechka TT". In a longer message, such a spelling is
+  named to the model as someone's name, with the conversation context on or
+  off.
+
+- **Japanese ディスコ comes in as Discord.** "日本でディスコはみんなやってるぐらい人気だよ"
+  came in about discos every time, and the line after it, about rarely
+  opening it, was bent into rarely going there. ディスコ is what people call
+  Discord as well as a disco, and one that is opened, joined or that
+  everybody is on is now the app.
+
+- **A Japanese sentence ending on けど comes in whole.** "私は中々開けないけどね"
+  came in broken off on a bare "но". It now comes in as a whole sentence: "Я
+  его почти не открываю, правда".
+
+- **A translation into Japanese or Korean is told to leave "you" unsaid.**
+  "у тебя появится больше времени на монтаж" went into Japanese with "君に", a
+  word Japanese leaves out there and that can read as talking down. A message
+  that says "you" now goes into either language with a rule that says so.
+
 ## 0.2.5a
 
 Released on 22 November 2026.

@@ -255,6 +255,44 @@ const ASPECT_RULE =
  */
 const SHOUTED = /\p{Lu}{2,}(?:[^\p{L}\p{N}\n]+\p{Lu}{2,})+|\p{Lu}{4,}/u;
 
+/**
+ * Whether an answer lost the shouting its message had. A word the answer kept exactly as the
+ * message had it is left out of both first: "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ" came back as
+ * "CAPACITIES is what I was looking for", and the name it kept passed for the shouting.
+ */
+function lostShouting(message: string, answer: string, target: string) {
+    // A language with no capitals people type has nothing to shout in.
+    if (languageNamed(target)?.cased === false) return false;
+
+    const WORD = /[\p{L}\p{M}\p{N}]+/gu;
+    const inMessage = new Set(message.match(WORD) ?? []);
+    const inAnswer = new Set(answer.match(WORD) ?? []);
+    const without = (text: string, kept: Set<string>) => text.replace(WORD, word => (kept.has(word) ? " " : word));
+
+    return SHOUTED.test(without(message, inAnswer)) && !SHOUTED.test(without(answer, inMessage));
+}
+
+/** A message in capitals throughout, faces aside, where the shouting covers every word of the answer. */
+function shoutedWhole(message: string) {
+    const writing = withoutFaces(writingOf(message).replace(idsAndLinks(), " "));
+    return SHOUTED.test(writing) && (writing.match(/\p{L}/gu) ?? []).every(c => hasCase(c) && c !== c.toLowerCase());
+}
+
+/** An answer in capitals, but for its code, links, ids, :shortcodes: and faces, which keep their own case. */
+function inCapitals(answer: string, target: string) {
+    const kept = new Array<boolean>(answer.length).fill(false);
+    for (const pattern of [/`[^`]*`/g, NOT_WRITING, idsAndLinks(), ...FACES])
+        for (const found of answer.matchAll(pattern)) kept.fill(true, found.index, found.index! + found[0].length);
+
+    const locale = languageNamed(target)?.code;
+    let out = "";
+    for (let at = 0, end = 0; at < answer.length; at = end) {
+        while (end < answer.length && kept[end] === kept[at]) end++;
+        out += kept[at] ? answer.slice(at, end) : answer.slice(at, end).toLocaleUpperCase(locale);
+    }
+    return out;
+}
+
 /** Doubled marks are tone, not typos. */
 const MARKS_RULE =
     "Marks the writer repeated are tone, not typos: \"??\" is not \"?\", \"!!\" is not \"!\", \"?!\" keeps both. "
@@ -266,6 +304,11 @@ const ADDRESS_RULE =
     + "Korean and Japanese in their own way \u2014 choose them from the conversation, not from a dictionary. "
     + "Between friends of about the same age Vietnamese says mình and bạn (or tớ and cậu); tôi reads like a "
     + "form being filled in, and anh, chị, em claim a difference in age that the original may never have stated.";
+
+// "у тебя появится больше времени" went into Japanese as "君に…時間が増える": a "you" nobody says there.
+const UNSAID_YOU_RULE =
+    "Japanese and Korean leave \"you\" unsaid wherever the sentence is clear without it. A 君 or あなた put in "
+    + "for every Russian \"ты\" or English \"you\" reads stiff, and can talk down.";
 
 /** Many languages agree adjectives and past tense with the speaker's gender. */
 const GENDER_RULES: Record<string, string> = {
@@ -325,16 +368,84 @@ const lettersOf = (text: string) => text
     .trim()
     .toLowerCase();
 
+/** One word given back as it was, which is how a model keeps a name. Shorthand is nobody's name. */
+function keptAsName(text: string, answer: string) {
+    const word = lettersOf(text);
+    return /^\S+$/.test(word) && lettersOf(answer) === word && !CHAT_SHORTHAND.test(word);
+}
+
+/** A symbol inside a word of a name, the star of "H☆SHI", which is read as the letter it stands for. */
+const STANDS_FOR_A_LETTER = /(?<=[\p{L}\p{N}])[\p{S}@](?=[\p{L}\p{N}])/gu;
+
+/**
+ * The endings of a Russian pet form typed in Latin letters, after a name has lost its
+ * last vowels: "Yumechka", "Hoshechka". Only the long ones: "-ik" and "-ka" make words.
+ */
+const PET_ENDING = "(?:[eio]chka|[eo]nka|y?ushka|ulya|usya)";
+
+interface Spellings {
+    /** The whole name as lettersOf leaves it, a symbol in a word read as a letter, a space or nothing. */
+    whole: RegExp;
+    /** One word that is the name spelled another way: the symbol read as a letter, or a pet form. */
+    another?: RegExp;
+}
+
+const spellings = new Map<string, Spellings>();
+
+/**
+ * How a name is typed by someone calling its owner. "H☆SHI" is called "Hoshi", the star read
+ * as the O it stands for, and "Hoshechka", a pet form of that; either of them alone went out
+ * translated as a word, "Star" and "I want".
+ */
+function spellingsOf(name: string): Spellings {
+    let found = spellings.get(name);
+    if (found) return found;
+
+    const words = name.replace(idsAndLinks(), " ").replace(STANDS_FOR_A_LETTER, "\u0001")
+        .split(/[^\p{L}\p{N}\u0001]+/u).filter(Boolean).map(word => word.toLowerCase());
+    const read = (word: string, letter: string) => word.split("\u0001").join(letter);
+
+    const other = [
+        ...(words.length === 1 && words[0].includes("\u0001") ? [read(words[0], "\\p{L}")] : []),
+        ...words.map(word => word.replace(/[aeiouy]+$/, ""))
+            .filter(stem => /^[\p{Script=Latin}\u0001]{3,}$/u.test(stem))
+            .map(stem => read(stem, "\\p{L}") + PET_ENDING)
+    ];
+
+    found = {
+        whole: new RegExp(`^${words.map(word => read(word, "[\\p{L}\\p{N} ]?")).join(" ")}$`, "u"),
+        another: other.length ? new RegExp(`^(?:${other.join("|")})$`, "u") : undefined
+    };
+    spellings.set(name, found);
+    return found;
+}
+
 /**
  * A message that is nothing but the name of someone in this chat — someone
  * being called — has nothing in it to translate, and a nickname on its own is
- * exactly what a model is likeliest to read as a word. It goes out as typed.
+ * exactly what a model is likeliest to read as a word. It goes out as typed,
+ * with a face beside it, and spelled as people call its owner.
  */
 export function isJustAName(text: string, channelId: string) {
-    const said = lettersOf(text);
+    const said = lettersOf(withoutFaces(text));
     if (!said) return false;
 
-    return recent(channelId).some(m => !!m.authorName && lettersOf(m.authorName) === said);
+    return recent(channelId).some(m => {
+        if (!m.authorName) return false;
+        const { whole, another } = spellingsOf(m.authorName);
+        return whole.test(said) || !!another?.test(said);
+    });
+}
+
+/** The words of a message that are someone's name spelled another way than they write it. */
+function namesIn(text: string, channelId: string) {
+    const others = [...new Set(recent(channelId).map(m => m.authorName))]
+        .flatMap(name => (name ? [spellingsOf(name).another] : []))
+        .filter((pattern): pattern is RegExp => !!pattern);
+    if (!others.length) return [];
+
+    const words = text.replace(idsAndLinks(), " ").match(/[\p{L}\p{N}]+/gu) ?? [];
+    return words.filter(word => others.some(pattern => pattern.test(word.toLowerCase())));
 }
 
 const RELATED_LANGUAGES_WARNING =
@@ -382,6 +493,8 @@ interface Involved {
     address: boolean;
     /** Into a language that puts its nouns in cases: Russian, or the two whose rules are the same. */
     declines: boolean;
+    /** Into a language that leaves "you" unsaid where it can: Japanese or Korean. */
+    unsaidYou: boolean;
 }
 
 function involved(target: string, text: string): Involved {
@@ -394,7 +507,8 @@ function involved(target: string, text: string): Involved {
         vietnamese,
         address: vietnamese || isLanguage(target, "korean", "japanese")
             || /[\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(written),
-        declines: isLanguage(target, "russian", "ukrainian", "belarusian")
+        declines: isLanguage(target, "russian", "ukrainian", "belarusian"),
+        unsaidYou: isLanguage(target, "japanese", "korean")
     };
 }
 
@@ -417,6 +531,11 @@ const FACE_WORD = /(?<![\p{L}\p{N}])(?:T{2,}|Q{2,}|[xх][dд]+|uwu|owo|qwq|[ㅠ�
 
 /** Eyes and a mouth, either way round: ":3", ":D", ";-)", "D:", "<3", "><", ">.<", the tears of ";;" and a wave, "o/". */
 const EMOTICON = /[:;=][-'^o]?(?:[)(\][|\\/*$@<>]|[DPpOo3cCSsXx](?![\p{L}\p{N}]))|(?<![\p{L}\p{N}])[DCc][-']?[:;=](?![\p{L}\p{N}])|<\/?3|>[._~w-]*<|[;；]{2}|(?<![\p{L}\p{N}])[oO]\/(?![\p{L}\p{N}])/u;
+
+const FACES = [FACE_WORD, EMOTICON].map(face => new RegExp(face.source, face.flags + "g"));
+
+/** A text with its faces taken out: the "TT" of "Hoshi TT" is no part of the name. */
+const withoutFaces = (text: string) => FACES.reduce((rest, face) => rest.replace(face, " "), text);
 
 /**
  * A mark no sentence is written with: ^, ≧, ◕, ´ and the like, not emoji, money or plain maths; the letters
@@ -446,6 +565,27 @@ const DRAWN_OUT = /(\p{L})\1{2,}|(?<![\p{L}\p{N}'’])(\p{L})\2+(?!\p{L})/iu;
 
 /** The short app names SHORT_NAMES_RULE is about, and their like. */
 const SHORT_NAME = /(?<![\p{L}\p{N}])(?:tik|ig|insta|fb|tw|twt|yt|sc|snap|dc|tg|vk|wa)(?![\p{L}\p{N}])/iu;
+
+// "日本でディスコはみんなやってるぐらい人気だよ" came back about discos 5 runs out of 5, and
+// "中々開けない", rarely opening it, was bent into rarely going there to fit.
+const DISCO_RULE =
+    "Japanese ディスコ is what people call Discord as well as the word for a disco. A ディスコ that is opened, "
+    + "joined, chatted in or that everybody is on is the app; only music and dancing make it a disco. Never "
+    + "read it as the dancing and then bend the rest of the sentence to fit.";
+
+/** ディスコ on its own, not inside ディスコード, which is Discord whole. */
+const DISCO = /ディスコ(?!ード)/u;
+
+// "私は中々開けないけどね" came back ending on "но", 2 runs out of 5, and told it was "though",
+// on "хотя": a sentence broken off.
+const SOFT_ENDING_RULE =
+    "A Japanese sentence that ends on けど, often with ね after it, is complete: the けど softens what was said "
+    + "and leaves nothing unsaid. English can soften at the end with \"though\"; Russian cannot, and softens at "
+    + "the front or inside: \"Хотя я его почти не открываю\", \"Я его, правда, почти не открываю\". A "
+    + "translation that ends on a bare \"but\", \"но\" or \"хотя\" has broken the sentence off halfway.";
+
+/** けど or けれど with nothing written after it on its line but a soft particle, a laugh, a mark or an emoji. */
+const SOFT_ENDING = /(?:けど|けれど)も?[ねなさよぉぇぁー〜~wｗ笑]*(?![^\n]*[\p{L}\p{N}])/u;
 
 // "Some kind of queen?" came back as "Какой-то королевой?" 3 runs out of 10, and with this in no
 // run of 10. It has no example on purpose: one put its masculine "Какой-то" onto the queen.
@@ -503,6 +643,9 @@ const THIRD_PERSON = /(?<!\p{L})(?:он|она|оно|они|его|ему|её|
 /** Praise said in one word or two, for PRAISE_RULE. */
 const PRAISE = /(?<!\p{L})(?:молод(?:ец|цы|чина|чинка|чик)|умниц\p{L}*|так держать)(?!\p{L})|\b(?:well done|good job|great job|nice job|nice one|good work|great work|way to go|proud of you|bravo)\b/iu;
 
+/** A "you" said outright, for UNSAID_YOU_RULE: with none, there is nothing to leave unsaid. */
+const SECOND_PERSON = /(?<!\p{L})(?:ты|ти|тебя|тебе|тобі|тобой|тобою|тво[йяёеиюєї]\p{L}*|твій|вы|ви|вас|вам|вами|ваш\p{L}*)(?!\p{L})|\b(?:you|your|yours|yourself|yourselves|ya|u|ur|y'all)\b/iu;
+
 /** The rules this one message calls for, placed after everything that stays the same. */
 function messageRules(kind: Kind, text: string, has: Involved) {
     if (kind === "explain" || kind === "correct") return "";
@@ -526,7 +669,10 @@ function messageRules(kind: Kind, text: string, has: Involved) {
             : "",
         DRAWN_OUT.test(plain) ? DRAWN_WORD_RULE : "",
         SHORT_NAME.test(plain) ? SHORT_NAMES_RULE : "",
+        DISCO.test(plain) ? DISCO_RULE : "",
+        SOFT_ENDING.test(plain) ? SOFT_ENDING_RULE : "",
         has.address ? ADDRESS_RULE : "",
+        has.unsaidYou && SECOND_PERSON.test(plain) ? UNSAID_YOU_RULE : "",
         has.declines && SEVERAL_SENTENCES.test(plain) ? FRAGMENT_CASE_RULE : "",
         KNOWN_BY_NAME.test(plain) ? CALLING_RULE : "",
         kind === "received" && has.vietnamese ? VIETNAMESE_NEGATION : "",
@@ -771,18 +917,80 @@ const writingOf = (text: string) => text.replace(/`[^`]*`|https?:\/\/\S+|<[^>]+>
 const wordKey = (word: string) => word.normalize("NFC").toLowerCase();
 
 /**
+ * English chat shorthand, which no reader of another language is expected to know: kept
+ * as it was in a Russian answer, "cuz" stood unchanged like a name and passed for one.
+ */
+const CHAT_SHORTHAND = /^(?:cuz|coz|cus|bc|rn|idk|idc|tbh|imo|imho|ngl|fr|btw|wdym|ily|smh|lmk|hbu|wyd|nvm|ikr|tho|thx|ty|np|jk|pls|plz|ttyl|brb|gtg|tmr|tmrw|ofc)$/i;
+
+/** A word of a script with no capitals, where a clause can run on with no space in it: "私は中々開けないけどね". */
+const caseless = (word: string) => word.toUpperCase() === word.toLowerCase();
+
+/**
+ * Words the answer copied from the message in a row that are writing rather than a name.
+ * A name or a title keeps its capitals, "Honkai Star Rail"; a sentence has a longer word in
+ * lower case, or is shouted whole, "BUT WE CAN DO BETTER". In a script with no capitals,
+ * three words, or one run of six letters, is more than a name.
+ */
+function isCopiedWriting(run: string[]) {
+    if (run.every(caseless)) return run.length >= 3 || Array.from(run.join("")).length >= 6;
+    return run.length >= 3 && (run.some(word => Array.from(word).length >= 4 && word === word.toLowerCase())
+        || run.every(word => word === word.toUpperCase()));
+}
+
+/** The lines of a message an answer gave back as they were, by number, where they are writing and not a name. */
+function linesLeft(message: string, answer: string) {
+    const given = new Set(answer.split("\n").map(lettersOf).filter(Boolean));
+    return message.split("\n").flatMap((line, at) =>
+        given.has(lettersOf(line)) && isCopiedWriting(writingOf(line).match(/[\p{L}\p{M}]+/gu) ?? []) ? [at + 1] : []);
+}
+
+/**
+ * Which of the answer's words are a stretch of the message carried over untranslated, by
+ * their place in the answer: the longest runs the two have in common, kept where they are
+ * writing. "Maybe she didn't see it" left as it was in a Russian answer is all words the
+ * message had, and counting none of them called that line translated.
+ */
+function copiedWriting(said: string[], source: string[]) {
+    const ours = said.map(wordKey);
+    const theirs = source.map(wordKey);
+    const copied = new Set<number>();
+
+    let above = new Array<number>(theirs.length + 1).fill(0);
+    for (let i = 1; i <= ours.length; i++) {
+        const row = new Array<number>(theirs.length + 1).fill(0);
+        for (let j = 1; j <= theirs.length; j++) {
+            if (ours[i - 1] !== theirs[j - 1]) continue;
+            row[j] = above[j - 1] + 1;
+
+            // Only where the run ends, so it is judged whole.
+            if (i < ours.length && j < theirs.length && ours[i] === theirs[j]) continue;
+            const from = i - row[j];
+            if (isCopiedWriting(said.slice(from, i)))
+                for (let at = from; at < i; at++) copied.add(at);
+        }
+        above = row;
+    }
+
+    return copied;
+}
+
+/**
  * Share of the letters that are written in the alphabet the target uses. Given
  * the message an answer is for, it leaves out the words that stand unchanged in
  * it: a game, an app or a user's name, which the model was told to keep, is in
  * the alphabet of the message and says nothing about whether the answer is in
- * the target's. Only when nothing else is left is the whole answer counted, since
- * an answer that repeats the message word for word is the one that has to be.
+ * the target's. A stretch of the message's own writing is counted all the same:
+ * that is a line left untranslated, not a name; and so is chat shorthand, which
+ * is nobody's name. Only when nothing else is left is the whole answer counted,
+ * since an answer that repeats the message word for word is the one that has to be.
  */
 export function scriptShare(text: string, language: string, source = "") {
     const pattern = scriptPattern(language);
     const words = writingOf(text).match(/[\p{L}\p{M}]+/gu) ?? [];
-    const kept = new Set((writingOf(source).match(/[\p{L}\p{M}]+/gu) ?? []).map(wordKey));
-    const changed = words.filter(word => !kept.has(wordKey(word)));
+    const given = writingOf(source).match(/[\p{L}\p{M}]+/gu) ?? [];
+    const kept = new Set(given.map(wordKey));
+    const copied = given.length ? copiedWriting(words, given) : new Set<number>();
+    const changed = words.filter((word, at) => copied.has(at) || !kept.has(wordKey(word)) || CHAT_SHORTHAND.test(word));
 
     const letters = (changed.length ? changed : words).join("").match(/\p{L}/gu) ?? [];
     if (!letters.length) return 1;
@@ -1100,8 +1308,12 @@ function postProcess(original: string, translated: string, target: string, kind:
     const keepsCapital = isLanguage(target, "german")
         || (isLanguage(target, "english") && STARTS_WITH_I.test(t));
 
+    // A message shouted whole is translated shouted whole. Which words carry the capitals is
+    // then no question, so none is asked: "CAPACITIES ЭТО ТО, ЧТО Я ИСКАЛ" came back with
+    // the name alone in capitals.
+    if (shoutedWhole(source) && languageNamed(target)?.cased !== false) t = inCapitals(t, target);
     // An alphabet with no capitals people type has no case to change.
-    if (cased && firstLetter === firstLetter!.toUpperCase())
+    else if (cased && firstLetter === firstLetter!.toUpperCase())
         t = t.replace(/\p{L}/u, c => (hasCase(c) ? c.toUpperCase() : c));
     else if (cased && !keepsCapital)
         t = t.replace(/\p{L}/u, c => (hasCase(c) ? c.toLowerCase() : c));
@@ -1362,6 +1574,10 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
                 + " Use them only to understand what the text below refers to:\n"
                 + lines.join("\n");
     }
+
+    // Someone's name spelled another way than they write it is said outright, since
+    // nothing tells a model that "Hoshechka" is a pet form of "H☆SHI".
+    for (const word of namesIn(about.text ?? "", channelId)) protectedWords.add(word);
 
     const names = protectedWords.size
         ? "\n\nThese are names of people, not words. Never translate them or any affectionate"
@@ -2076,8 +2292,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // A single word handed back as it was is how a model keeps a name, as it
     // was told to. For a message being read, that is the answer. For one being
     // sent it is not enough: "Привет" handed back would go out untranslated.
-    const keptWhole = kind === "received" && /^\S+$/.test(lettersOf(text))
-        && lettersOf(result.text) === lettersOf(text);
+    const keptWhole = kind === "received" && keptAsName(text, result.text);
 
     const share = keptWhole ? 1 : shareOf(result.text);
 
@@ -2107,11 +2322,18 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     } else if (share < 0.97) {
         // Mostly right, but a word stayed behind in another alphabet and not as
         // the message had it: its other form, say, among English words. Worth
-        // one quiet second attempt, and never worth an error.
+        // one quiet second attempt, and never worth an error. A line given back
+        // whole is named: told only that words were left, a model gave the same
+        // answer again.
+        const left = linesLeft(text, result.text);
+        const which = left.length > 1 ? `lines ${left.slice(0, -1).join(", ")} and ${left[left.length - 1]}` : `line ${left[0]}`;
         const cleaner = await ask(
             basePrompt
-            + `\n\nIMPORTANT: your previous answer still contained words in the original language.`
-            + ` Translate everything into ${target}, leaving nothing behind.`,
+            + (left.length
+                ? `\n\nIMPORTANT: your previous answer left ${which} of the message untranslated, as written.`
+                + ` Translate every line into ${target}.`
+                : `\n\nIMPORTANT: your previous answer still contained words in the original language.`
+                + ` Translate everything into ${target}, leaving nothing behind.`),
             false,
             "part of the message stayed in its own language"
         );
@@ -2140,7 +2362,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // calm lower case has quietly taken the feeling out of it. Which words of
     // the translation those capitals belong to cannot be worked out from the
     // outside, so this one is asked for rather than done here.
-    if (kind !== "explain" && kind !== "correct" && SHOUTED.test(typed) && !SHOUTED.test(result.text)) {
+    if (kind !== "explain" && kind !== "correct" && lostShouting(text, result.text, target)) {
         const louder = await ask(
             basePrompt
             + "\n\nIMPORTANT: your previous answer lost the capital letters the writer typed."
@@ -2150,7 +2372,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
             "the capitals the writer typed were lost"
         );
 
-        if (SHOUTED.test(louder.text) && shareOf(louder.text) >= 0.3) result = louder;
+        if (!lostShouting(text, louder.text, target) && shareOf(louder.text) >= 0.3) result = louder;
     }
 
     if (kept?.pieces.length) {
@@ -2277,10 +2499,10 @@ function readBatchItem(item: Pending, part: string, target: string): Translation
     if (!body) return undefined;
 
     let out = postProcess(text, body, target, "received");
-    const keptWhole = /^\S+$/.test(lettersOf(text)) && lettersOf(out) === lettersOf(text);
+    const keptWhole = keptAsName(text, out);
     if (!keptWhole && scriptShare(out, target, text) < 0.97) return undefined;
     if (lineCount(out) !== lineCount(text)) return undefined;
-    if (SHOUTED.test(item.text) && !SHOUTED.test(out)) return undefined;
+    if (lostShouting(text, out, target)) return undefined;
 
     if (item.kept.pieces.length) {
         if (!item.kept.complete(out)) return undefined;
