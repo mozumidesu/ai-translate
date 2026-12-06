@@ -68,13 +68,13 @@
 **Windows.** افتح PowerShell (قائمة ابدأ، اكتب «PowerShell») والصق:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS وLinux.** افتح الطرفية والصق:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 اختر **Install or update** بمفاتيح الأسهم واضغط Enter. وحين يسألك أي Discord يربط، اختر بالطريقة نفسها الذي تستعمله. على Windows يغلق الأمر Discord بنفسه قبل الربط. وعلى Linux قد يطلب كلمة مرورك، لأن Discord يكون عادةً حيث لا يكتب إلا المدير. بعد ذلك أغلق Discord تمامًا، ومن أيقونة شريط النظام أيضًا، ثم شغّله من جديد.

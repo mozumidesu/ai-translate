@@ -105,13 +105,13 @@ và Linux.
 **Windows.** Mở PowerShell (menu Start, gõ "PowerShell") rồi dán:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS và Linux.** Mở Terminal rồi dán:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Dùng phím mũi tên chọn **Install or update** rồi nhấn Enter. Khi nó hỏi nối vào

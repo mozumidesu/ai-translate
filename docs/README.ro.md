@@ -108,13 +108,13 @@ Canary, pe Windows, macOS și Linux.
 **Windows.** Deschide PowerShell (meniul Start, scrie „PowerShell”) și lipește:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS și Linux.** Deschide Terminalul și lipește:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Alege **Install or update** cu săgețile și apasă Enter. Când întreabă ce Discord

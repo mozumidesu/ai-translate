@@ -114,13 +114,13 @@ Discord habituel, PTB et Canary, sous Windows, macOS et Linux.
 **Windows.** Ouvrez PowerShell (menu Démarrer, tapez « PowerShell ») et collez :
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS et Linux.** Ouvrez le Terminal et collez :
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Choisissez **Install or update** avec les flèches et appuyez sur Entrée. Quand

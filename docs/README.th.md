@@ -68,13 +68,13 @@ AI Translate ทำงานอยู่ใน Vencord ซึ่งเป็น�
 **Windows.** เปิด PowerShell (เมนู Start แล้วพิมพ์ "PowerShell") แล้ววาง:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS และ Linux.** เปิด Terminal แล้ววาง:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 ใช้ปุ่มลูกศรเลือก **Install or update** แล้วกด Enter เมื่อมันถามว่าจะเชื่อม Discord ตัวไหน ก็เลือกตัวที่คุณใช้ด้วยวิธีเดียวกัน บน Windows คำสั่งจะปิด Discord ให้เองก่อนเชื่อม บน Linux มันอาจขอรหัสผ่านของคุณ เพราะปกติ Discord อยู่ในที่ที่มีเพียงผู้ดูแลระบบเขียนได้ จากนั้นปิด Discord ให้สนิท รวมถึงจากไอคอนในถาดระบบ แล้วเปิดใหม่

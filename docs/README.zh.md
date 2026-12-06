@@ -68,13 +68,13 @@ AI Translate 运行在 Vencord 里，那是 Discord 桌面端一个很有名的�
 **Windows.** 打开 PowerShell（开始菜单里输入「PowerShell」）并粘贴：
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS 和 Linux.** 打开终端并粘贴：
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 用方向键选择 **Install or update** 并按回车。当它询问要接哪个 Discord 时，同样选你在用的那个。在 Windows 上，命令会先自行关闭 Discord 再接入。在 Linux 上它可能要你输入密码，因为 Discord 通常放在只有管理员能写入的位置。之后请彻底退出 Discord，包括托盘图标，再重新启动。
