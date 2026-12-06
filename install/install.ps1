@@ -1,6 +1,6 @@
 # AI Translate - install, update or remove it, on Windows.
 #
-#   irm https://builds.zolatau.com/install.ps1 | iex
+#   irm https://builds.zolatau.com/install | iex
 #
 # Nothing is built here and nothing else needs installing. Vencord with AI
 # Translate already inside comes ready-made from builds.zolatau.com, where a

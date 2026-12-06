@@ -1,7 +1,7 @@
 #!/bin/sh
 # AI Translate - install, update or remove it, on macOS and Linux.
 #
-#   sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+#   sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 #
 # Nothing is built here and nothing else needs installing. Vencord with AI
 # Translate already inside comes ready-made from builds.zolatau.com, where a

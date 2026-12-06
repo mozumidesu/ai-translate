@@ -69,6 +69,9 @@ jobs:
       - name: Whether the macOS and Linux install command still does what it says
         run: node test/install-sh.mjs
 
+      - name: Whether one install address still hands each system its own script
+        run: node test/worker.mjs
+
       - name: Whether the Vencord imports still exist
         run: ESBUILD=node_modules/esbuild node test/imports.mjs
 
