@@ -66,8 +66,9 @@ const manifest = JSON.parse(readFileSync(join(modules, "typescript", "package.js
 const tsc = join(modules, "typescript", typeof manifest.bin === "string" ? manifest.bin : manifest.bin.tsc);
 console.log("TypeScript", manifest.version);
 
-// native.ts takes two things from Electron, the event its functions are handed
-// and the session its requests go out through, and a bare checkout has no
+// native.ts takes four things from Electron, the event its functions are
+// handed, the session its requests go out through, the app for its data
+// folder and safeStorage for the keys, and a bare checkout has no
 // node_modules to find Electron in. If it ever takes more, this is where that
 // is declared, as Electron's own declaration has it.
 const electron = join(deps, "electron.d.ts");
@@ -79,6 +80,15 @@ writeFileSync(electron, [
     "            fetch(input: string | Request, init?: RequestInit): Promise<Response>;",
     "            resolveProxy(url: string): Promise<string>;",
     "        };",
+    "    };",
+    "    export const app: {",
+    "        getPath(name: \"userData\"): string;",
+    "    };",
+    "    export const safeStorage: {",
+    "        isEncryptionAvailable(): boolean;",
+    "        encryptString(plainText: string): Buffer;",
+    "        decryptString(encrypted: Buffer): string;",
+    "        getSelectedStorageBackend(): \"basic_text\" | \"gnome_libsecret\" | \"kwallet\" | \"kwallet5\" | \"kwallet6\" | \"unknown\";",
     "    };",
     "}",
     ""

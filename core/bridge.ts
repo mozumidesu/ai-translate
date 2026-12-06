@@ -5,7 +5,8 @@
  * has no CORS to work around and never sees the renderer. In a browser there
  * is no such process, so the very same provider code runs here and net.ts
  * finds the way out. The rest of the plugin asks through this file and does
- * not need to know which of the two it got.
+ * not need to know which of the two it got. A key named by reference is put
+ * in by whichever side holds it: the main process, or here in a browser.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -13,6 +14,7 @@
 import { newestBuild, userscriptUrl } from "./builds";
 import { pickNet } from "./net";
 import { listModels, postFeedback, sendChat } from "./providers";
+import { Vault, vaultIn, withSavedKey } from "./vault";
 import { VERSION } from "./version";
 
 /**
@@ -85,15 +87,35 @@ export const isPublishedUserscript = () =>
     typeof IS_USERSCRIPT !== "undefined" && IS_USERSCRIPT
     && (BROWSER_CHANNEL === "release" || BROWSER_CHANNEL === "testing");
 
+/**
+ * The main process's key store, where it has one: keys go in and never come
+ * back out, and a request names its key by reference. A main process from
+ * before the store, still running after an update until Discord restarts, has
+ * none, and the keys stay in the settings until then.
+ */
+export function nativeVault(): Vault | undefined {
+    const { aiTranslateKeys, saveAiTranslateKey, forgetAiTranslateKeys } = desktop();
+    if (!aiTranslateKeys || !saveAiTranslateKey || !forgetAiTranslateKeys) return undefined;
+
+    return {
+        list: () => aiTranslateKeys(),
+        save: (ref, provider, key, baseUrl) => saveAiTranslateKey(ref, provider, key, baseUrl),
+        forget: refs => forgetAiTranslateKeys(refs)
+    };
+}
+
+/** A browser's vault holds the key on this side: it is put in here, before the request goes. */
+const revealed = (ref: string) => vaultIn()?.reveal?.(ref);
+
 export const Bridge = {
     makeAiTranslateRequest(payload: string) {
         const native = desktop().makeAiTranslateRequest;
-        return native ? native(payload) : sendChat(pickNet(), payload);
+        return native ? native(payload) : withSavedKey(payload, revealed, p => sendChat(pickNet(), p));
     },
 
     listAiModels(payload: string) {
         const native = desktop().listAiModels;
-        return native ? native(payload) : listModels(pickNet(), payload);
+        return native ? native(payload) : withSavedKey(payload, revealed, p => listModels(pickNet(), p));
     },
 
     sendAiTranslateFeedback(payload: string) {

@@ -41,8 +41,9 @@ export const settings = definePluginSettings({
 
     // Everything below is the layout from before the list. It is still read
     // when no list has been written yet, which is how a copy that has never
-    // opened this page keeps working, and it is kept rather than deleted so
-    // that a copy going back to an older build still finds its keys.
+    // opened this page keeps working. The keys in it are moved to the key
+    // store at start (keystore.ts) and left empty, so a copy going back to an
+    // older build finds its models and its order but has to be given its keys.
     provider: {
         type: OptionType.STRING,
         description: "internal: the provider, before there was a list of them",
@@ -270,6 +271,7 @@ export const settings = definePluginSettings({
     },
 
     // Legacy single-provider fields, migrated on start and then left empty.
+    // The key goes on to the key store from there, like every other.
     apiKey: { type: OptionType.STRING, description: "internal: pre-migration API key", default: "", hidden: true },
     model: { type: OptionType.STRING, description: "internal: pre-migration model", default: "", hidden: true }
 }, {
@@ -277,11 +279,14 @@ export const settings = definePluginSettings({
     learnPanel: { hidden() { return !this.store.aiLearn; } }
 });
 
-/** Keys and models are kept per provider, so switching does not lose them. */
+/** The keys the layouts before the key store kept in the settings. */
+const OLD_KEYS = ["apiKey", "geminiApiKey", "groqApiKey", "anthropicApiKey", "glmApiKey", "openaiApiKey"];
+
 /** Carries settings over from the old plugin name and the single-key layout. */
 export function migrateSettings() {
     const old = (Settings.plugins as any)?.AiTranslate;
-    if (old && !settings.store.geminiApiKey && !settings.store.groqApiKey && !settings.store.apiKey) {
+    if (old && !old.carriedOver && !settings.store.providerSlots
+        && !settings.store.geminiApiKey && !settings.store.groqApiKey && !settings.store.apiKey) {
         for (const key of [
             "provider", "apiKey", "model", "baseUrl", "sentLanguage", "receivedLanguage",
             "mode", "enabledChannels", "extraInstructions",
@@ -290,6 +295,13 @@ export function migrateSettings() {
         ]) {
             if (old[key] !== undefined && old[key] !== "") (settings.store as any)[key] = old[key];
         }
+    }
+
+    // Copied once, or never needed: either way the old name's keys are no
+    // longer anybody's, and settings are what other plugins can read.
+    if (old) {
+        old.carriedOver = true;
+        for (const key of OLD_KEYS) if (old[key]) old[key] = "";
     }
 
     // A provider that has since been dropped would leave the list blank.

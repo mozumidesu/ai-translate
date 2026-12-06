@@ -15,6 +15,25 @@ from two accounts are two quotas, which is why the rate limits are counted by
 the slot rather than by the provider's name. Counting them by name would call
 the second account spent along with the first.
 
+No key is a Vencord setting any more. A setting is readable by every other
+plugin and any code in Discord's window, and Vencord's backup file and Cloud
+Sync carry it. On the desktop the main process keeps the keys (`native.ts`),
+encrypted with Electron's `safeStorage` in `ai-translate-keys.json` in
+Discord's data folder, so Stable, PTB and Canary each keep their own; where
+Linux has no keyring Chromium's fixed password is all there is, and where the
+system offers no encryption the file holds them as they are, and the Logs say
+which. The renderer saves a key, forgets one and names one by reference
+(`keyRef`, the slot's id and provider) in a request, and nothing exported from
+`native.ts` returns a key: every export is callable by any plugin. A saved key
+goes only to its own provider, and Other's only to the server it was saved
+with, so changing Other's address to another server asks for the key again and
+the page says why. Another plugin can still have a request made with a saved
+key and read the answer; it cannot read the key. In a browser there is no such
+process: the keys go to a database of their own for discord.com, out of
+Vencord's settings, backup and Cloud Sync, but readable by any code on the page.
+The field never shows a saved key, only its last four characters, and a cross
+beside it removes it. See `core/vault.ts` and `keystore.ts`.
+
 A key is cleaned of every space and invisible character, `\s` and `\p{Cf}`,
 when it is saved, so the field shows it clean, and again where it is read, so a
 key saved before the cleaning is clean too: no provider's key holds either, and

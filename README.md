@@ -91,9 +91,12 @@ and not with every message.
 
 Requests are made from Discord's background process, through a connection of the
 plugin's own, so they are not blocked the way a web page's would be, and they
-take the same route as Discord's own traffic, its proxy included. Your key is
-stored with the rest of Vencord's settings, and code running in Discord's
-window, other plugins included, can read it.
+take the same route as Discord's own traffic, its proxy included. Your keys are
+kept by that same background process, encrypted by your system wherever it
+offers encryption, and are never handed back to Discord's window: other plugins
+cannot read them, and each key is only ever sent to its own provider. Another
+plugin could still have a translation made with your key, but it cannot see the
+key.
 
 ## Install
 
@@ -151,11 +154,13 @@ is installed, switch it off: this script has Vencord inside it, and two of them
 in one tab do not get along.
 
 Then open **Settings → Vencord → Plugins → AI Translate**, choose a provider and
-paste your key, the same as in the app. Your key is saved with the rest of
-Vencord's settings in discord.com's storage in this browser, where code running
-on that page can read it, and requests go out through the userscript manager. To
-remove the plugin, delete the script in your userscript manager; the settings it
-saved, your key included, stay in discord.com's storage.
+paste your key, the same as in the app. Your key is saved in a storage of its
+own for discord.com in this browser, apart from Vencord's settings, so Vencord's
+settings backup and Cloud Sync do not carry it. A browser has no background
+process to keep it in, though, so code running on that page can still read it.
+Requests go out through the userscript manager. To remove the plugin, delete the
+script in your userscript manager; the settings and the key it saved stay in
+discord.com's storage.
 
 Your userscript manager looks for a new version on its own schedule. **Check for
 updates**, at the bottom of the plugin's settings, asks at once, and when there
@@ -192,8 +197,9 @@ patch off Discord, so Discord goes back to exactly how it was, and then asks
 whether to delete the downloaded files as well. Quit Discord completely and
 start it again.
 
-Your API keys and settings are stored with Vencord's settings, not in the
-downloaded files, so they are still there if you ever install again.
+Your settings are stored with Vencord's settings, and your API keys in Discord's
+own data folder, not in the downloaded files, so they are still there if you
+ever install again.
 
 ## Already building Vencord yourself
 

@@ -91,9 +91,11 @@ quê, uma vez e não a cada mensagem.
 
 Os pedidos saem do processo de segundo plano do Discord, por uma conexão própria
 do plugin, então não são bloqueados como seriam os de uma página da web e seguem
-o mesmo caminho do tráfego do próprio Discord, inclusive o proxy. Sua chave fica
-guardada com as outras configurações do Vencord, e o código que roda na janela
-do Discord, outros plugins inclusive, pode lê-la.
+o mesmo caminho do tráfego do próprio Discord, inclusive o proxy. Suas chaves
+ficam com esse mesmo processo de segundo plano, criptografadas pelo seu sistema
+onde ele permite, e nunca voltam para a janela do Discord: outros plugins não
+conseguem lê-las, e cada chave só é enviada ao próprio provedor. Outro plugin
+ainda poderia pedir uma tradução com a sua chave, mas não consegue ver a chave.
 
 ## Instalação
 
@@ -152,11 +154,13 @@ desligue-a: este script já tem o Vencord dentro, e dois na mesma aba não se d�
 bem.
 
 Depois abra **Configurações → Vencord → Plugins → AI Translate**, escolha um
-provedor e cole sua chave, igual ao aplicativo. A chave fica guardada com as
-outras configurações do Vencord no armazenamento do discord.com neste navegador,
-onde o código que roda nessa página pode lê-la, e os pedidos saem pelo
+provedor e cole sua chave, igual ao aplicativo. A chave fica guardada num
+armazenamento próprio do discord.com neste navegador, separado das configurações
+do Vencord, então nem o backup das configurações do Vencord nem o Cloud Sync a
+levam. Mas um navegador não tem um processo de segundo plano para guardá-la,
+então o código que roda nessa página ainda pode lê-la. Os pedidos saem pelo
 gerenciador de userscripts. Para remover, apague o script no seu gerenciador; as
-configurações que ele salvou, inclusive a chave, continuam no armazenamento do
+configurações e a chave que ele salvou continuam no armazenamento do
 discord.com.
 
 Seu gerenciador de userscripts procura uma versão nova no ritmo dele. **Procurar
@@ -194,8 +198,9 @@ Discord, então o Discord volta a ser exatamente como era, e depois pergunta se
 os arquivos baixados também devem ser apagados. Feche o Discord por completo e
 abra de novo.
 
-Suas chaves de API e configurações ficam junto das configurações do Vencord, não
-nos arquivos baixados, então continuam lá se um dia você instalar de novo.
+Suas configurações ficam junto das configurações do Vencord, e suas chaves de
+API na pasta de dados do próprio Discord, não nos arquivos baixados, então
+continuam lá se um dia você instalar de novo.
 
 ## Já compila o Vencord por conta própria?
 

@@ -28,6 +28,7 @@ import { LANGUAGES } from "./core/languages";
 import { currentLocale, shapeLanguageName, t } from "./core/locales";
 import { openAiTranslateModal } from "./ui/modal";
 import { isChannelEnabled, toggleChannel } from "./core/chats";
+import { setUpKeys } from "./keystore";
 import { migrateSettings, settings } from "./settings";
 import { changedWords, keepCorrection, looksLikeOwnAttempt, Part, sameMessage, splitCorrection } from "./core/learn";
 import { belowToTranslate, collectContext, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
@@ -515,6 +516,7 @@ export default definePlugin({
 
     start() {
         migrateSettings();
+        void setUpKeys();
         scheduleUpdateCheck();
     },
 

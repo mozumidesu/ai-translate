@@ -21,7 +21,7 @@ import { SearchableSelect, TextInput, useEffect, useState } from "@webpack/commo
 
 import { t } from "../core/locales";
 import { FREE_MODELS, KeyVerdict } from "../core/providers";
-import { checkKey, keyOf, modelOf, Slot } from "../core/slots";
+import { checkKey, hasKey, modelOf, Slot } from "../core/slots";
 
 /** Preferred models per provider, best first. Missing ones fall through. */
 const PREFERRED: Record<string, string[]> = {
@@ -74,16 +74,16 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
     /** The slot's own buttons, so one row of buttons is one row. */
     actions?: React.ReactNode;
 }) {
-    const apiKey = keyOf(slot);
+    const keyed = hasKey(slot);
     const current = modelOf(slot);
 
     const [models, setModels] = useState<string[]>([]);
-    const [state, setState] = useState<State>(apiKey ? "loading" : "noKey");
+    const [state, setState] = useState<State>(keyed ? "loading" : "noKey");
 
     async function load() {
         const mine = ++request;
 
-        if (!apiKey) {
+        if (!keyed) {
             setModels([]);
             onVerdict("unknown");
             return setState("noKey");
@@ -118,8 +118,8 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
 
     useEffect(() => {
         setModels([]);
-        setState(apiKey ? "loading" : "noKey");
-        if (!apiKey) return onVerdict("unknown");
+        setState(keyed ? "loading" : "noKey");
+        if (!keyed) return onVerdict("unknown");
 
         void load();
     }, [slot.id, slot.provider, revision]);

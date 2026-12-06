@@ -2,8 +2,9 @@
  * AI Translate — provider requests from Electron's main process.
  *
  * No CORS here, and requests take Chromium's route, Discord's proxy included.
- * The API key still comes from the renderer, which holds it as a Vencord
- * setting, inside each request's payload. What each provider wants is in
+ * The API keys are kept here too, encrypted on the disk, and never handed
+ * back: the renderer, where every other plugin runs, saves a key, forgets one
+ * and names one by reference in a request, and that is all. What each provider wants is in
  * providers.ts, which knows nothing about Electron, so the same code also
  * serves the browser version; this file is the desktop's end of it, plus the
  * updating, which only an installed copy on a disk can do.
@@ -11,13 +12,14 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { IpcMainInvokeEvent, session } from "electron";
+import { app, IpcMainInvokeEvent, safeStorage, session } from "electron";
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from "fs";
 import { join } from "path";
 
 import { channelRoot } from "./core/builds";
 import { failureOf, Net, netOf } from "./core/net";
 import { listModels, postFeedback, sendChat } from "./core/providers";
+import { hintOf, KeyState, Protection, savable, StoredKey, withSavedKey } from "./core/vault";
 import { VERSION } from "./core/version";
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
@@ -77,13 +79,152 @@ const net: Net = async request => {
     return res.status >= 200 && res.status < 300 ? res : { ...res, route: await routeOf(request.url) };
 };
 
+// --- the keys ---
+//
+// Every function exported from this file can be called from the renderer, by
+// any plugin, through VencordNative.pluginHelpers. So none of them returns a
+// key or anything a key could be read back from, and a saved key goes only to
+// the provider it was saved for: Other's only to the server of its address.
+// Another plugin can still have a request made with it, and read the answer;
+// it cannot have the key.
+
+/**
+ * In Discord's own data folder, where Electron's encryption key lives too, so
+ * each of Stable, PTB and Canary keeps its own keys: one could not decrypt
+ * another's anyway.
+ */
+const keysFile = () => join(app.getPath("userData"), "ai-translate-keys.json");
+
+interface KeyFile {
+    version: 1;
+    keys: Record<string, SavedEntry>;
+}
+
+interface SavedEntry {
+    provider: string;
+    baseUrl: string;
+    /** The key, encrypted by safeStorage or only written out, in base64. */
+    value: string;
+    encrypted: boolean;
+}
+
+/** The keys this process can read, and those it cannot yet: a keyring that is locked now may open later. */
+let keys: Record<string, StoredKey> | undefined;
+let locked: Record<string, SavedEntry> = Object.create(null);
+
+const hasRef = <T>(record: Record<string, T>, ref: string) => Object.prototype.hasOwnProperty.call(record, ref);
+
+function canEncrypt() {
+    try {
+        return safeStorage.isEncryptionAvailable();
+    } catch {
+        return false;
+    }
+}
+
+/** How well the file is kept, said plainly in the log. */
+function protection(): Protection {
+    if (!canEncrypt()) return "none";
+    try {
+        // Linux with no keyring: Chromium encrypts with a fixed password, which is no secret.
+        if (process.platform === "linux" && safeStorage.getSelectedStorageBackend?.() === "basic_text") return "basic";
+    } catch {
+        // An Electron before 28 cannot say; the keyring is taken to be there.
+    }
+    return "system";
+}
+
+function readKeys() {
+    if (keys) return keys;
+    keys = Object.create(null) as Record<string, StoredKey>;
+    locked = Object.create(null);
+
+    let file: KeyFile;
+    try {
+        file = JSON.parse(readFileSync(keysFile(), "utf8"));
+    } catch {
+        // None saved yet.
+        return keys;
+    }
+
+    for (const [ref, entry] of Object.entries(file?.keys ?? {})) {
+        if (!entry || typeof entry.value !== "string") continue;
+        try {
+            const data = Buffer.from(entry.value, "base64");
+            const key = entry.encrypted ? safeStorage.decryptString(data) : data.toString("utf8");
+            if (key) keys[ref] = { provider: String(entry.provider), baseUrl: String(entry.baseUrl ?? ""), key };
+        } catch {
+            // Kept as it is, unread, rather than lost with the next save.
+            locked[ref] = entry;
+        }
+    }
+
+    return keys;
+}
+
+function writeKeys() {
+    const encrypted = canEncrypt();
+    const file: KeyFile = { version: 1, keys: { ...locked } };
+
+    for (const [ref, { provider, baseUrl, key }] of Object.entries(readKeys())) {
+        const data = encrypted ? safeStorage.encryptString(key) : Buffer.from(key, "utf8");
+        file.keys[ref] = { provider, baseUrl, value: data.toString("base64"), encrypted };
+    }
+
+    // Whole or not at all, and readable by this user alone where the system has such a thing.
+    const path = keysFile();
+    writeFileSync(`${path}.new`, JSON.stringify(file), { mode: 0o600 });
+    renameSync(`${path}.new`, path);
+}
+
+/** What the renderer may know: each key's provider, address and last four characters. */
+function keyState(): KeyState {
+    const listed: KeyState["keys"] = {};
+    for (const [ref, { provider, baseUrl, key }] of Object.entries(readKeys()))
+        listed[ref] = { provider, baseUrl, hint: hintOf(key) };
+
+    return { keys: listed, protection: protection() };
+}
+
+export async function aiTranslateKeys(_: IpcMainInvokeEvent) {
+    return keyState();
+}
+
+/** Keeps a key. One that cannot be kept, see savable, is left out and the list says so by not having it. */
+export async function saveAiTranslateKey(_: IpcMainInvokeEvent, ref: string, provider: string, key: string, baseUrl: string) {
+    const saved = savable(ref, provider, key, baseUrl);
+    if (saved) {
+        readKeys()[ref] = saved;
+        delete locked[ref];
+        writeKeys();
+    }
+
+    return keyState();
+}
+
+export async function forgetAiTranslateKeys(_: IpcMainInvokeEvent, refs: string[]) {
+    const all = readKeys();
+    const gone = (Array.isArray(refs) ? refs : []).filter(ref => typeof ref === "string" && (hasRef(all, ref) || hasRef(locked, ref)));
+
+    for (const ref of gone) {
+        delete all[ref];
+        delete locked[ref];
+    }
+    if (gone.length) writeKeys();
+
+    return keyState();
+}
+
+/** A key saved here, by reference. Never exported: an export is a door to the renderer. */
+const savedKey = (ref: string) => (hasRef(readKeys(), ref) ? readKeys()[ref] : undefined);
+
 export async function makeAiTranslateRequest(_: IpcMainInvokeEvent, payload: string) {
-    return sendChat(net, payload);
+    return withSavedKey(payload, savedKey, p => sendChat(net, p));
 }
 
 /** Model ids a provider currently offers, so nobody has to type one by hand. */
 export async function listAiModels(_: IpcMainInvokeEvent, payload: string) {
-    return listModels(net, payload);
+    return withSavedKey(payload, savedKey, p => listModels(net, p));
 }
 
 /** Posts to the relay; only the relay knows the Discord webhook behind it. */

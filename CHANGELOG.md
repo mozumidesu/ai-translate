@@ -72,6 +72,24 @@ when `release` moves.
 
 ### Fixed
 
+- **Other plugins can no longer read your API keys in the Discord app.** The
+  keys used to be ordinary Vencord settings, which every other plugin and any
+  code in Discord's window could read, and which Vencord's settings backup and
+  Cloud Sync carried along. They are now kept by Discord's background process,
+  encrypted by your system's keychain, and never handed back to the window:
+  the settings page shows only a key's last four characters, with a cross to
+  remove it. Keys already saved move there the first time Discord starts with
+  this version and are wiped from Vencord's settings. A saved key is only ever
+  sent to its own provider; for Other, only to the server it was saved with,
+  so changing Other's address to another server asks for the key again.
+  Another plugin could still have a translation made with your key, but it
+  cannot see the key. In a browser the keys move out of Vencord's settings
+  into a storage of their own; code running on discord.com can still read
+  them there, as nothing inside a web page can prevent. If you used Vencord's
+  Cloud Sync or shared a settings backup, consider replacing your keys with
+  new ones at your provider. Going back to an older version means pasting the
+  keys again, and Discord Stable, PTB and Canary each keep their own.
+
 - **AI Learn no longer raises the "i" you typed small.** "i has been waiting
   for you" came back "I have been waiting for you" on some models: the grammar
   was right and the capital was a change to how you type, not a mistake. A

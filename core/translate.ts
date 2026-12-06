@@ -23,7 +23,8 @@ import { keepWritersCase, sameMessage } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
-import { baseUrlOf, isReady, keyOf, modelOf, readSlots, Slot, slotName } from "./slots";
+import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, modelOf, readSlots, Slot, slotName } from "./slots";
+import { keysSettled } from "./vault";
 
 /** The key and the model belong to the provider in use, not to the plugin. */
 
@@ -1990,11 +1991,10 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
     // The first is the one asked; the rest are behind it, in their own order.
     const slots = readSlots();
     const first = slots[0];
-    const apiKey = keyOf(first);
     const model = modelOf(first);
     const firstName = slotName(first);
 
-    if (!apiKey) throw fail("error.noKey", { provider: firstName });
+    if (!hasKey(first)) throw fail("error.noKey", { provider: firstName });
     if (!model) throw fail("error.noModel", { provider: firstName });
 
     // A backup with no key or no model would only fail slower than not asking.
@@ -2005,6 +2005,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         if (signal?.aborted) throw new Error(CANCELLED);
 
         const id = slot.id;
+        // Empty where a vault holds the key: its answers come back with the key taken out.
         const key = keyOf(slot);
         const chosen = modelOf(slot);
         const chars = system.length + text.length;
@@ -2013,7 +2014,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         const started = Date.now();
 
         const { status, data: answered, budget, retryMs, route } = await Bridge.makeAiTranslateRequest(JSON.stringify({
-            provider: slot.provider, apiKey: key, model: chosen, baseUrl: baseUrlOf(slot),
+            provider: slot.provider, ...keyPayload(slot), model: chosen, baseUrl: baseUrlOf(slot),
             thinkingLevel: THINKING, system, text, roomy
         }));
         const data = withoutKey(answered, key);
@@ -2206,6 +2207,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
         return { text: kept.restore(text) ?? typed };
 
     // The first is the one asked; the rest are behind it, in their own order.
+    await keysSettled();
     const asking = askerFor(kind, text, signal, patience);
     const { first, model } = asking;
 
@@ -2526,6 +2528,7 @@ export async function translateBatch(channelId: string, items: BatchItem[], show
     const target = config().receivedLanguage;
     const glossary = glossaryKeeps();
     // Which slot and model a single translation would be cached under; and no key, no batch.
+    await keysSettled();
     const { first, model } = askerFor("received", "", signal);
 
     const pending: Pending[] = [];

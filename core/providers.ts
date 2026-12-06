@@ -17,6 +17,9 @@ import { Net, NetResponse, timeoutSignal } from "./net";
  */
 const CLIENT = "AI-Translate/1.0 (Vencord plugin)";
 
+/** Every provider there is, in the order the list offers them. "openai" is Other. */
+export const PROVIDER_IDS = ["groq", "gemini", "glm", "anthropic", "openai"];
+
 /** Providers that speak OpenAI's shape but at a fixed address of their own. */
 const OPENAI_STYLE_BASES: Record<string, string> = {
     groq: "https://api.groq.com/openai/v1",

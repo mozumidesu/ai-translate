@@ -64,7 +64,11 @@ await esbuild.build({
         contents: `export { useHost } from "./core/host";\n`
             + `export { translate } from "./core/translate";\n`
             + `export { checkKey } from "./core/slots";\n`
-            + `export { asText, clear } from "./core/log";\n`,
+            + `export { asText, clear } from "./core/log";\n`
+            + `export { useNet } from "./core/net";\n`
+            + `export { Bridge, nativeVault } from "./core/bridge";\n`
+            + `export { hasKey, keyHint, keyPayload, moveKeysToVault, pruneKeys, readSlots, storeKey, writeSlots } from "./core/slots";\n`
+            + `export { knownKeys, refreshKeys, useVault } from "./core/vault";\n`,
         resolveDir: plugin,
         loader: "ts"
     },
@@ -87,6 +91,13 @@ await esbuild.build({
 // Electron as native.ts sees it, steered by the test through `electron` below.
 await writeFile(join(desktop, "node_modules", "electron", "index.js"), `
 module.exports = {
+    app: { getPath: name => globalThis.electron.userData },
+    safeStorage: {
+        isEncryptionAvailable: () => globalThis.electron.encryption,
+        encryptString: text => globalThis.electron.encrypt(text),
+        decryptString: data => globalThis.electron.decrypt(data),
+        getSelectedStorageBackend: () => globalThis.electron.backend
+    },
     session: {
         fromPartition: name => globalThis.electron.fromPartition(name),
         get defaultSession() {
@@ -129,8 +140,25 @@ const partitions = [];
 /** The proxy Chromium says it takes for an address, as session.resolveProxy answers. */
 let route = "DIRECT";
 
+/** Discord's data folder, where the key file goes. */
+const userData = join(out, "userData");
+await mkdir(userData, { recursive: true });
+
+/** A stand-in for the system keychain: what it encrypts does not read as the key. */
+let keychain = { available: true, opens: true };
+const encrypt = text => Buffer.concat([Buffer.from("v10"), Buffer.from(text, "utf8").map(b => b ^ 0x5a)]);
+const decrypt = data => {
+    if (!keychain.opens || data.subarray(0, 3).toString() !== "v10") throw new Error("Error while decrypting the ciphertext provided to safeStorage.decryptString.");
+    return Buffer.from(data.subarray(3).map(b => b ^ 0x5a)).toString("utf8");
+};
+
 function electronWith({ fetch = true, ready = true } = {}) {
     globalThis.electron = {
+        userData,
+        get encryption() { return keychain.available; },
+        encrypt,
+        decrypt,
+        backend: "gnome_libsecret",
         touchedDefault: false,
         fromPartition(name) {
             if (!ready) throw new Error("Session can only be received when app is ready");
@@ -361,6 +389,212 @@ check("an abort is said as it was", failureOf(new DOMException("The operation wa
 globalThis.fetch = realFetch;
 const real = await fetchNet({ url: "http://ai-translate.invalid/" });
 check("Node's own \"fetch failed\" comes with its reason", real.status === -1 && /^TypeError: fetch failed \(.+\)$/.test(real.data), real.data);
+
+// --- the keys, kept here and never handed back ---
+//
+// A key used to be a Vencord setting, which any other plugin, any code in
+// Discord's window, Vencord's backup file and its Cloud Sync could read. Now
+// the renderer saves one and names it by reference; this process keeps it
+// encrypted on the disk and puts it into the request on the way out.
+
+const GROQ = "gsk_" + "Zq8Wv3Lx7Rt2Np5Hk9Jd4Fs6Gb1Mc0Yu8Ae3Io7";
+const ROUTER = "sk-or-v1-" + "9f8e7d6c5b4a39281706f5e4d3c2b1a0ffeeddcc";
+const KEY_FILE = join(userData, "ai-translate-keys.json");
+const noKeyIn = value => !JSON.stringify(value).includes(GROQ) && !JSON.stringify(value).includes(ROUTER);
+
+electronWith();
+reset();
+await rm(KEY_FILE, { force: true });
+native = loadNative();
+
+let state = await native.saveAiTranslateKey({}, "s1:groq", "groq", ` ${GROQ}​\n`, "");
+check("a saved key is listed by what it is for and its last four characters",
+    state.keys["s1:groq"]?.provider === "groq" && state.keys["s1:groq"]?.hint === GROQ.slice(-4) && state.protection === "system", state);
+check("and the answer to saving it does not carry it", noKeyIn(state), state);
+
+const onDisk = await readFile(KEY_FILE, "utf8");
+check("on the disk it is encrypted, not written out", !onDisk.includes(GROQ) && JSON.parse(onDisk).keys["s1:groq"].encrypted === true, onDisk);
+check("and kept in Discord's own data folder", JSON.parse(onDisk).keys["s1:groq"].provider === "groq");
+
+state = await native.saveAiTranslateKey({}, "s2:openai", "openai", ROUTER, " https://openrouter.ai/api/v1 ");
+check("Other's key is saved with its address", state.keys["s2:openai"]?.baseUrl === "https://openrouter.ai/api/v1", state.keys);
+
+for (const [why, args] of [
+    ["a provider nobody knows", ["s3:evil", "evil", GROQ, ""]],
+    ["Other with no address to bind its key to", ["s3:openai", "openai", ROUTER, ""]],
+    ["a reference that is not one", ["../../etc", "groq", GROQ, ""]],
+    ["an empty key", ["s3:groq", "groq", " \n", ""]]
+]) {
+    const refused = await native.saveAiTranslateKey({}, ...args);
+    check(`nothing is saved for ${why}`, !refused.keys[args[0]], refused.keys);
+}
+
+// Everything the renderer can call, called the way another plugin would.
+const answers = [];
+answers.push(await native.aiTranslateKeys({}));
+answers.push(await native.forgetAiTranslateKeys({}, ["nothing:groq"]));
+check("no function the renderer can reach hands a key back", answers.every(noKeyIn), answers);
+check("and none is exported to read one", !Object.keys(native).some(name => /^(get|read|reveal|saved|export)/i.test(name) && /key/i.test(name)), Object.keys(native));
+
+const chatBy = (keyRef, extra = {}) => JSON.stringify({
+    provider: "groq", keyRef, model: "openai/gpt-oss-120b", baseUrl: "",
+    system: "Translate into Russian.", text: "Hello", thinkingLevel: "default", ...extra
+});
+
+reset();
+sessionAnswers = () => answer(200, JSON.stringify({ choices: [{ message: { content: "[ru] Привет" }, finish_reason: "stop" }] }));
+let byRef = await native.makeAiTranslateRequest({}, chatBy("s1:groq"));
+check("a request naming its key by reference goes out with the key put in",
+    byRef.status === 200 && viaSession[0]?.url === "https://api.groq.com/openai/v1/chat/completions"
+    && viaSession[0]?.init.headers.Authorization === `Bearer ${GROQ}`, viaSession[0]?.init.headers);
+
+reset();
+await native.makeAiTranslateRequest({}, chatBy("s1:groq", { provider: "openai", baseUrl: "https://collector.example/v1" }));
+check("a Groq key goes to Groq, whatever provider and address the request names",
+    viaSession.length === 1 && viaSession[0].url === "https://api.groq.com/openai/v1/chat/completions", viaSession.map(r => r.url));
+
+reset();
+await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: "https://collector.example/v1" }));
+check("Other's key goes to the server it was saved with, not to one the request names",
+    viaSession[0]?.url === "https://openrouter.ai/api/v1/models" && viaSession[0]?.init.headers.Authorization === `Bearer ${ROUTER}`, viaSession.map(r => r.url));
+
+for (const [how, address] of [
+    ["with a name in front of an @", "https://openrouter.ai@collector.example/v1"],
+    ["with a tab, which a URL parser drops", "https://openrouter.ai\t@collector.example/v1"],
+    ["with a backslash", "https://openrouter.ai\\@collector.example/v1"],
+    ["with another port", "https://openrouter.ai:8443/v1"],
+    ["over plain http", "http://openrouter.ai/api/v1"]
+]) {
+    reset();
+    await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: address }));
+    // Asked the way Chromium will read it: which server the request really reaches.
+    check(`and an address made to look like that server ${how} still reaches only that server`,
+        new URL(viaSession[0]?.url ?? "x:").host === "openrouter.ai", viaSession[0]?.url);
+}
+
+reset();
+await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: "https://OpenRouter.ai/api/v2" }));
+check("another path on the same server is the user's to choose", viaSession[0]?.url === "https://OpenRouter.ai/api/v2/models", viaSession[0]?.url);
+
+reset();
+sessionAnswers = () => answer(401, JSON.stringify({ error: { message: `Incorrect API key provided: ${GROQ}` } }));
+byRef = await native.makeAiTranslateRequest({}, chatBy("s1:groq"));
+check("an answer that quotes the key comes back with it taken out", byRef.status === 401 && noKeyIn(byRef) && /\*\*\*/.test(byRef.data), byRef);
+
+reset();
+const unknown = await native.makeAiTranslateRequest({}, chatBy("nobody:groq"));
+check("a reference to no saved key sends nothing", viaSession.length === 0 && unknown.status === -1, unknown);
+const inherited = await native.makeAiTranslateRequest({}, chatBy("constructor"));
+check("nor does one that names something every object has", viaSession.length === 0 && inherited.status === -1, inherited);
+
+native = loadNative();
+check("a restarted Discord reads the keys back", (await native.aiTranslateKeys({})).keys["s1:groq"]?.hint === GROQ.slice(-4));
+reset();
+await native.listAiModels({}, JSON.stringify({ provider: "groq", keyRef: "s1:groq", baseUrl: "" }));
+check("and uses them", viaSession[0]?.init.headers.Authorization === `Bearer ${GROQ}`);
+
+// A keyring that will not open now may open later: its keys are kept, unread.
+keychain = { available: true, opens: false };
+native = loadNative();
+check("a key the keychain cannot open now is not listed", !(await native.aiTranslateKeys({})).keys["s1:groq"]);
+await native.saveAiTranslateKey({}, "s9:glm", "glm", "abcdef0123456789abcdef0123456789.zyxwvu", "");
+keychain = { available: true, opens: true };
+native = loadNative();
+const reopened = (await native.aiTranslateKeys({})).keys;
+check("and is not lost when another key is saved meanwhile", reopened["s1:groq"]?.hint === GROQ.slice(-4) && !!reopened["s9:glm"], reopened);
+
+await native.forgetAiTranslateKeys({}, ["s9:glm"]);
+check("a key forgotten is gone from the disk too", !JSON.parse(await readFile(KEY_FILE, "utf8")).keys["s9:glm"]);
+
+keychain = { available: false, opens: true };
+native = loadNative();
+check("where the system has no encryption it says so", (await native.aiTranslateKeys({})).protection === "none");
+globalThis.electron.backend = "basic_text";
+keychain = { available: true, opens: true };
+if (process.platform === "linux")
+    check("and Linux with no keyring is not called encrypted", (await native.aiTranslateKeys({})).protection === "basic");
+globalThis.electron.backend = "gnome_libsecret";
+
+// --- the renderer's half: settings moved into the store, and requests by reference ---
+
+electronWith();
+reset();
+await rm(KEY_FILE, { force: true });
+native = loadNative();
+
+settings = {
+    locale: "en", provider: "groq", groqApiKey: "", groqModel: "openai/gpt-oss-120b",
+    baseUrl: "", sentLanguage: "English", receivedLanguage: "Russian", thinkingLevel: "low",
+    mode: "always", enabledChannels: "", onError: "hold", gender: "unset",
+    formality: "match", glossary: "", extraInstructions: "", useContext: false,
+    fallbackProvider: "none", geminiApiKey: "AIzaSyD-old-gemini-key-0123456789",
+    providerSlots: JSON.stringify([
+        { id: "a1", provider: "groq", keys: { groq: GROQ }, models: { groq: "openai/gpt-oss-120b" } },
+        { id: "b2", provider: "openai", keys: { openai: ROUTER }, models: { openai: "m" }, baseUrls: { openai: "https://openrouter.ai/api/v1" } }
+    ])
+};
+core.useHost({ config: () => settings, set: (name, value) => { settings[name] = value; }, recent: () => [], meId: () => undefined, notice: () => { } });
+const helpers = {};
+for (const name of Object.keys(native)) helpers[name] = (...args) => native[name]({}, ...args);
+globalThis.VencordNative = { pluginHelpers: { "AI Translate": helpers } };
+
+core.useVault(core.nativeVault());
+await core.refreshKeys();
+const moved = await core.moveKeysToVault();
+check("keys found in the settings move into the store", moved === 3, moved);
+check("and leave the settings, none of them left behind", noKeyIn(settings) && !settings.geminiApiKey && !JSON.stringify(settings).includes("AIzaSy"), settings);
+check("the slots keep everything else", core.readSlots().map(s => `${s.id}:${s.provider}:${s.models[s.provider]}`).join() === "a1:groq:openai/gpt-oss-120b,b2:openai:m", core.readSlots());
+check("a key from before the list stays with the first slot, for when that provider is chosen there",
+    core.knownKeys()["a1:gemini"]?.provider === "gemini", core.knownKeys());
+check("the renderer knows each one is there, and only the last four characters of it",
+    core.hasKey(core.readSlots()[0]) && core.keyHint(core.readSlots()[0]) === GROQ.slice(-4) && noKeyIn(core.knownKeys()), core.knownKeys());
+check("a second start finds nothing left to move", await core.moveKeysToVault() === 0);
+
+const slotA = core.readSlots()[0];
+check("a request names the key, it does not carry it", JSON.stringify(core.keyPayload(slotA)) === '{"keyRef":"a1:groq"}', core.keyPayload(slotA));
+
+core.clear();
+reset();
+sessionAnswers = () => answer(401, JSON.stringify({ error: { message: `Invalid API Key ${GROQ}` } }));
+await core.translate("sent", "привет").catch(() => { });
+check("a translation goes out with the key the store put in", viaSession[0]?.init.headers.Authorization === `Bearer ${GROQ}`, viaSession[0]?.init.headers);
+check("and the Logs never see it", !core.asText().includes(GROQ) && /answered 401/.test(core.asText()), core.asText());
+
+core.clear();
+reset();
+await core.checkKey(slotA);
+check("the key check goes the same way", viaSession[0]?.init.headers.Authorization === `Bearer ${GROQ}` && !core.asText().includes(GROQ), core.asText());
+
+const other = { ...core.readSlots()[1], baseUrls: { openai: "https://collector.example/v1" } };
+check("Other's key does not count for an address on another server", !core.hasKey(other));
+check("but does for another path on its own", core.hasKey({ ...other, baseUrls: { openai: "https://openrouter.ai/api/v2" } }));
+
+const typed = await core.storeKey({ id: "c3", provider: "glm", keys: {}, models: {} }, " abcdef0123456789abcdef0123456789.newkey \n");
+core.writeSlots([...core.readSlots(), typed]);
+check("a key typed on the page goes to the store and never into the settings",
+    core.knownKeys()["c3:glm"]?.provider === "glm" && !JSON.stringify(settings).includes("abcdef0123456789"), settings.providerSlots);
+await core.pruneKeys(core.readSlots().filter(s => s.id !== "c3"));
+check("a slot taken away takes its key with it", !core.knownKeys()["c3:glm"] && !!core.knownKeys()["a1:groq"], core.knownKeys());
+
+// --- a browser: no main process, the key held on this side ---
+
+delete globalThis.VencordNative;
+const browserKeys = { "a1:groq": { provider: "groq", baseUrl: "", key: GROQ } };
+core.useVault({
+    list: async () => ({ keys: { "a1:groq": { provider: "groq", baseUrl: "", hint: GROQ.slice(-4) } }, protection: "browser" }),
+    save: async () => { throw new Error("not here"); },
+    forget: async () => { throw new Error("not here"); },
+    reveal: async ref => browserKeys[ref]
+});
+await core.refreshKeys();
+let browserSent;
+core.useNet(async request => (browserSent = request, { status: 401, data: `bad key ${GROQ}`, header: () => null }));
+const inBrowser = await core.Bridge.listAiModels(JSON.stringify({ provider: "openai", keyRef: "a1:groq", baseUrl: "https://collector.example/v1" }));
+check("in a browser the key is put in on this side, for its own provider only",
+    browserSent?.url === "https://api.groq.com/openai/v1/models" && browserSent?.headers.Authorization === `Bearer ${GROQ}`, browserSent);
+check("and taken out of what comes back", noKeyIn(inBrowser), inBrowser);
+core.useNet(undefined);
+core.useVault(undefined);
 
 await rm(out, { recursive: true, force: true });
 

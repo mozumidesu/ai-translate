@@ -88,9 +88,11 @@ không phải mỗi tin nhắn.
 
 Các yêu cầu được gửi từ tiến trình nền của Discord, qua một kết nối riêng của
 plugin, nên không bị chặn như yêu cầu từ một trang web và đi cùng đường với lưu
-lượng của chính Discord, kể cả proxy. Khóa của bạn được lưu cùng các cài đặt
-khác của Vencord, và mã chạy trong cửa sổ Discord, kể cả các plugin khác, có thể
-đọc được nó.
+lượng của chính Discord, kể cả proxy. Khóa của bạn do chính tiến trình nền đó
+giữ, được hệ thống mã hóa ở nơi nó hỗ trợ, và không bao giờ được trả lại cho cửa
+sổ Discord: các plugin khác không đọc được, và mỗi khóa chỉ được gửi tới đúng
+nhà cung cấp của nó. Một plugin khác vẫn có thể nhờ dịch bằng khóa của bạn,
+nhưng không thấy được khóa.
 
 ## Cài đặt
 
@@ -148,11 +150,13 @@ tải lại trang. Nếu đã cài tiện ích Vencord Web, hãy tắt nó đi: 
 có Vencord bên trong, hai cái trong một thẻ sẽ xung đột.
 
 Rồi mở **Cài đặt → Vencord → Plugins → AI Translate**, chọn một nhà cung cấp và
-dán khóa của bạn, giống như trong ứng dụng. Khóa được lưu cùng các cài đặt khác
-của Vencord trong bộ nhớ của discord.com trên trình duyệt này, nơi mã chạy trên
-trang đó có thể đọc được nó, còn các yêu cầu đi ra qua trình quản lý userscript.
-Muốn bỏ thì xóa tập lệnh trong trình quản lý; các cài đặt nó đã lưu, kể cả khóa,
-vẫn nằm trong bộ nhớ của discord.com.
+dán khóa của bạn, giống như trong ứng dụng. Khóa được lưu trong một bộ nhớ riêng
+của discord.com trên trình duyệt này, tách khỏi cài đặt của Vencord, nên bản sao
+lưu cài đặt của Vencord và Cloud Sync không mang nó theo. Nhưng trình duyệt
+không có tiến trình nền nào để giữ nó, nên mã chạy trên trang đó vẫn có thể đọc
+được. Các yêu cầu đi ra qua trình quản lý userscript. Muốn bỏ thì xóa tập lệnh
+trong trình quản lý; các cài đặt và khóa nó đã lưu vẫn nằm trong bộ nhớ của
+discord.com.
 
 Trình quản lý userscript tự tìm phiên bản mới theo lịch riêng của nó. **Kiểm tra
 cập nhật** ở cuối phần cài đặt của plugin sẽ hỏi ngay, và nếu có bản mới thì mở
@@ -186,8 +190,9 @@ Chạy đúng câu lệnh như khi cài rồi chọn **Remove**. Nó gỡ phần
 nên Discord trở lại y như cũ, rồi hỏi có xóa luôn các tệp đã tải về không. Thoát
 hẳn Discord rồi mở lại.
 
-Khóa API và cài đặt của bạn được lưu cùng với cài đặt của Vencord, không nằm
-trong các tệp đã tải, nên chúng vẫn còn đó nếu sau này bạn cài lại.
+Cài đặt của bạn được lưu cùng với cài đặt của Vencord, còn khóa API nằm trong
+thư mục dữ liệu của chính Discord, không nằm trong các tệp đã tải, nên chúng vẫn
+còn đó nếu sau này bạn cài lại.
 
 ## Bạn vốn đã tự dựng Vencord?
 

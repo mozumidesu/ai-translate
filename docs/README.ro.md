@@ -91,9 +91,11 @@ singură dată și nu la fiecare mesaj.
 
 Cererile pleacă din procesul de fundal al Discordului, printr-o conexiune
 proprie a pluginului, așa că nu sunt blocate cum ar fi cele ale unei pagini web
-și urmează același drum ca traficul Discordului însuși, cu tot cu proxy. Cheia
-ta e păstrată împreună cu celelalte setări Vencord, iar codul care rulează în
-fereastra Discordului, inclusiv alte pluginuri, o poate citi.
+și urmează același drum ca traficul Discordului însuși, cu tot cu proxy. Cheile
+tale le păstrează același proces de fundal, criptate de sistem acolo unde acesta
+poate, și nu le dă niciodată înapoi ferestrei Discordului: alte pluginuri nu le
+pot citi, iar fiecare cheie pleacă doar la furnizorul ei. Un alt plugin ar putea
+totuși să ceară o traducere cu cheia ta, dar cheia n-o poate vedea.
 
 ## Instalare
 
@@ -153,12 +155,13 @@ Deschide discord.com și reîncarcă pagina. Dacă ai extensia Vencord Web,
 oprește-o: scriptul acesta are Vencord în el, iar două într-o filă nu se împacă.
 
 Apoi deschide **Setări → Vencord → Plugins → AI Translate**, alege un furnizor
-și lipește-ți cheia, la fel ca în aplicație. Cheia e păstrată împreună cu
-celelalte setări Vencord în spațiul de stocare al discord.com din acest browser,
-unde codul care rulează în acea pagină o poate citi, iar cererile pleacă prin
+și lipește-ți cheia, la fel ca în aplicație. Cheia e păstrată într-un spațiu de
+stocare separat al discord.com din acest browser, nu în setările Vencord, așa că
+nici copia de rezervă a setărilor Vencord, nici Cloud Sync nu o iau cu ele. Un
+browser nu are însă un proces de fundal în care s-o țină, așa că codul care
+rulează în acea pagină o poate citi în continuare. Cererile pleacă prin
 managerul de userscripturi. Ca să îl scoți, șterge scriptul din manager;
-setările salvate de el, cu tot cu cheie, rămân în spațiul de stocare al
-discord.com.
+setările și cheia salvate de el rămân în spațiul de stocare al discord.com.
 
 Managerul de userscripturi caută o versiune nouă în ritmul lui. **Caută
 actualizări**, în josul setărilor pluginului, întreabă pe loc și, dacă e ceva
@@ -193,8 +196,9 @@ Rulează aceeași comandă ca la instalare și alege **Remove**. Ia legătura de
 Discord, așa că Discordul revine exact cum era, și apoi întreabă dacă să șteargă
 și fișierele descărcate. Închide Discordul complet și pornește-l din nou.
 
-Cheile de API și setările sunt ținute împreună cu setările Vencord, nu în
-fișierele descărcate, așa că rămân acolo dacă vreodată îl instalezi din nou.
+Setările sunt ținute împreună cu setările Vencord, iar cheile de API în folderul
+de date al Discordului, nu în fișierele descărcate, așa că rămân acolo dacă
+vreodată îl instalezi din nou.
 
 ## Compilezi deja Vencord singur?
 
