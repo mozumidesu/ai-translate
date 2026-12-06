@@ -7,7 +7,9 @@ commits, which is what the releases before this file have. What is on `main`
 and not yet released waits under Unreleased, which takes the version's name
 when `release` moves.
 
-## Unreleased
+## 0.3.0a
+
+Released on 6 December 2026.
 
 ### Added
 
@@ -26,6 +28,12 @@ when `release` moves.
 
 ### Changed
 
+- **One address installs on every system.** The install command is now
+  `irm https://builds.zolatau.com/install | iex` in PowerShell on Windows and
+  `sh -c "$(curl -fsSL https://builds.zolatau.com/install)"` in a terminal on
+  macOS and Linux: the same address hands each system its own script, and a
+  browser opened on it is sent to the install instructions. The commands with
+  install.ps1 and install.sh go on working as before.
 - **A translation in or into Russian costs about 430 to 570 fewer tokens.**
   The rules about Russian verbs, durations, pronouns, praise and "благодаря"
   went with every such message; now each goes only with a message that holds
