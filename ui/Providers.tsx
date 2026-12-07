@@ -22,15 +22,15 @@ import { SearchableSelect, TextInput, useEffect, useState } from "@webpack/commo
 
 import { t } from "../core/locales";
 import {
-    baseUrlOf, canRemove, dropKey, emptySlot, hasKey, keyHeading, keyHint, keyNeedsAddress, keySavedElsewhere, MOST_SLOTS,
-    NONE, OTHER, pruneKeys, PROVIDERS, providerLabel, readSlots, Slot, slotName, storeKey, writeSlots
+    baseUrlOf, canRemove, dropKey, emptySlot, hasKey, keyHeading, keyHint, keyNeedsAddress, keyRef, keySavedElsewhere, keyToShow,
+    MOST_SLOTS, NONE, OTHER, pruneKeys, PROVIDERS, providerLabel, readSlots, Slot, slotName, storeKey, writeSlots
 } from "../core/slots";
 import { refreshKeys } from "../core/vault";
 import { ModelPicker, Verdict } from "./ModelPicker";
 
 const cl = classNameFactory("vc-aitrans-");
 
-/** Shown beside the key, so a pasted one can be read back before it is used. */
+/** Shown beside the key, so a key, pasted or saved, can be read back. */
 const EyeIcon = ({ off }: { off: boolean; }) => (
     <svg viewBox="0 0 24 24" width={16} height={16} aria-hidden="true">
         <path
@@ -56,11 +56,16 @@ export function Providers() {
     /** Which keys are being read back. Hidden again as soon as the page closes. */
     const [shown, setShown] = useState<Record<string, boolean>>({});
     /**
-     * A key being typed or pasted, until the field is left. A saved key is
-     * never put back into the field: where a key store holds it, this side of
-     * Discord cannot read it, and the field shows its last four characters.
+     * A key being typed or pasted, until the field is left. A saved key is not
+     * put back into the field: it shows its last four characters, until the
+     * eye asks for the rest.
      */
     const [drafts, setDrafts] = useState<Record<string, string>>({});
+    /**
+     * Saved keys the eye was let to show, by keyRef. On the desktop the key
+     * store asks the person first. Gone when hidden again or the page closes.
+     */
+    const [revealed, setRevealed] = useState<Record<string, string>>({});
     /** Redrawn once the key store has said what it holds. */
     const [, setKnown] = useState(0);
 
@@ -82,15 +87,38 @@ export function Providers() {
         const typed = drafts[slot.id] ?? "";
         if (!typed.trim() || keyNeedsAddress(slot)) return;
 
-        const made = await storeKey(slot, typed);
+        const unchanged = typed.trim() === revealed[keyRef(slot)];
+        const made = unchanged ? undefined : await storeKey(slot, typed);
         setDrafts(({ [slot.id]: _, ...rest }) => rest);
+        if (!made) return;
+        forgetShown(slot);
         replace(slot.id, made);
         bump(slot.id);
     };
 
     const remove = async (slot: Slot) => {
+        forgetShown(slot);
         replace(slot.id, await dropKey(slot));
         bump(slot.id);
+    };
+
+    const forgetShown = (slot: Slot) =>
+        setRevealed(({ [keyRef(slot)]: _, ...rest }) => rest);
+
+    /** The eye: a key being typed is simply shown; a saved one is asked of where it is kept. */
+    const eye = async (slot: Slot) => {
+        if (shown[slot.id]) {
+            forgetShown(slot);
+            setShown(was => ({ ...was, [slot.id]: false }));
+            return;
+        }
+
+        if (!drafts[slot.id] && hasKey(slot)) {
+            const key = await keyToShow(slot).catch(() => "");
+            if (!key) return;
+            setRevealed(was => ({ ...was, [keyRef(slot)]: key }));
+        }
+        setShown(was => ({ ...was, [slot.id]: true }));
     };
 
     const change = (at: number, make: (slot: Slot) => Slot) =>
@@ -181,7 +209,7 @@ export function Providers() {
                                 >
                                     <TextInput
                                         type={shown[slot.id] ? "text" : "password"}
-                                        value={drafts[slot.id] ?? ""}
+                                        value={drafts[slot.id] ?? (shown[slot.id] ? revealed[keyRef(slot)] : undefined) ?? ""}
                                         placeholder={hasKey(slot)
                                             ? t("apiKey.saved", { end: `••••${keyHint(slot)}` })
                                             : t("apiKey.desc")}
@@ -191,7 +219,7 @@ export function Providers() {
                                         size="small"
                                         variant="secondary"
                                         aria-label={t(shown[slot.id] ? "apiKey.hide" : "apiKey.show")}
-                                        onClick={() => setShown(was => ({ ...was, [slot.id]: !was[slot.id] }))}
+                                        onClick={() => void eye(slot)}
                                     >
                                         <EyeIcon off={!!shown[slot.id]} />
                                     </Button>

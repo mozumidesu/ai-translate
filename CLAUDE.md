@@ -67,7 +67,7 @@ effort level is set in `.claude/settings.json`.
 | `core/locales.ts` | Interface text in 16 languages |
 | `core/chats.ts` | Which chats have auto-translation on |
 | `core/slots.ts` | Which providers this copy asks, in what order, and what each is called; keys saved and read clean, whether a slot has one wherever it is kept, moving keys out of the settings, and `checkKey`, which asks and logs |
-| `core/vault.ts` | Where keys are kept when not in the settings: the vault a host installs, what the renderer may know of a key (provider, address, last four characters), and `withSavedKey`, which puts a key named by reference into a request for its own provider and server only |
+| `core/vault.ts` | Where keys are kept when not in the settings: the vault a host installs, what the renderer may know of a key (provider, address, last four characters), `shownKey`, the key itself for the eye as the vault hands it over, and `withSavedKey`, which puts a key named by reference into a request for its own provider and server only |
 | `core/version.ts` | The version people see, and the only place it is written down |
 | `core/learn.ts` | AI Learn without Discord: whether it is the writer's own attempt, what a correction changed, the `why:` line, the last fifty corrections |
 | `core/log.ts` | The last 200 things that happened, for the Logs panel, with key-shaped runs masked |
@@ -96,7 +96,7 @@ which has it as a submodule pinned to a commit, uses it unchanged and speaks the
 |---|---|
 | `index.tsx` | The plugin as Vencord sees it: the chat-bar button, the block under a message, the right-click menu, `definePlugin` |
 | `vencord-host.ts` | Answers `core/host.ts` with Vencord's settings, message store, user, channels and toasts, reading `Settings.plugins["AI Translate"]` directly |
-| `native.ts` | Electron's main process: provider requests, which CORS blocks in the renderer, and installing updates, all through a session of its own on Chromium's network stack, so they take Discord's proxy and route. Also the API keys, encrypted with `safeStorage` in Discord's data folder and never handed back |
+| `native.ts` | Electron's main process: provider requests, which CORS blocks in the renderer, and installing updates, all through a session of its own on Chromium's network stack, so they take Discord's proxy and route. Also the API keys, encrypted with `safeStorage` in Discord's data folder, and handed back only to the eye, once the person said yes in the system's own window (`showAiTranslateKey`) |
 | `keystore.ts` | Picks the vault at start, the main process's or, in a browser, a database of its own, and moves the keys the settings still hold into it |
 | `settings.ts` | The settings page and its migrations |
 | `updater.ts` | When a copy on a disk looks for an update, and which channel it follows |
@@ -147,7 +147,9 @@ are still read when no list exists, which is what `web/` and every test hand
 over. **No key is a setting.** On the desktop the main process keeps them
 (`native.ts`), encrypted with `safeStorage`; the renderer, where every other
 plugin runs, saves a key, forgets one and names one by reference in a request,
-and no function exported from `native.ts` may ever return a key. A saved key goes
+and no function exported from `native.ts` may return a key but the eye's,
+`showAiTranslateKey`, which asks the person first in the system's own window,
+worded and named by the main process from what is saved. A saved key goes
 only to its own provider, and Other's only to the server it was saved with. In a
 browser there is no such process, and the keys sit in a database of their own
 for discord.com: out of Vencord's settings, backup and Cloud Sync, not out of
@@ -205,7 +207,7 @@ node test/keys.mjs         # 100 checks: a pasted key cleaned, each provider's a
 node test/defaults.mjs     # does the browser build still agree with the settings page; needs esbuild
 node test/interface.mjs    # 190 checks on strings, provider names, the echo, an edit left as typed, the headings, browser updating, the report's build line, which build a copy is; needs esbuild
 node test/bare.mjs         # 45 checks: the core on a bare engine, a fake Net and Host, no DOM globals; needs esbuild
-node test/native.mjs       # 86 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
+node test/native.mjs       # 103 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
 node test/installer.mjs    # 81 checks: install.ps1 parsed, held to PowerShell 5.1, its functions run against a fake %LOCALAPPDATA%; needs pwsh
 node test/install-sh.mjs   # 152 checks under each of dash, bash and bash --posix: install.sh's functions run against a fake home; needs dash and bash
 node test/worker.mjs       # 287 checks: the Worker build/github.sh deploys, /install for each User-Agent, the old addresses untouched; needs node only

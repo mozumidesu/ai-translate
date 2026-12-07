@@ -2,7 +2,8 @@
  * AI Translate — where Vencord's copy keeps the API keys.
  *
  * On the desktop, in the main process (native.ts): encrypted on the disk, and
- * never handed back to Discord's window, where every other plugin runs. In a
+ * handed back to Discord's window, where every other plugin runs, only for the
+ * eye, once the person said yes in a window of the system's own. In a
  * browser there is no such process. There the keys go to a database of their
  * own in the browser's storage for discord.com: out of Vencord's settings, so
  * out of Vencord.Settings, its backup file and its Cloud Sync, but any code

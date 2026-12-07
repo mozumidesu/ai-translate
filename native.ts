@@ -2,9 +2,11 @@
  * AI Translate — provider requests from Electron's main process.
  *
  * No CORS here, and requests take Chromium's route, Discord's proxy included.
- * The API keys are kept here too, encrypted on the disk, and never handed
- * back: the renderer, where every other plugin runs, saves a key, forgets one
- * and names one by reference in a request, and that is all. What each provider wants is in
+ * The API keys are kept here too, encrypted on the disk: the renderer, where
+ * every other plugin runs, saves a key, forgets one and names one by
+ * reference in a request. A key goes back only to be shown, and only once the
+ * person said yes in a window of the system's own, which a plugin can open but
+ * not answer. What each provider wants is in
  * providers.ts, which knows nothing about Electron, so the same code also
  * serves the browser version; this file is the desktop's end of it, plus the
  * updating, which only an installed copy on a disk can do.
@@ -12,13 +14,15 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { app, IpcMainInvokeEvent, safeStorage, session } from "electron";
+import { app, BrowserWindow, dialog, IpcMainInvokeEvent, safeStorage, session } from "electron";
 import { readFileSync, renameSync, unlinkSync, writeFileSync } from "fs";
 import { join } from "path";
 
 import { channelRoot } from "./core/builds";
 import { failureOf, Net, netOf } from "./core/net";
+import { tIn } from "./core/locales";
 import { listModels, postFeedback, sendChat } from "./core/providers";
+import { providerName } from "./core/slots";
 import { hintOf, KeyState, Protection, savable, StoredKey, withSavedKey } from "./core/vault";
 import { VERSION } from "./core/version";
 
@@ -217,6 +221,44 @@ export async function forgetAiTranslateKeys(_: IpcMainInvokeEvent, refs: string[
 
 /** A key saved here, by reference. Never exported: an export is a door to the renderer. */
 const savedKey = (ref: string) => (hasRef(readKeys(), ref) ? readKeys()[ref] : undefined);
+
+/** One question at a time: a plugin asking over and over gets one window, not a pile. */
+let asking = false;
+
+/**
+ * The key itself, for the eye beside it, once the person said yes. Any plugin
+ * can call this, so the question is the system's own window, worded here in
+ * the language the plugin shows and naming the provider from what is saved:
+ * the caller chooses neither. Saying no, or a second call while one waits,
+ * gives nothing.
+ */
+export async function showAiTranslateKey(event: IpcMainInvokeEvent, ref: string, locale: string) {
+    const saved = typeof ref === "string" ? savedKey(ref) : undefined;
+    if (!saved || asking) return undefined;
+
+    const say = (key: string, values?: Record<string, string | number>) => tIn(locale, key, values);
+    const options = {
+        type: "question" as const,
+        title: "AI Translate",
+        message: say("apiKey.showAsk", { provider: providerName(saved.provider, saved.baseUrl, say) }),
+        detail: say("apiKey.showWhy"),
+        buttons: [say("apiKey.show"), say("apiKey.keepHidden")],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+    };
+
+    asking = true;
+    try {
+        const window = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+        const { response } = window ? await dialog.showMessageBox(window, options) : await dialog.showMessageBox(options);
+        return response === 0 ? savedKey(ref)?.key : undefined;
+    } catch {
+        return undefined;
+    } finally {
+        asking = false;
+    }
+}
 
 export async function makeAiTranslateRequest(_: IpcMainInvokeEvent, payload: string) {
     return withSavedKey(payload, savedKey, p => sendChat(net, p));

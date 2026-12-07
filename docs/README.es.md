@@ -92,10 +92,11 @@ Las peticiones salen del proceso en segundo plano de Discord, por una conexión
 propia del plugin, así que no se bloquean como se bloquearían las de una página
 web y siguen el mismo camino que el tráfico del propio Discord, su proxy
 incluido. Tus claves las guarda ese mismo proceso en segundo plano, cifradas por
-tu sistema donde este lo permite, y nunca vuelven a la ventana de Discord: otros
-plugins no pueden leerlas, y cada clave se envía solo a su propio proveedor.
-Otro plugin aún podría pedir una traducción con tu clave, pero no puede ver la
-clave.
+tu sistema donde este lo permite, y solo vuelven a la ventana de Discord cuando
+pulsas el ojo junto a una clave y lo confirmas en una ventana del propio
+sistema: otros plugins no pueden leerlas sin que lo sepas, y cada clave se envía
+solo a su propio proveedor. Otro plugin aún podría pedir una traducción con tu
+clave, pero no puede ver la clave.
 
 ## Instalación
 

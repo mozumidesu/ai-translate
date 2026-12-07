@@ -93,9 +93,10 @@ Cererile pleacă din procesul de fundal al Discordului, printr-o conexiune
 proprie a pluginului, așa că nu sunt blocate cum ar fi cele ale unei pagini web
 și urmează același drum ca traficul Discordului însuși, cu tot cu proxy. Cheile
 tale le păstrează același proces de fundal, criptate de sistem acolo unde acesta
-poate, și nu le dă niciodată înapoi ferestrei Discordului: alte pluginuri nu le
-pot citi, iar fiecare cheie pleacă doar la furnizorul ei. Un alt plugin ar putea
-totuși să ceară o traducere cu cheia ta, dar cheia n-o poate vedea.
+poate, și le dă ferestrei Discordului doar când apeși pe ochiul de lângă o cheie
+și confirmi într-o fereastră a sistemului însuși: alte pluginuri nu le pot citi
+fără știrea ta, iar fiecare cheie pleacă doar la furnizorul ei. Un alt plugin ar
+putea totuși să ceară o traducere cu cheia ta, dar cheia n-o poate vedea.
 
 ## Instalare
 

@@ -96,10 +96,12 @@ Die Anfragen gehen aus dem Hintergrundprozess von Discord raus, über eine eigen
 Verbindung des Plugins. Deshalb werden sie nicht blockiert, wie es die einer
 Webseite würden, und sie nehmen denselben Weg wie Discords eigener Verkehr, samt
 seinem Proxy. Deine Schlüssel verwahrt derselbe Hintergrundprozess,
-verschlüsselt vom System, wo es das kann, und gibt sie nie an das Fenster von
-Discord zurück: Andere Plugins können sie nicht lesen, und jeder Schlüssel geht
-nur an seinen eigenen Anbieter. Ein anderes Plugin könnte zwar eine Übersetzung
-mit deinem Schlüssel anstoßen, den Schlüssel selbst sieht es aber nicht.
+verschlüsselt vom System, wo es das kann, und gibt sie nur dann an das Fenster
+von Discord, wenn du auf das Auge neben einem Schlüssel drückst und das in einem
+Fenster deines Systems bestätigst: Unbemerkt können andere Plugins sie nicht
+lesen, und jeder Schlüssel geht nur an seinen eigenen Anbieter. Ein anderes
+Plugin könnte zwar eine Übersetzung mit deinem Schlüssel anstoßen, den Schlüssel
+selbst sieht es aber nicht.
 
 ## Installation
 

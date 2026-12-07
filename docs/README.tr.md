@@ -92,9 +92,11 @@ değil, bir kez.
 gönderilir; bu yüzden bir web sayfasının istekleri gibi engellenmez ve
 Discord'un kendi trafiğiyle aynı yolu, proxy'si dahil, izler. Anahtarlarınızı
 aynı arka plan süreci, sisteminiz destekliyorsa şifrelenmiş olarak saklar ve
-onları Discord'un penceresine asla geri vermez: başka eklentiler onları okuyamaz
-ve her anahtar yalnızca kendi sağlayıcısına gönderilir. Başka bir eklenti yine
-de anahtarınızla bir çeviri yaptırabilir, ama anahtarın kendisini göremez.
+onları Discord'un penceresine yalnızca bir anahtarın yanındaki göze basıp bunu
+sisteminizin kendi penceresinde onayladığınızda verir: başka eklentiler onları
+sizden habersiz okuyamaz ve her anahtar yalnızca kendi sağlayıcısına gönderilir.
+Başka bir eklenti yine de anahtarınızla bir çeviri yaptırabilir, ama anahtarın
+kendisini göremez.
 
 ## Kurulum
 

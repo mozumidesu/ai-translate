@@ -7,6 +7,20 @@ commits, which is what the releases before this file have. What is on `main`
 and not yet released waits under Unreleased, which takes the version's name
 when `release` moves.
 
+## Unreleased
+
+### Changed
+
+- **The eye beside a saved key shows the whole key.** It used to show only a
+  key being typed, and a saved one stayed behind its last four characters. In
+  the Discord app, where Discord's background process keeps the key, the eye
+  first opens a window of your system's own asking whether to show it, and the
+  key comes into the field only once you say yes there. Another plugin can open
+  that window but cannot answer it for you, so it still cannot read your keys
+  unseen. In a browser the eye shows the key at once: code on the page could
+  read it there anyway. The key goes back behind its last four characters when
+  you press the eye again or close the settings.
+
 ## 0.3.0a
 
 Released on 6 December 2026.

@@ -67,7 +67,7 @@ await esbuild.build({
             + `export { asText, clear } from "./core/log";\n`
             + `export { useNet } from "./core/net";\n`
             + `export { Bridge, nativeVault } from "./core/bridge";\n`
-            + `export { hasKey, keyHint, keyPayload, moveKeysToVault, pruneKeys, readSlots, storeKey, writeSlots } from "./core/slots";\n`
+            + `export { hasKey, keyHint, keyPayload, keyToShow, moveKeysToVault, pruneKeys, readSlots, storeKey, writeSlots } from "./core/slots";\n`
             + `export { knownKeys, refreshKeys, useVault } from "./core/vault";\n`,
         resolveDir: plugin,
         loader: "ts"
@@ -98,6 +98,10 @@ module.exports = {
         decryptString: data => globalThis.electron.decrypt(data),
         getSelectedStorageBackend: () => globalThis.electron.backend
     },
+    dialog: {
+        showMessageBox: (...args) => globalThis.electron.ask(args.at(-1), args.length > 1 ? args[0] : undefined)
+    },
+    BrowserWindow: { fromWebContents: sender => (sender ? { of: sender } : null) },
     session: {
         fromPartition: name => globalThis.electron.fromPartition(name),
         get defaultSession() {
@@ -160,6 +164,13 @@ function electronWith({ fetch = true, ready = true } = {}) {
         decrypt,
         backend: "gnome_libsecret",
         touchedDefault: false,
+        // The system's window: what it was asked, and which button the person presses.
+        asked: [],
+        press: 1,
+        ask(options, parent) {
+            this.asked.push({ options, parent });
+            return typeof this.press === "number" ? Promise.resolve({ response: this.press }) : this.press;
+        },
         fromPartition(name) {
             if (!ready) throw new Error("Session can only be received when app is ready");
             partitions.push(name);
@@ -400,7 +411,7 @@ check("Node's own \"fetch failed\" comes with its reason", real.status === -1 &&
 const GROQ = "gsk_" + "Zq8Wv3Lx7Rt2Np5Hk9Jd4Fs6Gb1Mc0Yu8Ae3Io7";
 const ROUTER = "sk-or-v1-" + "9f8e7d6c5b4a39281706f5e4d3c2b1a0ffeeddcc";
 const KEY_FILE = join(userData, "ai-translate-keys.json");
-const noKeyIn = value => !JSON.stringify(value).includes(GROQ) && !JSON.stringify(value).includes(ROUTER);
+const noKeyIn = value => !String(JSON.stringify(value)).includes(GROQ) && !String(JSON.stringify(value)).includes(ROUTER);
 
 electronWith();
 reset();
@@ -433,8 +444,44 @@ for (const [why, args] of [
 const answers = [];
 answers.push(await native.aiTranslateKeys({}));
 answers.push(await native.forgetAiTranslateKeys({}, ["nothing:groq"]));
-check("no function the renderer can reach hands a key back", answers.every(noKeyIn), answers);
-check("and none is exported to read one", !Object.keys(native).some(name => /^(get|read|reveal|saved|export)/i.test(name) && /key/i.test(name)), Object.keys(native));
+answers.push(await native.showAiTranslateKey({}, "s1:groq", "en"));
+check("no function the renderer can reach hands a key back unasked", answers.every(noKeyIn), answers);
+check("and the only one that can is the eye's, which asks first",
+    Object.keys(native).filter(name => /^(get|read|reveal|saved|export|show)/i.test(name) && /key/i.test(name)).join() === "showAiTranslateKey", Object.keys(native));
+
+// --- the eye: the key in full, once the person said yes in the system's own window ---
+
+const asked = globalThis.electron.asked;
+check("the eye's question is the system's own window", asked.length === 1, asked);
+const [question] = asked;
+check("worded here, naming the provider from what is saved",
+    question.options.message === "Show the whole Groq API key?" && /another plugin may be asking for it/.test(question.options.detail), question.options);
+check("and hidden is what Enter and Escape choose",
+    question.options.buttons.join() === "Show the key,Keep it hidden" && question.options.defaultId === 1 && question.options.cancelId === 1, question.options);
+
+globalThis.electron.press = 0;
+check("saying yes hands the key over", await native.showAiTranslateKey({}, "s1:groq", "en") === GROQ);
+await native.showAiTranslateKey({}, "s1:groq", "ru");
+check("in the language the plugin shows", globalThis.electron.asked.at(-1).options.message === "Показать ключ API Groq целиком?", globalThis.electron.asked.at(-1).options);
+await native.showAiTranslateKey({}, "s2:openai", "de");
+check("Other is named by its server", globalThis.electron.asked.at(-1).options.message === "Den ganzen API-Schlüssel für openrouter.ai anzeigen?", globalThis.electron.asked.at(-1).options);
+await native.showAiTranslateKey({}, "s1:groq", "__proto__");
+check("a language that is none falls back to English", globalThis.electron.asked.at(-1).options.message === "Show the whole Groq API key?", globalThis.electron.asked.at(-1).options);
+await native.showAiTranslateKey({ sender: "main window" }, "s1:groq", "en");
+check("the window stands over Discord's own", globalThis.electron.asked.at(-1).parent?.of === "main window", globalThis.electron.asked.at(-1));
+
+const before = globalThis.electron.asked.length;
+check("nothing saved, nothing asked", await native.showAiTranslateKey({}, "nothing:groq", "en") === undefined
+    && await native.showAiTranslateKey({}, { toString: () => "s1:groq" }, "en") === undefined && globalThis.electron.asked.length === before);
+
+let answerLater;
+globalThis.electron.press = new Promise(done => (answerLater = done));
+const waiting = native.showAiTranslateKey({}, "s1:groq", "en");
+const second = await native.showAiTranslateKey({}, "s1:groq", "en");
+check("asked again while one waits, there is one window and the second gets nothing", second === undefined && globalThis.electron.asked.length === before + 1);
+answerLater({ response: 1 });
+check("and keeping it hidden gives nothing", await waiting === undefined);
+globalThis.electron.press = 1;
 
 const chatBy = (keyRef, extra = {}) => JSON.stringify({
     provider: "groq", keyRef, model: "openai/gpt-oss-120b", baseUrl: "",
@@ -553,6 +600,14 @@ check("a second start finds nothing left to move", await core.moveKeysToVault() 
 const slotA = core.readSlots()[0];
 check("a request names the key, it does not carry it", JSON.stringify(core.keyPayload(slotA)) === '{"keyRef":"a1:groq"}', core.keyPayload(slotA));
 
+globalThis.electron.asked.length = 0;
+check("the eye shows nothing the person did not let it", await core.keyToShow(slotA) === "" && globalThis.electron.asked.length === 1);
+globalThis.electron.press = 0;
+check("and the whole key once they did", await core.keyToShow(slotA) === GROQ, globalThis.electron.asked);
+check("asked in the plugin's own language", globalThis.electron.asked.at(-1).options.message === "Show the whole Groq API key?");
+check("a slot with no key saved asks nothing", await core.keyToShow({ id: "zz", provider: "groq", keys: {}, models: {} }) === "" && globalThis.electron.asked.length === 2);
+globalThis.electron.press = 1;
+
 core.clear();
 reset();
 sessionAnswers = () => answer(401, JSON.stringify({ error: { message: `Invalid API Key ${GROQ}` } }));
@@ -593,8 +648,10 @@ const inBrowser = await core.Bridge.listAiModels(JSON.stringify({ provider: "ope
 check("in a browser the key is put in on this side, for its own provider only",
     browserSent?.url === "https://api.groq.com/openai/v1/models" && browserSent?.headers.Authorization === `Bearer ${GROQ}`, browserSent);
 check("and taken out of what comes back", noKeyIn(inBrowser), inBrowser);
+check("in a browser the eye shows the key at once", await core.keyToShow({ id: "a1", provider: "groq", keys: {}, models: {} }) === GROQ);
 core.useNet(undefined);
 core.useVault(undefined);
+check("and with no store at all, the key the slot holds", await core.keyToShow({ id: "a1", provider: "groq", keys: { groq: ` ${GROQ}` }, models: {} }) === GROQ);
 
 await rm(out, { recursive: true, force: true });
 

@@ -34,6 +34,9 @@ const en: Strings = {
     "apiKey.saved": "Key saved: {end}. Paste a new one to replace it.",
     "apiKey.remove": "Remove the key",
     "apiKey.elsewhere": "The saved key is for {host}. Paste it again to use it with this address.",
+    "apiKey.showAsk": "Show the whole {provider} API key?",
+    "apiKey.showWhy": "It will stay in the plugin settings until you hide it or close them. If you did not just press the eye there yourself, keep it hidden: another plugin may be asking for it.",
+    "apiKey.keepHidden": "Keep it hidden",
 
     "model.name": "Model",
     "model.desc": "Check the provider's current model list and pick a small, fast one: translation needs speed, not reasoning power",
@@ -253,6 +256,9 @@ const ru: Strings = {
     "apiKey.saved": "Ключ сохранён: {end}. Вставьте новый, чтобы заменить его.",
     "apiKey.remove": "Удалить ключ",
     "apiKey.elsewhere": "Сохранённый ключ привязан к {host}. Вставьте его снова, чтобы использовать с этим адресом.",
+    "apiKey.showAsk": "Показать ключ API {provider} целиком?",
+    "apiKey.showWhy": "Он будет виден в настройках плагина, пока вы не скроете его или не закроете их. Если вы сами только что не нажимали там на глаз, не показывайте его: ключ может запрашивать другой плагин.",
+    "apiKey.keepHidden": "Оставить скрытым",
 
     "model.name": "Модель",
     "model.desc": "Посмотрите актуальный список моделей провайдера и выберите небольшую и быструю: переводу нужна скорость, а не глубина рассуждений",
@@ -470,6 +476,9 @@ const uk: Strings = {
     "apiKey.saved": "Ключ збережено: {end}. Вставте новий, щоб замінити його.",
     "apiKey.remove": "Видалити ключ",
     "apiKey.elsewhere": "Збережений ключ прив'язаний до {host}. Вставте його знову, щоб використовувати з цією адресою.",
+    "apiKey.showAsk": "Показати ключ API {provider} повністю?",
+    "apiKey.showWhy": "Він буде видимий у налаштуваннях плагіна, доки ви не сховаєте його або не закриєте їх. Якщо ви щойно самі не натискали там на око, не показуйте його: ключ може запитувати інший плагін.",
+    "apiKey.keepHidden": "Залишити схованим",
 
     "model.name": "Модель",
     "model.desc": "Подивіться актуальний перелік моделей провайдера й оберіть невелику та швидку: перекладу потрібна швидкість, а не глибина міркувань",
@@ -687,6 +696,9 @@ const ro: Strings = {
     "apiKey.saved": "Cheie salvată: {end}. Lipește una nouă ca s-o înlocuiești.",
     "apiKey.remove": "Șterge cheia",
     "apiKey.elsewhere": "Cheia salvată este pentru {host}. Lipește-o din nou ca s-o folosești cu această adresă.",
+    "apiKey.showAsk": "Arăți întreaga cheie API {provider}?",
+    "apiKey.showWhy": "Va rămâne vizibilă în setările pluginului până o ascunzi sau le închizi. Dacă nu tu ai apăsat chiar acum pe ochi acolo, las-o ascunsă: poate că o cere alt plugin.",
+    "apiKey.keepHidden": "Las-o ascunsă",
 
     "model.name": "Model",
     "model.desc": "Verifică lista actuală de modele a furnizorului și alege unul mic și rapid: traducerea are nevoie de viteză, nu de putere de raționament",
@@ -902,6 +914,9 @@ const de: Strings = {
     "apiKey.saved": "Schlüssel gespeichert: {end}. Füge einen neuen ein, um ihn zu ersetzen.",
     "apiKey.remove": "Schlüssel entfernen",
     "apiKey.elsewhere": "Der gespeicherte Schlüssel gehört zu {host}. Füge ihn erneut ein, um ihn mit dieser Adresse zu nutzen.",
+    "apiKey.showAsk": "Den ganzen API-Schlüssel für {provider} anzeigen?",
+    "apiKey.showWhy": "Er bleibt in den Plugin-Einstellungen sichtbar, bis du ihn verbirgst oder sie schließt. Wenn du nicht gerade selbst dort auf das Auge gedrückt hast, lass ihn verborgen: Vielleicht fragt ein anderes Plugin danach.",
+    "apiKey.keepHidden": "Verborgen lassen",
     "model.name": "Modell",
     "model.desc": "Sieh dir die aktuelle Modellliste des Anbieters an und nimm ein kleines, schnelles Modell: Übersetzen braucht Tempo, keine Denkleistung",
     "baseUrl.name": "API-Adresse",
@@ -1104,6 +1119,9 @@ const es: Strings = {
     "apiKey.saved": "Clave guardada: {end}. Pega una nueva para reemplazarla.",
     "apiKey.remove": "Quitar la clave",
     "apiKey.elsewhere": "La clave guardada es para {host}. Pégala de nuevo para usarla con esta dirección.",
+    "apiKey.showAsk": "¿Mostrar la clave de API de {provider} completa?",
+    "apiKey.showWhy": "Quedará a la vista en los ajustes del plugin hasta que la ocultes o los cierres. Si no acabas de pulsar tú el ojo ahí, déjala oculta: puede que otro plugin la esté pidiendo.",
+    "apiKey.keepHidden": "Dejarla oculta",
     "model.name": "Modelo",
     "model.desc": "Consulta la lista actual de modelos del proveedor y elige uno pequeño y rápido: traducir necesita velocidad, no capacidad de razonamiento",
     "baseUrl.name": "Dirección de la API",
@@ -1306,6 +1324,9 @@ const fr: Strings = {
     "apiKey.saved": "Clé enregistrée : {end}. Collez-en une nouvelle pour la remplacer.",
     "apiKey.remove": "Supprimer la clé",
     "apiKey.elsewhere": "La clé enregistrée est pour {host}. Collez-la à nouveau pour l'utiliser avec cette adresse.",
+    "apiKey.showAsk": "Afficher la clé API {provider} en entier ?",
+    "apiKey.showWhy": "Elle restera visible dans les réglages du plugin jusqu'à ce que vous la masquiez ou les fermiez. Si vous n'avez pas vous-même cliqué sur l'œil à l'instant, laissez-la masquée : un autre plugin la demande peut-être.",
+    "apiKey.keepHidden": "La laisser masquée",
     "model.name": "Modèle",
     "model.desc": "Consultez la liste actuelle des modèles du fournisseur et prenez-en un petit et rapide : la traduction demande de la vitesse, pas de la puissance de raisonnement",
     "baseUrl.name": "Adresse de l'API",
@@ -1508,6 +1529,9 @@ const pt: Strings = {
     "apiKey.saved": "Chave salva: {end}. Cole uma nova para substituí-la.",
     "apiKey.remove": "Remover a chave",
     "apiKey.elsewhere": "A chave salva é para {host}. Cole-a de novo para usá-la com este endereço.",
+    "apiKey.showAsk": "Mostrar a chave de API de {provider} inteira?",
+    "apiKey.showWhy": "Ela ficará visível nas configurações do plugin até você ocultá-la ou fechá-las. Se você não acabou de clicar no olho ali, deixe-a oculta: outro plugin pode estar pedindo por ela.",
+    "apiKey.keepHidden": "Deixar oculta",
     "model.name": "Modelo",
     "model.desc": "Veja a lista atual de modelos do provedor e escolha um pequeno e rápido: traduzir precisa de velocidade, não de capacidade de raciocínio",
     "baseUrl.name": "Endereço da API",
@@ -1710,6 +1734,9 @@ const ja: Strings = {
     "apiKey.saved": "キーを保存済み: {end}。置き換えるには新しいキーを貼り付けてください。",
     "apiKey.remove": "キーを削除",
     "apiKey.elsewhere": "保存されたキーは {host} 用です。このアドレスで使うには、もう一度貼り付けてください。",
+    "apiKey.showAsk": "{provider} の API キーをすべて表示しますか？",
+    "apiKey.showWhy": "隠すか設定を閉じるまで、プラグイン設定に表示されたままになります。いま自分でそこの目のボタンを押したのでなければ、表示しないでください。ほかのプラグインが求めているおそれがあります。",
+    "apiKey.keepHidden": "表示しない",
     "model.name": "モデル",
     "model.desc": "プロバイダーの最新モデル一覧を確認し、小さくて速いものを選んでください。翻訳に必要なのは速さで、推論力ではありません",
     "baseUrl.name": "API アドレス",
@@ -1912,6 +1939,9 @@ const zh: Strings = {
     "apiKey.saved": "密钥已保存：{end}。粘贴新的密钥即可替换。",
     "apiKey.remove": "删除密钥",
     "apiKey.elsewhere": "已保存的密钥属于 {host}。要在这个地址使用，请重新粘贴。",
+    "apiKey.showAsk": "显示完整的 {provider} API 密钥？",
+    "apiKey.showWhy": "它会一直显示在插件设置中，直到你将其隐藏或关闭设置。如果你刚才没有亲自点那里的眼睛图标，请保持隐藏：可能是其他插件在索取它。",
+    "apiKey.keepHidden": "保持隐藏",
     "model.name": "模型",
     "model.desc": "查看服务商当前的模型列表，挑一个小而快的：翻译需要的是速度，不是推理能力",
     "baseUrl.name": "API 地址",
@@ -2114,6 +2144,9 @@ const th: Strings = {
     "apiKey.saved": "บันทึกคีย์แล้ว: {end} วางคีย์ใหม่เพื่อแทนที่",
     "apiKey.remove": "ลบคีย์",
     "apiKey.elsewhere": "คีย์ที่บันทึกไว้ใช้กับ {host} วางคีย์อีกครั้งเพื่อใช้กับที่อยู่นี้",
+    "apiKey.showAsk": "แสดงคีย์ API ของ {provider} ทั้งหมดไหม",
+    "apiKey.showWhy": "คีย์จะแสดงอยู่ในการตั้งค่าปลั๊กอินจนกว่าคุณจะซ่อนหรือปิดการตั้งค่า ถ้าคุณไม่ได้กดรูปตาตรงนั้นเองเมื่อสักครู่ ให้ซ่อนไว้ เพราะอาจเป็นปลั๊กอินอื่นที่ขอคีย์นี้",
+    "apiKey.keepHidden": "ซ่อนไว้",
     "model.name": "โมเดล",
     "model.desc": "ดูรายการโมเดลล่าสุดของผู้ให้บริการ แล้วเลือกตัวที่เล็กและเร็ว การแปลต้องการความเร็ว ไม่ใช่ความสามารถในการให้เหตุผล",
     "model.refresh": "รีเฟรชรายการ",
@@ -2316,6 +2349,9 @@ const vi: Strings = {
     "apiKey.saved": "Đã lưu khoá: {end}. Dán khoá mới để thay thế.",
     "apiKey.remove": "Xoá khoá",
     "apiKey.elsewhere": "Khoá đã lưu dành cho {host}. Dán lại khoá để dùng với địa chỉ này.",
+    "apiKey.showAsk": "Hiện toàn bộ khoá API của {provider}?",
+    "apiKey.showWhy": "Khoá sẽ hiện trong cài đặt của tiện ích cho đến khi bạn ẩn nó hoặc đóng cài đặt. Nếu bạn không vừa tự bấm vào hình con mắt ở đó, hãy để ẩn: có thể một tiện ích khác đang đòi khoá này.",
+    "apiKey.keepHidden": "Để ẩn",
     "model.name": "Mô hình",
     "model.desc": "Xem danh sách mô hình hiện có của nhà cung cấp và chọn một mô hình nhỏ, nhanh: dịch cần tốc độ chứ không cần khả năng suy luận",
     "model.refresh": "Tải lại danh sách",
@@ -2518,6 +2554,9 @@ const tr: Strings = {
     "apiKey.saved": "Anahtar kaydedildi: {end}. Değiştirmek için yenisini yapıştırın.",
     "apiKey.remove": "Anahtarı kaldır",
     "apiKey.elsewhere": "Kayıtlı anahtar {host} için. Bu adresle kullanmak için yeniden yapıştırın.",
+    "apiKey.showAsk": "{provider} API anahtarının tamamı gösterilsin mi?",
+    "apiKey.showWhy": "Siz gizleyene ya da ayarları kapatana kadar eklenti ayarlarında görünür kalır. Göze az önce orada kendiniz basmadıysanız gizli bırakın: Onu başka bir eklenti istiyor olabilir.",
+    "apiKey.keepHidden": "Gizli bırak",
     "model.name": "Model",
     "model.desc": "Sağlayıcının güncel model listesine bakıp küçük ve hızlı bir model seçin: çeviri hız ister, akıl yürütme gücü değil",
     "model.refresh": "Listeyi yenile",
@@ -2722,6 +2761,9 @@ const id: Strings = {
     "apiKey.saved": "Kunci tersimpan: {end}. Tempel kunci baru untuk menggantinya.",
     "apiKey.remove": "Hapus kunci",
     "apiKey.elsewhere": "Kunci yang tersimpan untuk {host}. Tempel lagi untuk memakainya dengan alamat ini.",
+    "apiKey.showAsk": "Tampilkan seluruh kunci API {provider}?",
+    "apiKey.showWhy": "Kunci akan tetap terlihat di pengaturan plugin sampai Anda menyembunyikannya atau menutup pengaturan. Jika Anda tidak baru saja menekan ikon mata di sana sendiri, biarkan tersembunyi: mungkin plugin lain yang memintanya.",
+    "apiKey.keepHidden": "Biarkan tersembunyi",
 
     "model.name": "Model",
     "model.desc": "Periksa daftar model terbaru dari penyedia dan pilih yang kecil dan cepat: terjemahan butuh kecepatan, bukan kemampuan bernalar",
@@ -2939,6 +2981,9 @@ const ar: Strings = {
     "apiKey.saved": "تم حفظ المفتاح: {end}. الصق مفتاحًا جديدًا لاستبداله.",
     "apiKey.remove": "إزالة المفتاح",
     "apiKey.elsewhere": "المفتاح المحفوظ مخصص لـ {host}. الصقه مرة أخرى لاستخدامه مع هذا العنوان.",
+    "apiKey.showAsk": "هل تريد إظهار مفتاح API لـ {provider} كاملًا؟",
+    "apiKey.showWhy": "سيبقى ظاهرًا في إعدادات الإضافة حتى تخفيه أو تغلقها. إن لم تكن قد ضغطت بنفسك على أيقونة العين هناك للتو، فأبقه مخفيًا: فقد تكون إضافة أخرى هي التي تطلبه.",
+    "apiKey.keepHidden": "إبقاؤه مخفيًا",
 
     "model.name": "النموذج",
     "model.desc": "راجع قائمة النماذج الحالية لدى المزوّد واختر نموذجًا سريعًا، فالترجمة تحتاج إلى السرعة لا إلى قدرة الاستدلال",
@@ -3156,6 +3201,9 @@ const ko: Strings = {
     "apiKey.saved": "키 저장됨: {end}. 바꾸려면 새 키를 붙여 넣으세요.",
     "apiKey.remove": "키 삭제",
     "apiKey.elsewhere": "저장된 키는 {host}용입니다. 이 주소에서 쓰려면 다시 붙여 넣으세요.",
+    "apiKey.showAsk": "{provider} API 키 전체를 표시할까요?",
+    "apiKey.showWhy": "숨기거나 설정을 닫을 때까지 플러그인 설정에 표시됩니다. 방금 직접 그곳의 눈 아이콘을 누른 것이 아니라면 숨겨 두세요. 다른 플러그인이 키를 요청하는 것일 수 있습니다.",
+    "apiKey.keepHidden": "숨겨 두기",
 
     "model.name": "모델",
     "model.desc": "제공자의 최신 모델 목록에서 작고 빠른 모델을 고르세요. 번역에는 추론 능력보다 속도가 중요합니다",
@@ -3440,15 +3488,27 @@ export function shapeLanguageName(name: string): string {
 
 /** Looks up a string, filling in {placeholders}. Falls back to English. */
 export function t(key: string, values?: Record<string, string | number>): string {
-    let text: string;
-
+    let table: Strings;
     try {
-        const table = STRINGS[activeLocale()] ?? en;
-        text = table[key] ?? en[key] ?? key;
+        table = STRINGS[activeLocale()] ?? en;
     } catch {
-        text = en[key] ?? key;
+        table = en;
     }
+    return filled(table[key] ?? en[key] ?? key, values);
+}
 
+/**
+ * The same in a language named by the caller, for a side with no settings to
+ * read it from: Discord's main process, asked by the plugin's window.
+ */
+export function tIn(locale: unknown, key: string, values?: Record<string, string | number>): string {
+    const code = String(locale ?? "").toLowerCase();
+    const own = (name: string) => (Object.prototype.hasOwnProperty.call(STRINGS, name) ? STRINGS[name] : undefined);
+    const table = own(code) ?? own(code.split("-")[0]) ?? en;
+    return filled(table[key] ?? en[key] ?? key, values);
+}
+
+function filled(text: string, values?: Record<string, string | number>) {
     if (values)
         for (const [name, value] of Object.entries(values))
             text = text.replaceAll(`{${name}}`, String(value));

@@ -93,9 +93,11 @@ Os pedidos saem do processo de segundo plano do Discord, por uma conexão própr
 do plugin, então não são bloqueados como seriam os de uma página da web e seguem
 o mesmo caminho do tráfego do próprio Discord, inclusive o proxy. Suas chaves
 ficam com esse mesmo processo de segundo plano, criptografadas pelo seu sistema
-onde ele permite, e nunca voltam para a janela do Discord: outros plugins não
-conseguem lê-las, e cada chave só é enviada ao próprio provedor. Outro plugin
-ainda poderia pedir uma tradução com a sua chave, mas não consegue ver a chave.
+onde ele permite, e só voltam para a janela do Discord quando você clica no olho
+ao lado de uma chave e confirma isso numa janela do próprio sistema: outros
+plugins não conseguem lê-las sem você saber, e cada chave só é enviada ao
+próprio provedor. Outro plugin ainda poderia pedir uma tradução com a sua chave,
+mas não consegue ver a chave.
 
 ## Instalação
 

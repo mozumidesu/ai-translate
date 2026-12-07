@@ -93,10 +93,11 @@ Requests are made from Discord's background process, through a connection of the
 plugin's own, so they are not blocked the way a web page's would be, and they
 take the same route as Discord's own traffic, its proxy included. Your keys are
 kept by that same background process, encrypted by your system wherever it
-offers encryption, and are never handed back to Discord's window: other plugins
-cannot read them, and each key is only ever sent to its own provider. Another
-plugin could still have a translation made with your key, but it cannot see the
-key.
+offers encryption, and are handed to Discord's window only when you press the
+eye beside a key and confirm it in a window of your system's own: other plugins
+cannot read them unseen, and each key is only ever sent to its own provider.
+Another plugin could still have a translation made with your key, but it cannot
+see the key.
 
 ## Install
 

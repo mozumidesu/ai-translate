@@ -98,10 +98,11 @@ propre au plugin : elles ne sont donc pas bloquées comme le seraient celles
 d'une page web, et elles suivent le même chemin que le trafic de Discord
 lui-même, proxy compris. Vos clés sont gardées par ce même processus
 d'arrière-plan, chiffrées par votre système là où il le permet, et ne sont
-jamais rendues à la fenêtre de Discord : les autres plugins ne peuvent pas les
-lire, et chaque clé n'est envoyée qu'à son propre fournisseur. Un autre plugin
-pourrait encore faire faire une traduction avec votre clé, mais il ne peut pas
-voir la clé.
+rendues à la fenêtre de Discord que lorsque vous cliquez sur l'œil à côté d'une
+clé et le confirmez dans une fenêtre de votre système : les autres plugins ne
+peuvent pas les lire à votre insu, et chaque clé n'est envoyée qu'à son propre
+fournisseur. Un autre plugin pourrait encore faire faire une traduction avec
+votre clé, mais il ne peut pas voir la clé.
 
 ## Installation
 

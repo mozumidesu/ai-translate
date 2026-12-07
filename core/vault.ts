@@ -6,7 +6,8 @@
  * file and Cloud Sync carry it along. A host with a better place installs a
  * vault here. The core then knows of a key only that it is there, what it is
  * for and its last four characters; a request names the key by reference, and
- * whoever holds it puts it in on the way out. With no vault the keys stay in
+ * whoever holds it puts it in on the way out. The key itself comes back only
+ * when the person asks to see it, see show. With no vault the keys stay in
  * the slots, as before: what web/, the tests and the Telegram app hand over.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
@@ -56,6 +57,12 @@ export interface Vault {
      * renderer's side can get a key out of it.
      */
     reveal?(ref: string): Promise<StoredKey | undefined>;
+    /**
+     * The key itself, to put in the field when the person asked to see it.
+     * The desktop's asks them first, in a window of the system's own that no
+     * plugin can answer for them. Without it a vault shows what reveal gives.
+     */
+    show?(ref: string): Promise<string | undefined>;
 }
 
 let vault: Vault | undefined;
@@ -96,6 +103,13 @@ export async function saveKey(ref: string, provider: string, key: string, baseUr
 export async function forgetKeys(refs: string[]) {
     if (vault && refs.length) state = await vault.forget(refs);
     return state;
+}
+
+/** A saved key to show in the field, if its holder will hand it over. */
+export async function shownKey(ref: string): Promise<string | undefined> {
+    if (!vault) return undefined;
+    if (vault.show) return vault.show(ref);
+    return (await vault.reveal?.(ref))?.key;
 }
 
 /** Enough to tell two keys apart on screen, and no more. */

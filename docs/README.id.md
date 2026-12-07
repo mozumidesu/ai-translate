@@ -92,10 +92,11 @@ Permintaan dikirim dari proses latar Discord, lewat koneksi milik plugin
 sendiri, jadi tidak diblokir seperti permintaan dari halaman web dan menempuh
 jalur yang sama dengan lalu lintas Discord sendiri, termasuk proxy-nya. Kunci
 Anda disimpan oleh proses latar yang sama, dienkripsi oleh sistem Anda bila
-didukung, dan tidak pernah diserahkan kembali ke jendela Discord: plugin lain
-tidak bisa membacanya, dan setiap kunci hanya dikirim ke penyedianya sendiri.
-Plugin lain masih bisa meminta terjemahan dengan kunci Anda, tetapi tidak bisa
-melihat kuncinya.
+didukung, dan hanya diserahkan ke jendela Discord saat Anda menekan ikon mata di
+samping kunci dan mengonfirmasinya di jendela milik sistem Anda: plugin lain
+tidak bisa membacanya diam-diam, dan setiap kunci hanya dikirim ke penyedianya
+sendiri. Plugin lain masih bisa meminta terjemahan dengan kunci Anda, tetapi
+tidak bisa melihat kuncinya.
 
 ## Pemasangan
 
