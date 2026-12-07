@@ -505,11 +505,12 @@ cat > "$site/index.html" <<HTML
   .sky { position: absolute; left: 0; right: 0; top: -70%; height: 170%; background: var(--sky); will-change: transform; }
   .stars { position: absolute; left: 0; top: 0; width: 100%; }
   :root[data-zl-theme="light"] .stars { display: none; }
-  .orb { position: absolute; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
+  /* the moon or the sun stands at the far end of the mark's row, where no text reaches it */
+  .orb { position: absolute; top: calc(4.5rem + 32px); left: calc(50% + min(19.25rem, 50% - 1.25rem) - var(--w) / 2); width: var(--w); aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
   .orb::before { content: ""; position: absolute; inset: -120%; border-radius: 50%; }
-  .moon { left: 79%; top: 27%; width: clamp(48px, 5vw, 78px); background: radial-gradient(circle at 38% 36%, #FBF8FF 0 30%, #E6E0F7 48%, #CFC6EE 66%, rgba(207, 198, 238, 0) 71%); }
+  .moon { --w: clamp(48px, 5vw, 64px); background: radial-gradient(circle at 38% 36%, #FBF8FF 0 30%, #E6E0F7 48%, #CFC6EE 66%, rgba(207, 198, 238, 0) 71%); }
   .moon::before { background: radial-gradient(circle, rgba(200, 190, 255, .4), rgba(160, 140, 240, .12) 38%, rgba(150, 130, 230, 0) 64%); }
-  .sun { left: 63%; top: 36%; width: clamp(64px, 7vw, 108px); background: radial-gradient(circle, #FFFBF2 0 52%, #FFE9CF 62%, rgba(255, 225, 205, 0) 72%); }
+  .sun { --w: clamp(56px, 6vw, 80px); background: radial-gradient(circle, #FFFBF2 0 52%, #FFE9CF 62%, rgba(255, 225, 205, 0) 72%); }
   .sun::before { inset: -160%; background: radial-gradient(circle, rgba(255, 240, 215, .75), rgba(255, 214, 200, .28) 32%, rgba(255, 200, 200, 0) 64%); }
   :root[data-zl-theme="dark"] .sun, :root[data-zl-theme="light"] .moon { display: none; }
   .dune { position: absolute; left: -5%; right: -5%; bottom: 0; height: calc(110vw / 2.37); min-height: 64vh; will-change: transform; }
