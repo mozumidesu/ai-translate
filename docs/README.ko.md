@@ -68,13 +68,13 @@ AI Translate는 Discord 앱의 잘 알려진 모드인 Vencord 안에서 동작�
 **Windows.** PowerShell을 열고(시작 메뉴에서 "PowerShell" 입력) 붙여 넣으세요.
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS와 Linux.** 터미널을 열고 붙여 넣으세요.
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 화살표 키로 **Install or update**를 고르고 Enter를 누르세요. 어떤 Discord에 연결할지 물으면 같은 방법으로 쓰는 것을 고르세요. Windows에서는 명령이 연결 전에 Discord를 알아서 닫습니다. Linux에서는 비밀번호를 물을 수 있는데, Discord가 보통 관리자만 쓸 수 있는 곳에 있기 때문입니다. 그다음 트레이 아이콘에서까지 Discord를 완전히 끄고 다시 시작하세요.

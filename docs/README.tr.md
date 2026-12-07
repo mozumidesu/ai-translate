@@ -107,13 +107,13 @@ Discord, PTB ve Canary ile çalışır.
 **Windows.** PowerShell'i açın (Başlat menüsü, "PowerShell" yazın) ve yapıştırın:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS ve Linux.** Terminal'i açın ve yapıştırın:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Ok tuşlarıyla **Install or update** seçip Enter'a basın. Hangi Discord'un

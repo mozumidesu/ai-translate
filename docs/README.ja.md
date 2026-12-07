@@ -68,13 +68,13 @@ AI Translate は、Discord アプリのよく知られた改造版である Venc
 **Windows.** PowerShell を開き（スタートメニューで「PowerShell」と入力）、貼り付けます。
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS と Linux.** ターミナルを開いて貼り付けます。
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 矢印キーで **Install or update** を選んで Enter を押します。どの Discord につなぐか聞かれたら、同じように普段使っているものを選びます。Windows ではコマンドがつなぐ前に Discord を閉じます。Linux ではパスワードを聞かれることがあります。Discord はたいてい管理者しか書き込めない場所にあるためです。その後、トレイのアイコンからも含めて Discord を完全に終了し、もう一度起動します。

@@ -108,13 +108,13 @@ macOS y Linux.
 **Windows.** Abre PowerShell (menú Inicio, escribe «PowerShell») y pega:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS y Linux.** Abre la Terminal y pega:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Elige **Install or update** con las flechas y pulsa Enter. Cuando pregunte qué

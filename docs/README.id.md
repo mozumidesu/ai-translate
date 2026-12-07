@@ -108,13 +108,13 @@ biasa, PTB, dan Canary di Windows, macOS, dan Linux.
 **Windows.** Buka PowerShell (menu Start, ketik "PowerShell") lalu tempel:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS dan Linux.** Buka Terminal lalu tempel:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Pilih **Install or update** dengan tombol panah lalu tekan Enter. Saat ditanya

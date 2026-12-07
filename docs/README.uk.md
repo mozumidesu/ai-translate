@@ -106,13 +106,13 @@ PTB і Canary на Windows, macOS та Linux.
 вставте:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS і Linux.** Відкрийте термінал і вставте:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Стрілками виберіть **Install or update** і натисніть Enter. Коли спитає, який

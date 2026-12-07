@@ -113,5 +113,5 @@ Escape and Tab as `src/ui.ts` has them: Escape clears a search before it
 closes Themes.
 
 Done: `npm test` and the `tsc` line passing, `npm run build` committed, the
-counter raised, `docs/test-plan.md` extended with the themes, and a short
+counter raised, `test/plan.md` extended with the themes, and a short
 Russian list for the owner of what to try in Web A and Web K.

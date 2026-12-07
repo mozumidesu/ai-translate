@@ -108,13 +108,13 @@ Canary на Windows, macOS и Linux.
 вставьте:
 
 ```
-irm https://builds.zolatau.com/install.ps1 | iex
+irm https://builds.zolatau.com/install | iex
 ```
 
 **macOS и Linux.** Откройте терминал и вставьте:
 
 ```
-sh -c "$(curl -fsSL https://builds.zolatau.com/install.sh)"
+sh -c "$(curl -fsSL https://builds.zolatau.com/install)"
 ```
 
 Стрелками выберите **Install or update** и нажмите Enter. Когда спросит, какой
