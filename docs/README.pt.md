@@ -123,13 +123,6 @@ fecha o Discord antes de conectar. No Linux ele pode pedir sua senha, porque o
 Discord costuma ficar onde só um administrador pode gravar. Depois feche o
 Discord por completo, inclusive pelo ícone da bandeja, e abra de novo.
 
-Em sistemas Linux atômicos como Bazzite, Silverblue, Kinoite ou SteamOS, o mesmo
-comando funciona: ele não instala nada no sistema, tudo vai parar em
-`~/.ai-translate`. O próprio Discord tem que ser o do Flatpak, e aí o instalador
-libera sozinho o acesso desse Flatpak a esses arquivos. Um Discord embutido na
-imagem do sistema com `rpm-ostree` normalmente não dá para conectar, porque lá
-as pastas do sistema são só de leitura; instale o Flatpak no lugar.
-
 O AI Translate já vem ligado. Abra **Configurações → Vencord → Plugins →
 AI Translate**, escolha um provedor e cole sua chave.
 

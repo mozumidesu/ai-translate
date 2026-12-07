@@ -128,14 +128,6 @@ eventuell dein Passwort abgefragt, weil Discord meist dort liegt, wo nur ein
 Administrator schreiben darf. Danach Discord komplett beenden, auch über das
 Taskleistensymbol, und neu starten.
 
-Auf atomaren Linux-Systemen wie Bazzite, Silverblue, Kinoite oder SteamOS
-funktioniert derselbe Befehl: Ins System wird nichts installiert, alles landet
-in `~/.ai-translate`. Discord selbst sollte das Flatpak sein, dann erteilt der
-Installer diesem Flatpak den Zugriff auf diese Dateien von allein. Ein Discord,
-das mit `rpm-ostree` ins Systemabbild gelegt wurde, lässt sich meist nicht
-verbinden, weil die Systemordner dort nur lesbar sind; nimm stattdessen das
-Flatpak.
-
 AI Translate ist bereits eingeschaltet. Öffne **Einstellungen → Vencord →
 Plugins → AI Translate**, wähle einen Anbieter und füge deinen Schlüssel ein.
 

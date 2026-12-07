@@ -120,13 +120,6 @@ trước khi nối. Trên Linux nó có thể hỏi mật khẩu, vì Discord th
 chỉ quản trị viên mới ghi được. Sau đó thoát hẳn Discord, kể cả từ biểu tượng ở
 khay hệ thống, rồi mở lại.
 
-Trên các hệ thống Linux atomic như Bazzite, Silverblue, Kinoite hay SteamOS,
-vẫn là câu lệnh đó: nó không cài gì vào hệ thống, mọi thứ nằm trong
-`~/.ai-translate`. Bản Discord nên là bản Flatpak, khi đó trình cài đặt tự cấp
-cho Flatpak ấy quyền truy cập những tệp này. Một bản Discord được nhúng vào ảnh
-hệ thống bằng `rpm-ostree` thường không nối được, vì ở đó các thư mục hệ thống
-chỉ đọc; hãy cài bản Flatpak.
-
 AI Translate đã bật sẵn. Mở **Cài đặt → Vencord → Plugins → AI Translate**, chọn
 một nhà cung cấp và dán khóa của bạn.
 

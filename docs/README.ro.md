@@ -124,14 +124,6 @@ pentru că Discordul stă de obicei acolo unde doar un administrator poate scrie
 Apoi închide Discordul complet, inclusiv din iconița din bara de sistem, și
 pornește-l din nou.
 
-Pe sistemele Linux atomice, cum sunt Bazzite, Silverblue, Kinoite sau SteamOS,
-merge aceeași comandă: nu instalează nimic în sistem, totul ajunge în
-`~/.ai-translate`. Discordul trebuie să fie cel din Flatpak, iar atunci
-instalatorul îi dă singur acelui Flatpak acces la fișierele acelea. Un Discord
-băgat în imaginea sistemului cu `rpm-ostree` de obicei nu poate fi legat, pentru
-că dosarele de sistem sunt acolo doar pentru citire; instalează în loc versiunea
-din Flatpak.
-
 AI Translate e deja pornit. Deschide **Setări → Vencord → Plugins →
 AI Translate**, alege un furnizor și lipește-ți cheia.
 

@@ -130,14 +130,6 @@ Linux, elle peut demander votre mot de passe, car Discord se trouve souvent là
 où seul un administrateur peut écrire. Ensuite, quittez Discord complètement, y
 compris depuis l'icône de la zone de notification, et relancez-le.
 
-Sur les systèmes Linux atomiques comme Bazzite, Silverblue, Kinoite ou SteamOS,
-la même commande fonctionne : elle n'installe rien dans le système, tout
-atterrit dans `~/.ai-translate`. Discord lui-même doit être celui de Flatpak, et
-l'installateur accorde alors de lui-même à ce Flatpak l'accès à ces fichiers. Un
-Discord intégré à l'image du système avec `rpm-ostree` ne peut généralement pas
-être relié, car les dossiers système y sont en lecture seule ; installez plutôt
-le Flatpak.
-
 AI Translate est déjà activé. Ouvrez **Paramètres → Vencord → Plugins →
 AI Translate**, choisissez un fournisseur et collez votre clé.
 

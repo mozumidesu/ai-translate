@@ -123,13 +123,6 @@ bağlamadan önce Discord'u kendisi kapatır. Linux'ta parolanızı isteyebilir,
 Ardından Discord'u tepsi simgesinden de olmak üzere tamamen kapatıp yeniden
 başlatın.
 
-Bazzite, Silverblue, Kinoite ya da SteamOS gibi atomik Linux sistemlerinde aynı
-komut çalışır: sisteme hiçbir şey kurulmaz, her şey `~/.ai-translate` içine
-iner. Discord'un kendisi Flatpak sürümü olmalı, o zaman kurulum programı o
-Flatpak'e bu dosyalara erişimi kendiliğinden verir. `rpm-ostree` ile sistem
-imajına gömülmüş bir Discord genelde bağlanamaz, çünkü orada sistem klasörleri
-salt okunurdur; onun yerine Flatpak sürümünü kurun.
-
 AI Translate zaten açık. **Ayarlar → Vencord → Plugins → AI Translate** yolunu
 açın, bir sağlayıcı seçin ve anahtarınızı yapıştırın.
 

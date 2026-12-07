@@ -124,13 +124,6 @@ command closes Discord before patching it. On Linux it may ask for your
 password, because Discord usually sits where only an administrator can write.
 Then quit Discord completely, from the tray icon too, and start it again.
 
-On atomic Linux systems, such as Bazzite, Silverblue, Kinoite or SteamOS, the
-same command works: it installs nothing into the system, everything lands in
-`~/.ai-translate`. Discord itself should be the Flatpak one, and the installer
-then grants that Flatpak access to those files on its own. A Discord layered
-into the system image with `rpm-ostree` usually cannot be patched, because the
-system folders are read-only there; install the Flatpak instead.
-
 AI Translate is already switched on. Open **Settings → Vencord → Plugins →
 AI Translate**, choose a provider and paste your key.
 
