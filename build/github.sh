@@ -639,16 +639,17 @@ The complete source these files were built from is linked above.</footer>
     }
   }
 
-  /* the ascent: as the page scrolls the dunes sink and the sky deepens, as on zolatau.com */
+  /* the ascent: as the page scrolls the dunes sink and the sky deepens, at about a third of zolatau.com's
+     pace; this page is barely longer than a screen, and at its pace the whole world slid behind the text */
   if (reduce) return;
-  var L = [[".dune[data-layer=far]", .34], [".dune[data-layer=mid]", .58], [".dune[data-layer=near]", .9]].map(function (l) { return [document.querySelector(l[0]), l[1]]; });
+  var L = [[".dune[data-layer=far]", .1], [".dune[data-layer=mid]", .17], [".dune[data-layer=near]", .27]].map(function (l) { return [document.querySelector(l[0]), l[1]]; });
   /* the screen is measured once per width, so a phone's toolbar coming and going does not shake the dunes */
   var sky = document.querySelector(".sky"), VH = innerHeight, W = innerWidth, busy = 0;
   var place = function () {
     busy = 0;
     var y = scrollY, p = Math.min(1, y / (VH * 1.7)), all = Math.min(1, y / Math.max(1, root.scrollHeight - innerHeight));
     L.forEach(function (l) { l[0].style.transform = "translate3d(0," + (p * VH * l[1]).toFixed(1) + "px,0)"; });
-    sky.style.transform = "translate3d(0," + (all * VH * .68).toFixed(1) + "px,0)";
+    sky.style.transform = "translate3d(0," + (all * VH * .2).toFixed(1) + "px,0)";
   };
   addEventListener("scroll", function () { if (!busy) busy = requestAnimationFrame(place); }, { passive: true });
   addEventListener("resize", function () { if (innerWidth !== W) { W = innerWidth; VH = innerHeight; } place(); });
@@ -659,7 +660,8 @@ HTML
 # --- publishing ---
 
 # Hands out the files and nothing else, but for /install, which hands each
-# system its own installer. A file that exists is served before this runs, so
+# system its own installer, and for a browser asking for something that is not
+# there, which is shown zolatau.com's 404 page. A file that exists is served before this runs, so
 # /install.ps1 and /install.sh never reach it. The /builds/ prefix is
 # understood too, so the same Worker can sit behind translate.zolatau.com/builds/
 # one day. test/worker.mjs runs this very text.
@@ -709,6 +711,23 @@ async function install(request, env) {
     return response;
 }
 
+// A browser opening an address with nothing behind it is shown zolatau.com's own
+// "not found" page rather than its bare error; anything else gets the plain 404.
+// The page names its styles, fonts and script from the root, so they are sent there.
+const LOST_PAGE = "https://zolatau.com/404";
+
+async function lost(request, missing) {
+    if (request.method !== "GET" || !/\btext\/html\b/.test(request.headers.get("Accept") || "")) return missing;
+    try {
+        const page = await fetch(LOST_PAGE, { headers: { "Accept": "text/html" } });
+        if (!(page.ok || page.status === 404) || !/^text\/html/.test(page.headers.get("Content-Type") || "")) return missing;
+        const html = (await page.text()).replace(/(\s(?:href|src))="\/(?!\/)/g, '$1="https://zolatau.com/');
+        return new Response(html, { status: 404, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+    } catch {
+        return missing;
+    }
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
@@ -722,7 +741,8 @@ export default {
             return install(request, env);
         }
 
-        return env.ASSETS.fetch(request);
+        const response = await env.ASSETS.fetch(request);
+        return response.status === 404 ? lost(request, response) : response;
     }
 };
 JS
