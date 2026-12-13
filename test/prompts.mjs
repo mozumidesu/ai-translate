@@ -1391,6 +1391,30 @@ counted("a correction is asked for again once the reading language changes", 1);
 check("and its reason is asked for in the new one", { name: "correct", text: asked[0]?.messages?.[0]?.content ?? "" }, 'one last line beginning "why:" and written in Spanish');
 settings.receivedLanguage = "Russian";
 
+// "Thank you so much", typed in English with English chosen, came back as
+// Indonesian "Terima kasih banyak": the writer's own lines above had gone out
+// in Indonesian, and the model took their language for the one being learnt.
+async function withConversation(kind, text, reply) {
+    asked.length = 0;
+    answers = [reply];
+    await translate(kind, text, collectContext("c", undefined, undefined, { kind, text })).catch(() => { });
+    return { name: `${kind} in a conversation`, text: asked[0]?.messages?.[0]?.content ?? "" };
+}
+
+settings.useContext = true;
+history = [
+    { id: "1", authorId: MOZU, authorName: "Mozumi", content: "aku kirim besok ya" },
+    { id: "2", authorId: KAII, authorName: "Kaii", content: "you can always send them to me" }
+];
+const LEARNT = await withConversation("correct", "Thank you so much", "Thank you so much");
+check("a correction is not put into the language of the conversation", LEARNT, "Putting it into the language of the conversation is a translation, not a correction");
+check("and it stays in the language being learnt, named", LEARNT, "which is written in English, and the corrected message stays in English");
+absent("nor is a translation told so", await withConversation("sent", "спасибо большое", "[ru] thank you so much"), "the language of the conversation is a translation");
+absent("nor an incoming one", await withConversation("received", "you can always send them to me", "[en] всегда можешь прислать"), "the language of the conversation is a translation");
+settings.useContext = false;
+history = [];
+absent("and a correction with no conversation is not told it either", CORRECT, "the language of the conversation is a translation");
+
 const learn = (name, got, want) => {
     const ok = JSON.stringify(got) === JSON.stringify(want);
     ok ? pass++ : fail++;

@@ -834,6 +834,13 @@ function correctPrompt(target: string, reads: string) {
     ].join("\n");
 }
 
+// "Thank you so much", typed in English with English chosen, came back as Indonesian "Terima kasih banyak": the writer's lines above had gone out in Indonesian.
+const CONVERSATION_LANGUAGE_RULE = (target: string) =>
+    "The conversation above may be in another language, the writer's own lines marked Me included: those may "
+    + `have been translated before they went out. It says nothing about the message, which is written in ${target}, `
+    + `and the corrected message stays in ${target}. Putting it into the language of the conversation is a `
+    + "translation, not a correction.";
+
 function explainPrompt(target: string) {
     return [
         `You are explaining one ${appName()} message to someone who does not understand it. Write your answer in ${target}.`,
@@ -1605,7 +1612,9 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
             conversation = "\n\nRecent messages in this conversation, for context only."
                 + " Do not translate them, do not repeat them, do not answer them."
                 + " Use them only to understand what the text below refers to:\n"
-                + lines.join("\n");
+                + lines.join("\n")
+                // Only a correction is led astray by it, and only with a conversation to read.
+                + (about.kind === "correct" ? `\n\n${CONVERSATION_LANGUAGE_RULE(config().sentLanguage)}` : "");
     }
 
     // Someone's name spelled another way than they write it is said outright, since

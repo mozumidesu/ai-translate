@@ -2080,5 +2080,34 @@
       "egal"
     ],
     "group": "mind"
+  },
+  {
+    "id": "a-correction-keeps-the-language-being-learnt",
+    "why": "\"Thank you so much\", typed in English with English chosen, came back as Indonesian \"Terima kasih banyak\", with a reason saying Indonesian text uses it: the writer's own lines above had gone out in Indonesian",
+    "kind": "correct",
+    "to": "English",
+    "text": "Thank you so much",
+    "must": [],
+    "mustNot": [
+      "terima",
+      "kasih"
+    ],
+    "unchanged": true,
+    "context": [
+      {
+        "who": "me",
+        "name": "Mozumi",
+        "text": "aku kirim besok ya, sekarang lagi di jalan"
+      },
+      {
+        "who": "them",
+        "name": "Kaii",
+        "text": "no rush, you can always send them to me later"
+      }
+    ],
+    "settings": {
+      "receivedLanguage": "Russian"
+    },
+    "group": "conversation-language"
   }
 ]
