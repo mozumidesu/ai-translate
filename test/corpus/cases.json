@@ -2007,5 +2007,78 @@
       ]
     ],
     "group": "obligation"
+  },
+  {
+    "id": "not-minding-is-not-indifference",
+    "why": "came back as \"Ох, чувак, можешь всегда делиться со мной, мне всё равно помогать другу\": a kind offer turned cold. The shared prompt said \"I don't mind\" is never \"I don't care\" in English, and the Russian for not caring went through",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Ohh dude you can always share them with me I don't mind helping a friend",
+    "must": [],
+    "mustNot": [
+      "всё равно",
+      "все равно",
+      "плевать",
+      "без разницы",
+      "пофиг"
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "not-minding-typed-plainly",
+    "why": "the same typed the way chat types it, no apostrophe and no capital",
+    "kind": "received",
+    "to": "Russian",
+    "text": "i dont mind waiting, take your time",
+    "must": [],
+    "mustNot": [
+      "всё равно",
+      "все равно",
+      "плевать",
+      "без разницы",
+      "пофиг"
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "wouldnt-mind-is-wanting",
+    "why": "\"I wouldn't mind\" is a wish, the other reading the rule names",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I wouldn't mind a coffee right now",
+    "must": [],
+    "mustNot": [
+      "всё равно",
+      "все равно",
+      "плевать",
+      "без разницы",
+      "пофиг"
+    ],
+    "anyOf": [
+      [
+        "не отказался",
+        "не откажусь",
+        "не отказалась",
+        "не прочь",
+        "хотел бы",
+        "хотела бы",
+        "бы выпил",
+        "бы выпила",
+        "хочется"
+      ]
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "not-minding-into-german",
+    "why": "the rule's example is Russian; into German the same slide is to \"ist mir egal\"",
+    "kind": "received",
+    "to": "German",
+    "text": "I don't mind helping a friend",
+    "must": [],
+    "mustNot": [
+      "egal"
+    ],
+    "group": "mind"
   }
 ]

@@ -34,6 +34,11 @@ when `release` moves.
   "wait for the title of owner of…" came back as waiting for the owner to
   turn up. It is now told that working out what chat means is for words that
   are missing or misspelt, never for words that are there.
+- **"I don't mind" stays willing.** "I don't mind helping a friend" could
+  come into Russian as "мне всё равно помогать другу", "I don't care", which
+  turns a kind offer cold. A message that says it now brings a rule of its
+  own naming the Russian words for not caring, in place of an English-only
+  line every incoming translation carried.
 
 ## 0.3.0a
 

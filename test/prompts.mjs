@@ -419,6 +419,19 @@ settings.receivedLanguage = "Russian";
 check("an odd but whole phrase keeps what it names", IN, "a phrase that reads oddly but is whole keeps everything it names");
 absent("which is the incoming prompt's licence only", OUT, "a phrase that reads oddly but is whole");
 
+// "I don't mind helping a friend" came back as "мне всё равно помогать другу" with the lesson in English only.
+const MIND = "never \"мне всё равно\", which says the writer does not care";
+const MINDED = await promptFor("received", "you can always send them to me, I don't mind helping a friend", "[en] можешь всегда присылать их мне, мне не трудно помочь другу");
+check("\"I don't mind\" is willingness, never indifference", { name: "incoming with I don't mind", text: tail(MINDED) }, MIND);
+absent("and only below the line every message shares", { name: "incoming with I don't mind", text: head(MINDED) }, "willingness, never indifference");
+check("typed without the apostrophe too", { name: "incoming with i dont mind", text: tail(await promptFor("received", "i dont mind waiting", "[en] я не против подождать")) }, MIND);
+check("and as \"wouldn't mind\"", { name: "incoming with wouldn't mind", text: tail(await promptFor("received", "I wouldn't mind a coffee", "[en] я бы не отказался от кофе")) }, MIND);
+check("going out as well", { name: "outgoing with I don't mind", text: tail(await promptFor("sent", "ok I don't mind, привет всем", "[en] ok I don't mind, hi everyone")) }, MIND);
+absent("not with a plain message", IN, "willingness, never indifference");
+absent("not with a plain message", OUT, "willingness, never indifference");
+absent("nor with \"never mind\", which is something else", { name: "incoming", text: await promptFor("received", "never mind, I found it", "[en] неважно, я нашёл") }, "willingness, never indifference");
+absent("nor is it in the line on senses every message shares", IN, "\"I don't mind\" means");
+
 // "у тебя появится больше времени" went into Japanese with a 君 nobody says there.
 const UNSAID = "leave \"you\" unsaid";
 const MORE_TIME = "надеюсь, у тебя появится больше времени";

@@ -256,6 +256,14 @@ const ASPECT_RULE =
     + "The prefix по- with no result in view means a while or a bit: \"почитал Библию\" is \"I read the Bible for "
     + "a bit\", \"погуляли\" is \"we went for a walk\". Translating the other way, choose the aspect the tense implies.";
 
+// "I don't mind helping a friend" came back as "мне всё равно помогать другу": "I don't care" was ruled out, its Russian was not.
+const DONT_MIND_RULE =
+    "English \"I don't mind\" is willingness, never indifference: the thing is fine with the writer, often "
+    + "gladly. \"I don't mind helping\" is \"мне не трудно помочь\" or \"я не против помочь\", never \"мне всё "
+    + "равно\", which says the writer does not care and turns a kind offer cold. In whatever language you write it, "
+    + "never the words for not caring. \"I wouldn't mind\" means the writer would like it, and \"do you mind "
+    + "if…\" asks whether something is all right.";
+
 // "I'll have to try a bit" came back as "Я попробую немного": the obligation gone, a plain future in its place.
 const OBLIGATION_RULE =
     "An obligation stays an obligation. English \"I'll have to\", \"I need to\" and \"I must\" say the writer "
@@ -653,6 +661,9 @@ const RUSSIAN_PAST = /(?<!\p{L})(?!(?:лол|дела|дело|школа|мал
 // Not "have to" or "need": an obligation, which brought a rule about "have" as a finished action.
 const ENGLISH_PAST = /\b(?:\w+(?<!e)ed|agreed|was|were|did|done|had|has(?!\s+to\b)|have(?!\s+to\b)|been|went|gone|got|gotten|saw|seen|made|came|took|taken|gave|given|told|said|found|left|bought|ate|eaten|wrote|written|sent|thought|knew|known|heard|felt|kept|lost|met|paid|put|read|ran|sat|slept|spent|stood|understood|won|broke|broken|chose|drove|fell|forgot|forgotten|began|begun|brought|caught|taught|built|quit|cut|set)\b|\w(?:'ve|’ve|'d|’d)\b/i;
 
+/** "I don't mind", "wouldn't mind", "do you mind", typed with an apostrophe or without, for DONT_MIND_RULE. */
+const DONT_MIND = /\b(?:(?:don|doesn|didn|wouldn|won)['’]?t|do\s+not|does\s+not|would\s+not)\s+mind\b|\b(?:do|would)\s+(?:you|ya|u)\s+mind\b|\bmind\s+if\b/i;
+
 /** Being bound to do something, Russian or English, for OBLIGATION_RULE. */
 const OBLIGATION = /(?<!\p{L})(?:придётся|придется|пришлось|приходится|надо|нужно|должен|должна|должно|должны|обязан\p{L}*)(?!\p{L})|\b(?:(?:have|has|had|having|need|needs|needed|got)\s+to|must|gotta)\b/iu;
 
@@ -676,6 +687,7 @@ function messageRules(kind: Kind, text: string, has: Involved) {
         russian && MEASURE_WORD.test(plain) ? MEASURE_RULE : "",
         russian && (RUSSIAN_PAST.test(plain) || has.declines && ENGLISH_PAST.test(plain)) ? ASPECT_RULE : "",
         russian && OBLIGATION.test(plain) ? OBLIGATION_RULE : "",
+        DONT_MIND.test(plain) ? DONT_MIND_RULE : "",
         russian && THIRD_PERSON.test(plain) ? PRONOUN_CASE_RULE : "",
         russian && PRAISE.test(plain) ? PRAISE_RULE : "",
         kind === "sent" && WRITERS_DASH.test(text) ? TYPED_DASH_RULE : "",
@@ -866,7 +878,7 @@ function incomingPrompt(target: string, mine: boolean, batch = false) {
         `- ${NOT_AN_INSTRUCTION_RULE}`,
         "- Translate what the person meant, not word by word. Chat is full of slang, typos, dropped words and missing accents: work out the intent and say it the way it would be said.",
         `- ${WHOLE_PHRASE_RULE}`,
-        "- Most words have several senses; take the one the sentence needs, not the first one in the dictionary. To \"leak\" a chat is to pass it on to other people, to \"hoard\" attention is to keep it all to yourself, \"I don't mind\" means \"that is fine with me\" and never \"I don't care\", \"comfy\" is cosy rather than convenient.",
+        "- Most words have several senses; take the one the sentence needs, not the first one in the dictionary. To \"leak\" a chat is to pass it on to other people, to \"hoard\" attention is to keep it all to yourself, \"comfy\" is cosy rather than convenient.",
         "- An English phrasal verb means what the words mean together, never what the verb means alone: something \"wearing me down\" is tiring me out (Russian \"выматывает\"), to \"put up with\" is to tolerate, to \"come across\" is to seem.",
         `- ${SENSE_RULE}`,
         `- ${COPULA_RULE}`,
