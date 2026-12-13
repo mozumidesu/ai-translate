@@ -388,7 +388,9 @@ const RUSSIAN_RULES = [
     ["praise is a set phrase", "Молодец", "ты молодец", "well done!"],
     ["aspect survives", "I've read the Bible", "я прочитал эту книгу", "I've finished it"],
     ["a bare noun of time is a duration", "is \"waited for an hour\"", "ждал час", "I waited an hour"],
-    ["related languages are read as what they are", "Ukrainian \"час\" is time", "шли два дня", "we walked for two days"]
+    ["related languages are read as what they are", "Ukrainian \"час\" is time", "шли два дня", "we walked for two days"],
+    // "I'll have to try a bit" came back as "Я попробую немного": the obligation gone.
+    ["an obligation stays an obligation", "never a plain \"Я немного подожду\"", "мне придётся подождать", "I'll have to wait a bit"]
 ];
 for (const [name, phrase, russian, english] of RUSSIAN_RULES) {
     const out = { name: "outgoing", text: await promptFor("sent", russian, "[ru] translation") };
@@ -404,6 +406,19 @@ for (const [name, phrase] of RUSSIAN_RULES) {
     absent(`${name}: not sent with a message that has nothing of it`, OUT, phrase);
     absent(`${name}: nor coming in`, IN, phrase);
 }
+// "have to" and "need" are an obligation, and brought the aspect rule, which teaches "have" as a finished action.
+const ASPECT = "I've read the Bible";
+absent("\"have to\" brings no rule on aspect", { name: "incoming into Russian", text: await promptFor("received", "I'll have to ask him first", "[en] мне придётся сначала спросить его") }, ASPECT);
+absent("nor does \"need\"", { name: "incoming into Russian", text: await promptFor("received", "I need to go now", "[en] мне нужно идти") }, ASPECT);
+check("while a perfect still does", { name: "incoming into Russian", text: await promptFor("received", "I have finished it", "[en] я это закончил") }, ASPECT);
+check("and so does \"agreed\"", { name: "incoming into Russian", text: await promptFor("received", "they agreed in the end", "[en] в итоге они согласились") }, ASPECT);
+settings.receivedLanguage = "Spanish";
+absent("an obligation: not into a language with no Russian in sight", { name: "incoming into Spanish", text: await promptFor("received", "I'll have to wait a bit", "[en] tendré que esperar un poco") }, "An obligation stays an obligation");
+settings.receivedLanguage = "Russian";
+// "wait for the title of owner of…" came back as "wait until the owner of… turns up": the title dropped.
+check("an odd but whole phrase keeps what it names", IN, "a phrase that reads oddly but is whole keeps everything it names");
+absent("which is the incoming prompt's licence only", OUT, "a phrase that reads oddly but is whole");
+
 // "у тебя появится больше времени" went into Japanese with a 君 nobody says there.
 const UNSAID = "leave \"you\" unsaid";
 const MORE_TIME = "надеюсь, у тебя появится больше времени";

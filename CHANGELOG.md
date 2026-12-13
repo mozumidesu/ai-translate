@@ -21,6 +21,20 @@ when `release` moves.
   read it there anyway. The key goes back behind its last four characters when
   you press the eye again or close the settings.
 
+### Fixed
+
+- **A translation keeps an obligation.** "I'll have to wait" could come back
+  into Russian as a plain "я подожду", which only says what will happen, and
+  "придётся" go out as a plain "I'll". Both are now told to stay an
+  obligation, and such a message no longer brings the rule on finished
+  actions, which took the "have" of "have to" for one.
+- **A phrase that reads oddly is still translated whole.** Translating a
+  message from the right-click menu could drop a word from an awkward but
+  complete phrase and guess at a smoother sentence about something else:
+  "wait for the title of owner of…" came back as waiting for the owner to
+  turn up. It is now told that working out what chat means is for words that
+  are missing or misspelt, never for words that are there.
+
 ## 0.3.0a
 
 Released on 6 December 2026.

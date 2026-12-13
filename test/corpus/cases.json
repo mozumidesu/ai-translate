@@ -1939,5 +1939,73 @@
       }
     ],
     "group": "names-borrowings"
+  },
+  {
+    "id": "an-odd-phrase-keeps-what-it-names",
+    "why": "came back as \"Я попробую немного и подожду, когда появится владелец лучшего интегрированного переводчика\": the obligation gone, and the title dropped so that an odd but whole phrase would read smoothly. The English was the plugin's own, sent from \"Чуть мне придётся постараться и подождать для звания владельца лучшего интегрированного переводчика\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I'll have to try a bit and wait for the title of owner of the best integrated translator.",
+    "must": [],
+    "mustNot": [
+      "появится",
+      "появления"
+    ],
+    "anyOf": [
+      [
+        "звани",
+        "титул"
+      ],
+      [
+        "придётся",
+        "придется",
+        "нужно",
+        "надо",
+        "должен",
+        "должна",
+        "предстоит"
+      ]
+    ],
+    "group": "obligation"
+  },
+  {
+    "id": "an-obligation-stays-into-russian",
+    "why": "the obligation alone, in an ordinary sentence: \"I'll have to\" must not come back as a plain \"я подожду\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I'll have to wait a bit longer, the shop opens at ten",
+    "must": [],
+    "mustNot": [],
+    "anyOf": [
+      [
+        "придётся",
+        "придется",
+        "нужно",
+        "надо",
+        "должен",
+        "должна",
+        "предстоит"
+      ]
+    ],
+    "group": "obligation"
+  },
+  {
+    "id": "an-obligation-stays-into-english",
+    "why": "the same going out: \"придётся\" is \"I'll have to\", never a plain \"I'll wait\"",
+    "kind": "sent",
+    "to": "English",
+    "text": "мне придётся ещё немного подождать, магазин откроется в десять",
+    "must": [],
+    "mustNot": [],
+    "anyOf": [
+      [
+        "have to",
+        "need to",
+        "gotta",
+        "have got to",
+        "going to have"
+      ]
+    ],
+    "group": "obligation"
   }
 ]
