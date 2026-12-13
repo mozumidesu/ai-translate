@@ -7,7 +7,9 @@
  * PowerShell the Windows installer and curl or wget the macOS and Linux one,
  * sends a browser to the page with the commands, and tells anything else both
  * commands rather than guess. Whatever answers, no cache may keep it for
- * another system. Every other path is the assets' own answer, untouched.
+ * another system. Every other path is the assets' own answer, untouched, but
+ * for a browser opening one with nothing behind it: that is shown zolatau.com's
+ * 404 page, with what it names from the root asked of zolatau.com.
  *
  * Run it from the plugin folder:  node test/worker.mjs
  */
@@ -173,6 +175,121 @@ for (const path of ["/installer", "/install.txt", "/testing/install", "/x/instal
 {
     const response = await get("/build.json", agents["Windows PowerShell 5.1"]);
     check("/build.json: left to the assets", response.status === 200 && (await response.text()) === "{}");
+}
+
+// An address with nothing behind it. A browser is shown zolatau.com's own 404
+// page, as zolatau.com serves it at /404, with every path from the root pointed
+// there, since this host has none of its styles, fonts or script; the page's
+// links within itself stay. Anything else, or a zolatau.com that does not
+// answer with that page, gets the assets' plain 404.
+const LOST = `<!doctype html>
+<html lang="en" data-zl-theme="dark">
+<head>
+<title>Page not found</title>
+<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/dela-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/site.css">
+<script src="/assets/js/site.js" defer></script>
+</head>
+<body data-page="lost">
+<svg><symbol id="i-arrow"></symbol></svg><a class="skip" href="#main">Skip to content</a>
+<div class="dune"><img class="d" alt="" data-src="far-day"></div>
+<main id="main"><svg><use href="#i-arrow"/></svg><a class="btn" data-link="home" href="https://zolatau.com/">Home page</a></main>
+</body>
+</html>
+`;
+const zolatau = { status: 200, type: "text/html; charset=utf-8", body: LOST, fail: false };
+const fetched = [];
+globalThis.fetch = async (url, init) => {
+    fetched.push({ url: String(url), accept: new Headers(init?.headers).get("Accept") });
+    if (zolatau.fail) throw new TypeError("fetch failed");
+    return new Response(zolatau.body, { status: zolatau.status, headers: { "Content-Type": zolatau.type } });
+};
+const NAVIGATE = "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8";
+
+async function open(path, agent, init = {}) {
+    fetched.length = 0;
+    return get(path, agent, init);
+}
+
+async function plain(name, response) {
+    check(`${name}: 404`, response.status === 404, response.status);
+    check(`${name}: the assets' own answer`, (await response.text()) === "Not Found");
+    check(`${name}: not dressed as a page`, !/^text\/html/.test(response.headers.get("Content-Type") || ""), response.headers.get("Content-Type"));
+}
+
+for (const path of ["/something", "/404", "/testing/nothing", "/builds/something", "/vencord-0000000-ait-0000000/renderer.js", "/install.txt"]) {
+    for (const who of ["Chrome", "Firefox", "Safari"]) {
+        const name = `${path} opened in ${who}`;
+        const response = await open(path, agents[who], { headers: { "Accept": NAVIGATE } });
+        const body = await response.text();
+        check(`${name}: 404`, response.status === 404, response.status);
+        check(`${name}: a page`, response.headers.get("Content-Type") === "text/html; charset=utf-8", response.headers.get("Content-Type"));
+        check(`${name}: zolatau.com's own, asked once`, fetched.length === 1 && fetched[0].url === "https://zolatau.com/404"
+            && /text\/html/.test(fetched[0].accept || ""), JSON.stringify(fetched));
+        check(`${name}: whole`, body.includes("<title>Page not found</title>") && body.includes('data-page="lost"') && body.trimEnd().endsWith("</html>"));
+        check(`${name}: its styles, fonts, script and icon from zolatau.com`,
+            body.includes('<link rel="stylesheet" href="https://zolatau.com/assets/css/site.css">')
+            && body.includes('<script src="https://zolatau.com/assets/js/site.js" defer>')
+            && body.includes('href="https://zolatau.com/assets/fonts/dela-latin.woff2"')
+            && body.includes('<link rel="icon" href="https://zolatau.com/assets/img/favicon.svg"'));
+        check(`${name}: no path from the root left for this host`, !/\s(?:href|src)="\/(?!\/)/.test(body), body.match(/\s(?:href|src)="\/[^"]*"/)?.[0]);
+        check(`${name}: links within the page kept`, body.includes('href="#main"') && body.includes('<use href="#i-arrow"/>')
+            && body.includes('data-src="far-day"') && body.includes('href="https://zolatau.com/">Home page'));
+        check(`${name}: kept by no cache`, /\bno-store\b/.test(response.headers.get("Cache-Control") || ""), response.headers.get("Cache-Control"));
+    }
+}
+
+// Installers, the updater and scripts ask for no page, and read the plain 404.
+for (const [who, accept] of [["curl", "*/*"], ["Windows PowerShell 5.1", null], ["PowerShell 7", null], ["wget", "*/*"], ["Python", "*/*"], ["empty", "application/json"]]) {
+    const name = `/vencord-0000000-ait-0000000/renderer.js for ${who}`;
+    const response = await open("/vencord-0000000-ait-0000000/renderer.js", agents[who], accept ? { headers: { "Accept": accept } } : {});
+    await plain(name, response);
+    check(`${name}: zolatau.com not asked`, fetched.length === 0);
+}
+{
+    const response = await open("/something", agents.Chrome, { method: "HEAD", headers: { "Accept": NAVIGATE } });
+    check("HEAD /something in Chrome: 404", response.status === 404, response.status);
+    check("HEAD /something in Chrome: zolatau.com not asked", fetched.length === 0);
+}
+{
+    const response = await open("/something", agents.Chrome, { method: "POST", body: "x", headers: { "Accept": NAVIGATE } });
+    await plain("POST /something in Chrome", response);
+}
+
+// When zolatau.com cannot hand over its page, the plain 404 still goes out.
+for (const [why, set] of [
+    ["unreachable", () => { zolatau.fail = true; }],
+    ["answering 502", () => { zolatau.status = 502; }],
+    ["answering with no page", () => { zolatau.type = "text/plain"; }],
+]) {
+    set();
+    const name = `/something in Chrome, zolatau.com ${why}`;
+    const response = await open("/something", agents.Chrome, { headers: { "Accept": NAVIGATE } });
+    await plain(name, response);
+    check(`${name}: zolatau.com was asked`, fetched.length === 1);
+    Object.assign(zolatau, { status: 200, type: "text/html; charset=utf-8", fail: false });
+}
+// Should zolatau.com one day answer /404 with a 404 status, its page is still the page.
+{
+    zolatau.status = 404;
+    const response = await open("/something", agents.Chrome, { headers: { "Accept": NAVIGATE } });
+    check("/something in Chrome, zolatau.com's /404 a 404 itself: still its page", response.status === 404
+        && (await response.text()).includes('data-page="lost"'));
+    zolatau.status = 200;
+}
+
+// What exists is never touched, and /install still sends a browser to the commands.
+{
+    const response = await open("/build.json", agents.Chrome, { headers: { "Accept": NAVIGATE } });
+    check("/build.json opened in Chrome: the file", response.status === 200 && (await response.text()) === "{}");
+    check("/build.json opened in Chrome: zolatau.com not asked", fetched.length === 0);
+}
+for (const path of ["/install", "/builds/install"]) {
+    const response = await open(path, agents.Chrome, { headers: { "Accept": NAVIGATE } });
+    check(`${path} opened in Chrome: 302 to the install page`, response.status === 302
+        && response.headers.get("Location") === "https://zolatau.com/discord/#install", response.status);
+    check(`${path} opened in Chrome: zolatau.com not asked`, fetched.length === 0);
 }
 
 console.log(`${passed} passed, ${failed} failed`);
