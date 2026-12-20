@@ -223,6 +223,51 @@ check("nor in a browser, where it goes to the message's own address",
 check("a new message there is still caught",
     outgoingChannel("POST", "https://discord.com/api/v9/channels/123/messages") === "123");
 
+// --- repeated clicks on an incoming message ---
+// Run the desktop message handler with a provider response held open, without
+// loading Discord or making a real request.
+{
+    const source = await readFile(join(plugin, "index.tsx"), "utf8");
+    const start = source.indexOf("function getMessageContent(");
+    const end = source.indexOf("async function explainMessage(", start);
+    if (start < 0 || end < 0) throw new Error("Cannot find the desktop translation action");
+    const { code } = esbuild.transformSync(source.slice(start, end), { loader: "ts" });
+    const loadTranslate = new Function(
+        "isJustAName", "UserStore", "collectContext", "translate", "showUnderMessage", "notify",
+        code + "\nreturn translateMessage;"
+    );
+    const requests = [];
+    const shown = [];
+    const notices = [];
+    const translateMessage = loadTranslate(
+        () => false, { getCurrentUser: () => ({ id: "reader" }) }, () => "",
+        (_kind, text) => new Promise((resolve, reject) => requests.push({ text, resolve, reject })),
+        (...args) => shown.push(args), (...args) => notices.push(args)
+    );
+    const message = { id: "123", channel_id: "456", content: "Bonjour", author: { id: "writer" } };
+    const first = translateMessage(message);
+    const duplicate = translateMessage(message);
+    const other = translateMessage({ ...message, id: "124", content: "Salut" });
+    check("two clicks during one translation ask once for that message",
+        requests.filter(request => request.text === "Bonjour").length === 1);
+    check("a different message can translate at the same time",
+        requests.filter(request => request.text === "Salut").length === 1);
+    for (const request of requests) request.resolve({ text: "Hello" });
+    await Promise.all([first, duplicate, other]);
+    check("a repeated click only displays the answer once",
+        shown.filter(([id]) => id === message.id).length === 1);
+
+    const failOnce = translateMessage(message);
+    requests.at(-1).reject(new Error("network unavailable"));
+    await failOnce;
+    check("the failure is shown once", notices.length === 1);
+    const requestCount = requests.length;
+    const retry = translateMessage(message);
+    check("a failed request does not block retrying", requests.length === requestCount + 1);
+    requests.at(-1).resolve({ text: "Hello again" });
+    await retry;
+}
+
 // --- the headings, in a page shaped like Vencord's plugin window ---
 
 class Text {

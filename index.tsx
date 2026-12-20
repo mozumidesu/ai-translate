@@ -268,9 +268,16 @@ function getMessageContent(message: Message) {
     return message.content || message.messageSnapshots?.[0]?.message.content || "";
 }
 
+// Only one request per message snapshot while the incoming translation is pending.
+const translatingMessages = new Set<string>();
+
 async function translateMessage(message: Message) {
     const content = getMessageContent(message);
     if (!content) return;
+
+    const pending = `${message.id}:${content}`;
+    if (translatingMessages.has(pending)) return;
+    translatingMessages.add(pending);
 
     try {
         // Someone's name on its own: the translation of a name is the name.
@@ -286,6 +293,8 @@ async function translateMessage(message: Message) {
         showUnderMessage(message.id, await translate("received", content, context, mine));
     } catch (e) {
         notify(e, "failure");
+    } finally {
+        translatingMessages.delete(pending);
     }
 }
 
