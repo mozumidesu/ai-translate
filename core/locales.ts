@@ -39,6 +39,7 @@ const en: Strings = {
     "apiKey.keepHidden": "Keep it hidden",
 
     "model.name": "Model",
+    "model.recommended": "Recommended model",
     "model.desc": "Check the provider's current model list and pick a small, fast one: translation needs speed, not reasoning power",
 
     "baseUrl.name": "Base URL",
@@ -261,6 +262,7 @@ const ru: Strings = {
     "apiKey.keepHidden": "Оставить скрытым",
 
     "model.name": "Модель",
+    "model.recommended": "Рекомендуемая модель",
     "model.desc": "Посмотрите актуальный список моделей провайдера и выберите небольшую и быструю: переводу нужна скорость, а не глубина рассуждений",
 
     "baseUrl.name": "Адрес API",
@@ -481,6 +483,7 @@ const uk: Strings = {
     "apiKey.keepHidden": "Залишити схованим",
 
     "model.name": "Модель",
+    "model.recommended": "Рекомендована модель",
     "model.desc": "Подивіться актуальний перелік моделей провайдера й оберіть невелику та швидку: перекладу потрібна швидкість, а не глибина міркувань",
 
     "baseUrl.name": "Адреса API",
@@ -701,6 +704,7 @@ const ro: Strings = {
     "apiKey.keepHidden": "Las-o ascunsă",
 
     "model.name": "Model",
+    "model.recommended": "Model recomandat",
     "model.desc": "Verifică lista actuală de modele a furnizorului și alege unul mic și rapid: traducerea are nevoie de viteză, nu de putere de raționament",
 
     "baseUrl.name": "Adresă API",
@@ -918,6 +922,7 @@ const de: Strings = {
     "apiKey.showWhy": "Er bleibt in den Plugin-Einstellungen sichtbar, bis du ihn verbirgst oder sie schließt. Wenn du nicht gerade selbst dort auf das Auge gedrückt hast, lass ihn verborgen: Vielleicht fragt ein anderes Plugin danach.",
     "apiKey.keepHidden": "Verborgen lassen",
     "model.name": "Modell",
+    "model.recommended": "Empfohlenes Modell",
     "model.desc": "Sieh dir die aktuelle Modellliste des Anbieters an und nimm ein kleines, schnelles Modell: Übersetzen braucht Tempo, keine Denkleistung",
     "baseUrl.name": "API-Adresse",
     "baseUrl.desc": "Adresse einer beliebigen OpenAI-kompatiblen API ohne den Teil /chat/completions, zum Beispiel https://openrouter.ai/api/v1 oder https://api.openai.com/v1",
@@ -1123,6 +1128,7 @@ const es: Strings = {
     "apiKey.showWhy": "Quedará a la vista en los ajustes del plugin hasta que la ocultes o los cierres. Si no acabas de pulsar tú el ojo ahí, déjala oculta: puede que otro plugin la esté pidiendo.",
     "apiKey.keepHidden": "Dejarla oculta",
     "model.name": "Modelo",
+    "model.recommended": "Modelo recomendado",
     "model.desc": "Consulta la lista actual de modelos del proveedor y elige uno pequeño y rápido: traducir necesita velocidad, no capacidad de razonamiento",
     "baseUrl.name": "Dirección de la API",
     "baseUrl.desc": "Dirección de cualquier API compatible con OpenAI, sin la parte /chat/completions, por ejemplo https://openrouter.ai/api/v1 o https://api.openai.com/v1",
@@ -1328,6 +1334,7 @@ const fr: Strings = {
     "apiKey.showWhy": "Elle restera visible dans les réglages du plugin jusqu'à ce que vous la masquiez ou les fermiez. Si vous n'avez pas vous-même cliqué sur l'œil à l'instant, laissez-la masquée : un autre plugin la demande peut-être.",
     "apiKey.keepHidden": "La laisser masquée",
     "model.name": "Modèle",
+    "model.recommended": "Modèle recommandé",
     "model.desc": "Consultez la liste actuelle des modèles du fournisseur et prenez-en un petit et rapide : la traduction demande de la vitesse, pas de la puissance de raisonnement",
     "baseUrl.name": "Adresse de l'API",
     "baseUrl.desc": "Adresse de n'importe quelle API compatible OpenAI, sans la partie /chat/completions, par exemple https://openrouter.ai/api/v1 ou https://api.openai.com/v1",
@@ -1533,6 +1540,7 @@ const pt: Strings = {
     "apiKey.showWhy": "Ela ficará visível nas configurações do plugin até você ocultá-la ou fechá-las. Se você não acabou de clicar no olho ali, deixe-a oculta: outro plugin pode estar pedindo por ela.",
     "apiKey.keepHidden": "Deixar oculta",
     "model.name": "Modelo",
+    "model.recommended": "Modelo recomendado",
     "model.desc": "Veja a lista atual de modelos do provedor e escolha um pequeno e rápido: traduzir precisa de velocidade, não de capacidade de raciocínio",
     "baseUrl.name": "Endereço da API",
     "baseUrl.desc": "Endereço de qualquer API compatível com OpenAI, sem a parte /chat/completions, por exemplo https://openrouter.ai/api/v1 ou https://api.openai.com/v1",
@@ -1738,6 +1746,7 @@ const ja: Strings = {
     "apiKey.showWhy": "隠すか設定を閉じるまで、プラグイン設定に表示されたままになります。いま自分でそこの目のボタンを押したのでなければ、表示しないでください。ほかのプラグインが求めているおそれがあります。",
     "apiKey.keepHidden": "表示しない",
     "model.name": "モデル",
+    "model.recommended": "推奨モデル",
     "model.desc": "プロバイダーの最新モデル一覧を確認し、小さくて速いものを選んでください。翻訳に必要なのは速さで、推論力ではありません",
     "baseUrl.name": "API アドレス",
     "baseUrl.desc": "OpenAI 互換の API ならどれでも使えます。アドレスに /chat/completions は含めません。例: https://openrouter.ai/api/v1、https://api.openai.com/v1",
@@ -1943,6 +1952,7 @@ const zh: Strings = {
     "apiKey.showWhy": "它会一直显示在插件设置中，直到你将其隐藏或关闭设置。如果你刚才没有亲自点那里的眼睛图标，请保持隐藏：可能是其他插件在索取它。",
     "apiKey.keepHidden": "保持隐藏",
     "model.name": "模型",
+    "model.recommended": "推荐模型",
     "model.desc": "查看服务商当前的模型列表，挑一个小而快的：翻译需要的是速度，不是推理能力",
     "baseUrl.name": "API 地址",
     "baseUrl.desc": "任何兼容 OpenAI 的 API 的地址，不含 /chat/completions 部分，例如 https://openrouter.ai/api/v1 或 https://api.openai.com/v1",
@@ -2148,6 +2158,7 @@ const th: Strings = {
     "apiKey.showWhy": "คีย์จะแสดงอยู่ในการตั้งค่าปลั๊กอินจนกว่าคุณจะซ่อนหรือปิดการตั้งค่า ถ้าคุณไม่ได้กดรูปตาตรงนั้นเองเมื่อสักครู่ ให้ซ่อนไว้ เพราะอาจเป็นปลั๊กอินอื่นที่ขอคีย์นี้",
     "apiKey.keepHidden": "ซ่อนไว้",
     "model.name": "โมเดล",
+    "model.recommended": "โมเดลที่แนะนำ",
     "model.desc": "ดูรายการโมเดลล่าสุดของผู้ให้บริการ แล้วเลือกตัวที่เล็กและเร็ว การแปลต้องการความเร็ว ไม่ใช่ความสามารถในการให้เหตุผล",
     "model.refresh": "รีเฟรชรายการ",
     "model.loading": "กำลังโหลดโมเดล…",
@@ -2353,6 +2364,7 @@ const vi: Strings = {
     "apiKey.showWhy": "Khoá sẽ hiện trong cài đặt của tiện ích cho đến khi bạn ẩn nó hoặc đóng cài đặt. Nếu bạn không vừa tự bấm vào hình con mắt ở đó, hãy để ẩn: có thể một tiện ích khác đang đòi khoá này.",
     "apiKey.keepHidden": "Để ẩn",
     "model.name": "Mô hình",
+    "model.recommended": "Mô hình được đề xuất",
     "model.desc": "Xem danh sách mô hình hiện có của nhà cung cấp và chọn một mô hình nhỏ, nhanh: dịch cần tốc độ chứ không cần khả năng suy luận",
     "model.refresh": "Tải lại danh sách",
     "model.loading": "Đang tải mô hình…",
@@ -2558,6 +2570,7 @@ const tr: Strings = {
     "apiKey.showWhy": "Siz gizleyene ya da ayarları kapatana kadar eklenti ayarlarında görünür kalır. Göze az önce orada kendiniz basmadıysanız gizli bırakın: Onu başka bir eklenti istiyor olabilir.",
     "apiKey.keepHidden": "Gizli bırak",
     "model.name": "Model",
+    "model.recommended": "Önerilen model",
     "model.desc": "Sağlayıcının güncel model listesine bakıp küçük ve hızlı bir model seçin: çeviri hız ister, akıl yürütme gücü değil",
     "model.refresh": "Listeyi yenile",
     "model.loading": "Modeller yükleniyor…",
@@ -2766,6 +2779,7 @@ const id: Strings = {
     "apiKey.keepHidden": "Biarkan tersembunyi",
 
     "model.name": "Model",
+    "model.recommended": "Model yang direkomendasikan",
     "model.desc": "Periksa daftar model terbaru dari penyedia dan pilih yang kecil dan cepat: terjemahan butuh kecepatan, bukan kemampuan bernalar",
 
     "baseUrl.name": "URL dasar",
@@ -2986,6 +3000,7 @@ const ar: Strings = {
     "apiKey.keepHidden": "إبقاؤه مخفيًا",
 
     "model.name": "النموذج",
+    "model.recommended": "النموذج الموصى به",
     "model.desc": "راجع قائمة النماذج الحالية لدى المزوّد واختر نموذجًا سريعًا، فالترجمة تحتاج إلى السرعة لا إلى قدرة الاستدلال",
 
     "baseUrl.name": "عنوان URL الأساسي",
@@ -3206,6 +3221,7 @@ const ko: Strings = {
     "apiKey.keepHidden": "숨겨 두기",
 
     "model.name": "모델",
+    "model.recommended": "추천 모델",
     "model.desc": "제공자의 최신 모델 목록에서 작고 빠른 모델을 고르세요. 번역에는 추론 능력보다 속도가 중요합니다",
 
     "baseUrl.name": "기본 주소",

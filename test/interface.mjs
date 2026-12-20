@@ -223,6 +223,160 @@ check("nor in a browser, where it goes to the message's own address",
 check("a new message there is still caught",
     outgoingChannel("POST", "https://discord.com/api/v9/channels/123/messages") === "123");
 
+// --- recommended model marker before/after the provider list loads ---
+{
+    const source = await readFile(join(plugin, "ui/ModelPicker.tsx"), "utf8");
+    const { code } = esbuild.transformSync(source, { loader: "tsx", format: "cjs" });
+    const children = (node) => !node || typeof node !== "object"
+        ? [] : [node, ...(node.children ?? []).flat(Infinity).flatMap(children)];
+    let currentPicker;
+    const React = {
+        createElement: (type, props, ...children) => ({ type, props: props ?? {}, children })
+    };
+    const imports = {
+        "@components/Button": { Button: "Button" },
+        "@components/Heading": { Heading: "Heading" },
+        "@components/Paragraph": { Paragraph: "Paragraph" },
+        "@utils/margins": { Margins: { bottom8: "" } },
+        "@webpack/common": {
+            TextInput: "TextInput", SearchableSelect: "SearchableSelect",
+            useState: (...args) => currentPicker.hooks.useState(...args),
+            useRef: (...args) => currentPicker.hooks.useRef(...args),
+            useEffect: (...args) => currentPicker.hooks.useEffect(...args)
+        },
+        "../core/locales": { t: key => key },
+        "../core/providers": { FREE_MODELS: {} },
+        "../core/slots": {
+            checkKey: () => currentPicker.checkKey(),
+            hasKey: slot => slot.keyed, modelOf: slot => slot.model
+        }
+    };
+    const module = { exports: {} };
+    new Function("require", "module", "exports", "React", code)(
+        name => imports[name], module, module.exports, React
+    );
+    function picker() {
+        let ticks = 0, lastDeps, loadEffect, cleanup, calls = 0, answer;
+        const memo = [];
+        const hooks = {
+            useState(value) {
+                const stateId = ticks++;
+                if (!(stateId in memo)) memo[stateId] = value;
+                return [memo[stateId], next => memo[stateId] = next];
+            },
+            useRef(value) {
+                const stateId = ticks++;
+                if (!(stateId in memo)) memo[stateId] = { current: value };
+                return memo[stateId];
+            },
+            useEffect(effect, deps) {
+                if (!lastDeps || deps.some((d, j) => d !== lastDeps[j])) loadEffect = effect;
+                lastDeps = deps;
+            }
+        };
+        const frame = {
+            hooks,
+            checkKey() { calls++; return new Promise(resolve => answer = resolve); }
+        };
+        const render = (slot, onChoose = () => {}, onVerdict = () => {}) => {
+            ticks = 0;
+            currentPicker = frame;
+            try {
+                const result = module.exports.ModelPicker({ slot, revision: slot.revision ?? 1, onChoose, onVerdict });
+                if (loadEffect) {
+                    cleanup?.();
+                    const effect = loadEffect;
+                    loadEffect = undefined;
+                    cleanup = effect();
+                }
+                return children(result);
+            } finally {
+                currentPicker = undefined;
+            }
+        };
+        return { render, unmount: () => cleanup?.(), answer: value => answer(value), calls: () => calls };
+    }
+    const model = "openai/gpt-oss-120b";
+    const primary = { id: "main", provider: "groq", model, keyed: false };
+    const marker = nodes => nodes.find(n => n.props["aria-label"] === "model.recommended");
+    const main = picker();
+    const backup = picker();
+    const mainNodes = main.render(primary);
+    const backupNodes = backup.render({ ...primary, id: "backup1" });
+    check("the default primary model has a star without a key", !!marker(mainNodes));
+    check("the default backup model has a star without a key", !!marker(backupNodes));
+    const input = backupNodes.find(n => n.type === "TextInput");
+    const changes = [];
+    backup.render({ ...primary, id: "backup1" }, value => changes.push(value))
+        .find(n => n.type === "TextInput").props.onChange("a-custom-model");
+    check("the input uses the raw model id and adding a badge does not change edits",
+        input?.props.value === model && changes[0] === "a-custom-model");
+    check("a missing key never requests provider models", !main.calls() && !backup.calls());
+    check("a provider with no preset, a custom model or a blank value stays unstarred",
+        !marker(main.render({ ...primary, provider: "openai" }))
+        && !marker(main.render({ ...primary, model: "custom" }))
+        && !marker(main.render({ ...primary, model: "" })));
+    const keyed = picker();
+    const fetching = { ...primary, keyed: true };
+    check("the star remains visible while the provider list loads", !!marker(keyed.render(fetching)));
+    keyed.answer({ verdict: "ok", models: ["another", model] });
+    await Promise.resolve();
+    const loaded = keyed.render(fetching);
+    const options = loaded.find(n => n.type === "SearchableSelect")?.props.options ?? [];
+    check("a loaded list has one star on its first suggested option, not on the input",
+        !marker(loaded) && options[0]?.value === model && options[0]?.label === model + " ★"
+        && options.filter(o => o.label.includes("★")).length === 1);
+
+    const primaryLoading = picker();
+    const backupLoading = picker();
+    const backupProps = { ...fetching, id: "backup1" };
+    primaryLoading.render(fetching);
+    backupLoading.render(backupProps);
+    primaryLoading.answer({ verdict: "ok", models: [model, "main-only"] });
+    backupLoading.answer({ verdict: "ok", models: [model, "backup-only"] });
+    await Promise.resolve();
+    const optionIds = nodes => nodes.find(n => n.type === "SearchableSelect")?.props.options.map(o => o.value) ?? [];
+    check("simultaneous provider slots each keep their own model list",
+        optionIds(primaryLoading.render(fetching)).includes("main-only")
+        && optionIds(backupLoading.render(backupProps)).includes("backup-only"));
+
+    const switching = picker();
+    switching.render(fetching);
+    const withoutKey = { ...primary, provider: "openai" };
+    switching.render(withoutKey);
+    switching.answer({ verdict: "ok", models: [model, "must-not-resurface"] });
+    await Promise.resolve();
+    check("changing to a provider without a key invalidates the old model list",
+        !optionIds(switching.render(withoutKey)).includes("must-not-resurface"));
+
+    const mainReverse = picker(), backupReverse = picker();
+    mainReverse.render(fetching);
+    backupReverse.render(backupProps);
+    backupReverse.answer({ verdict: "ok", models: [model, "backup-first"] });
+    await Promise.resolve();
+    mainReverse.answer({ verdict: "ok", models: [model, "main-second"] });
+    await Promise.resolve();
+    check("both slots keep their lists when the backup responds first",
+        optionIds(mainReverse.render(fetching)).includes("main-second")
+        && optionIds(backupReverse.render(backupProps)).includes("backup-first"));
+
+    const removing = picker(), resultAfterRemoval = [];
+    removing.render(backupProps, value => resultAfterRemoval.push(value), value => resultAfterRemoval.push(value));
+    removing.unmount();
+    removing.answer({ verdict: "ok", models: ["unexpected-selection"] });
+    await Promise.resolve();
+    check("removing a slot ignores late validation and model changes", !resultAfterRemoval.length);
+
+    const clearing = picker(), selectedAfterClear = [];
+    clearing.render(fetching, value => selectedAfterClear.push(value));
+    clearing.render({ ...fetching, keyed: false, revision: 2 });
+    clearing.answer({ verdict: "ok", models: ["unexpected-selection"] });
+    await Promise.resolve();
+    check("clearing the key in the same slot prevents stale auto-selection", !selectedAfterClear.length);
+
+
+}
+
 // --- repeated clicks on an incoming message ---
 // Run the desktop message handler with a provider response held open, without
 // loading Discord or making a real request.
@@ -266,6 +420,47 @@ check("a new message there is still caught",
     check("a failed request does not block retrying", requests.length === requestCount + 1);
     requests.at(-1).resolve({ text: "Hello again" });
     await retry;
+
+    const textBeforeEdit = { ...message, content: "Bonjour avant la modification" };
+    const textAfterEdit = { ...message, content: "Bonjour après la modification" };
+    const stale = translateMessage(textBeforeEdit);
+    const staleRequest = requests.at(-1);
+    const latest = translateMessage(textAfterEdit);
+    requests.at(-1).resolve({ text: "After edit" });
+    await latest;
+    const displayedCount = shown.length;
+    staleRequest.resolve({ text: "Before edit" });
+    await stale;
+    check("a late response cannot overwrite the translation after editing",
+        shown.length === displayedCount && shown.at(-1)?.[1].text === "After edit");
+
+    const failingStale = translateMessage(textBeforeEdit);
+    const failingStaleRequest = requests.at(-1);
+    const replacing = translateMessage(textAfterEdit);
+    const failureCount = notices.length;
+    failingStaleRequest.reject(new Error("superseded network request"));
+    await failingStale;
+    check("a superseded error does not emit a failure notification", notices.length === failureCount);
+    requests.at(-1).resolve({ text: "The current translation" });
+    await replacing;
+    check("a superseded request cannot clear the current request",
+        shown.at(-1)?.[1].text === "The current translation");
+
+    const beforeRevert = requests.length;
+    const original = translateMessage(textBeforeEdit);
+    const originalRequest = requests.at(-1);
+    const editedAgain = translateMessage(textAfterEdit);
+    const editedRequest = requests.at(-1);
+    await translateMessage(textBeforeEdit);
+    check("a revert reuses the pending translation for the same text",
+        requests.length === beforeRevert + 2);
+    const beforeResults = shown.length;
+    editedRequest.resolve({ text: "Superseded after revert" });
+    await editedAgain;
+    originalRequest.resolve({ text: "Reverted translation" });
+    await original;
+    check("only the user’s latest chosen version is displayed after a revert",
+        shown.length === beforeResults + 1 && shown.at(-1)?.[1].text === "Reverted translation");
 }
 
 // --- the headings, in a page shaped like Vencord's plugin window ---

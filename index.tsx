@@ -269,15 +269,25 @@ function getMessageContent(message: Message) {
 }
 
 // Only one request per message snapshot while the incoming translation is pending.
-const translatingMessages = new Set<string>();
+const translatingMessages = new Map<string, object>();
+// An older snapshot must not overwrite the latest translation for this message.
+const latestTranslation = new Map<string, object>();
 
 async function translateMessage(message: Message) {
     const content = getMessageContent(message);
     if (!content) return;
 
     const pending = `${message.id}:${content}`;
-    if (translatingMessages.has(pending)) return;
-    translatingMessages.add(pending);
+    const existing = translatingMessages.get(pending);
+    if (existing) {
+        latestTranslation.set(message.id, existing);
+        return;
+    }
+
+    const request = {};
+    translatingMessages.set(pending, request);
+    latestTranslation.set(message.id, request);
+    const isLatest = () => latestTranslation.get(message.id) === request;
 
     try {
         // Someone's name on its own: the translation of a name is the name.
@@ -290,11 +300,13 @@ async function translateMessage(message: Message) {
         const mine = message.author?.id === UserStore.getCurrentUser()?.id;
         const context = collectContext(message.channel_id, message.id, author, { kind: "received", text: content, mine });
 
-        showUnderMessage(message.id, await translate("received", content, context, mine));
+        const result = await translate("received", content, context, mine);
+        if (isLatest()) showUnderMessage(message.id, result);
     } catch (e) {
-        notify(e, "failure");
+        if (isLatest()) notify(e, "failure");
     } finally {
         translatingMessages.delete(pending);
+        if (isLatest()) latestTranslation.delete(message.id);
     }
 }
 

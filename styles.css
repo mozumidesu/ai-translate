@@ -308,6 +308,23 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     color: var(--text-danger, var(--status-danger));
 }
 
+/* No provider list yet: keep the recommended marker out of the editable value. */
+.vc-aitrans-model-input {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.vc-aitrans-model-input > :first-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.vc-aitrans-model-input > span {
+    flex: none;
+    color: var(--text-normal);
+}
+
 /* ── the buttons under the model chooser ── */
 
 .vc-aitrans-model-actions {

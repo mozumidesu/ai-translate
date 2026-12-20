@@ -17,7 +17,7 @@ import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { Margins } from "@utils/margins";
-import { SearchableSelect, TextInput, useEffect, useState } from "@webpack/common";
+import { SearchableSelect, TextInput, useEffect, useRef, useState } from "@webpack/common";
 
 import { t } from "../core/locales";
 import { FREE_MODELS, KeyVerdict } from "../core/providers";
@@ -62,9 +62,6 @@ type State = "noKey" | "loading" | "list" | "known" | "badKey" | "blocked" | "fa
  */
 export type Verdict = KeyVerdict | "notAKey";
 
-/** Only the newest request may change what is on screen. */
-let request = 0;
-
 export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
     slot: Slot;
     /** Bumped when the key or the address is finished, to ask again. */
@@ -79,9 +76,11 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
 
     const [models, setModels] = useState<string[]>([]);
     const [state, setState] = useState<State>(keyed ? "loading" : "noKey");
+    // Each provider slot has its own request; one slot must not cancel another.
+    const request = useRef(0);
 
     async function load() {
-        const mine = ++request;
+        const mine = ++request.current;
 
         if (!keyed) {
             setModels([]);
@@ -95,7 +94,7 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
         const found = verdict === "ok" ? withUnlisted(slot.provider, listed) : [];
 
         // The slot or the key changed while this was in the air.
-        if (mine !== request) return;
+        if (mine !== request.current) return;
 
         // Only a refusal of the key itself is the key's fault. A timeout, a
         // rate limit or an outage say nothing about it, and a red line under
@@ -119,9 +118,11 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
     useEffect(() => {
         setModels([]);
         setState(keyed ? "loading" : "noKey");
-        if (!keyed) return onVerdict("unknown");
+        if (keyed) void load();
+        else onVerdict("unknown");
 
-        void load();
+        // Invalidate pending responses on a provider/key change or slot removal.
+        return () => { request.current++; };
     }, [slot.id, slot.provider, revision]);
 
     const recommended = suggestModel(slot.provider, models);
@@ -148,11 +149,16 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
             <Heading className={`${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>{t("model.name")}</Heading>
 
             {!models.length
-                ? <TextInput
-                    value={current}
-                    placeholder={t("model.pick")}
-                    onChange={onChoose}
-                />
+                ? <div className="vc-aitrans-model-input">
+                    <TextInput
+                        value={current}
+                        placeholder={t("model.pick")}
+                        onChange={onChoose}
+                    />
+                    {current && current === (PREFERRED[slot.provider] ?? [])[0] && (
+                        <span role="img" aria-label={t("model.recommended")} title={t("model.recommended")}>★</span>
+                    )}
+                </div>
                 : <SearchableSelect
                     options={options}
                     value={options.find(o => o.value === current)?.value}
