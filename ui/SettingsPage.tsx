@@ -98,9 +98,13 @@ export function SettingsPage() {
                     ? Math.max(max, host.scrollHeight - host.clientHeight) : max, 0);
                 if (spill > 0 && page.offsetHeight > 0) {
                     const next = remainingSettingsHeight(page.offsetHeight, spill);
+                    const rail = page.querySelector<HTMLElement>(".vc-aitrans-settings-rail");
                     const navigation = page.querySelector<HTMLElement>(".vc-aitrans-settings-nav");
+                    const contentHeight = rail && navigation
+                        ? Math.ceil(navigation.getBoundingClientRect().bottom - rail.getBoundingClientRect().top)
+                        : 0;
                     const stacked = page.hasAttribute("data-ait-compact");
-                    const minimum = Math.max(168, (navigation?.offsetHeight ?? 0) + (stacked ? 90 : 6));
+                    const minimum = Math.max(168, contentHeight + (stacked ? 90 : 6));
                     if (next < minimum) {
                         // At very short heights, the native scroller is simpler
                         // than a second pane with only a sliver of usable space.
@@ -193,7 +197,8 @@ export function SettingsPage() {
         const inset = viewport === scroll ? 4 : 14;
         const offset = destination.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientTop - inset;
         const max = viewport.scrollHeight - viewport.clientHeight;
-        const target = Math.max(0, Math.min(max, from + offset));
+        // The narrow layout starts with the title in the scroll pane.
+        const target = id === "providers" && viewport === scroll ? 0 : Math.max(0, Math.min(max, from + offset));
         // Keep the clicked section selected throughout the jump, even when two
         // short sections share the same final scroll position.
         const request: NonNullable<typeof lastJump.current> = { id, top: target };
@@ -274,6 +279,7 @@ export function SettingsPage() {
 
     return <div className="vc-aitrans-settings-layout"><div ref={root} className="vc-aitrans-settings-page" dir={isRightToLeft() ? "rtl" : "ltr"}>
         <div className="vc-aitrans-settings-rail">
+            <h3 className="vc-aitrans-settings-title vc-aitrans-settings-title-rail">{t("modal.settings")}</h3>
             <nav aria-label={t("modal.settings")} className="vc-aitrans-settings-nav">
                 {sections.map(key => <button key={key} type="button" aria-current={active === key ? "location" : undefined} onClick={() => jump(key)}>
                     {t(`section.${key}`)}
@@ -281,6 +287,7 @@ export function SettingsPage() {
             </nav>
         </div>
         <div ref={groups} className="vc-aitrans-settings-groups" role="region" aria-label={t("modal.settings")} tabIndex={0}>
+            <h3 className="vc-aitrans-settings-title vc-aitrans-settings-title-pane">{t("modal.settings")}</h3>
             {section("providers", <Providers />)}
             {section("behaviour", <>{choice("mode")}{choice("onError")}{toggle("explain")}{toggle("aiLearn")}{values.aiLearn && <LearnPanel />}</>)}
             {section("translation", <>{choice("gender")}{choice("formality")}{toggle("useContext")}{text("glossary")}{text("extraInstructions")}<KeepHelp /></>)}

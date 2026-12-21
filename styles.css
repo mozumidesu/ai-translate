@@ -553,6 +553,13 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     }
 }
 
+/* Replace the host title only when this settings page is present. It belongs
+ * next to the top of our scroll pane, not in a row above the entire page. */
+.vc-settings-modal-content > section:has(.vc-aitrans-settings-layout) > h3 {
+    display: none;
+}
+.vc-aitrans-settings-layout { margin-block-start: 12px; }
+
 .vc-aitrans-settings-page {
     --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
     --ait-settings-hover: var(--background-mod-subtle, var(--background-modifier-hover));
@@ -572,6 +579,17 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     min-block-size: 0; min-inline-size: 0;
     overflow: clip;
 }
+.vc-aitrans-settings-page .vc-aitrans-settings-title {
+    margin: 0 0 8px;
+    color: var(--ait-settings-text);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+.vc-aitrans-settings-page .vc-aitrans-settings-title-pane { display: none; }
+.vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-title-rail { display: none; }
+.vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-title-pane { display: block; margin: 0; }
 .vc-aitrans-settings-nav {
     display: grid; gap: 3px;
 }
