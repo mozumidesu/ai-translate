@@ -4,7 +4,7 @@
  */
 
 import { FormSwitch } from "@components/FormSwitch";
-import { React, Select, useEffect, useRef, useState } from "@webpack/common";
+import { React, Select, TextInput, useEffect, useRef, useState } from "@webpack/common";
 
 import { isRightToLeft, t } from "../core/locales";
 import { settings } from "../settings";
@@ -267,10 +267,19 @@ export function SettingsPage() {
 
     function text(key: typeof textKeys[number]) {
         const def = settings.def[key];
-        return <label className="vc-aitrans-setting-row vc-aitrans-setting-stacked">
-            <span><strong>{def.displayName}</strong><small>{def.description}</small></span>
-            <input className="vc-aitrans-setting-input" value={values[key] ?? def.default} onChange={event => write(key, event.currentTarget.value)} />
-        </label>;
+        const id = `${fieldId}-${key}`;
+        return <div className="vc-aitrans-setting-row vc-aitrans-setting-stacked">
+            <span><label htmlFor={id}><strong>{def.displayName}</strong></label><small id={`${id}-description`}>{def.description}</small></span>
+            <TextInput
+                id={id}
+                type="text"
+                aria-describedby={`${id}-description`}
+                fullWidth
+                maxLength={null}
+                value={values[key] ?? def.default}
+                onChange={value => write(key, value)}
+            />
+        </div>;
     }
 
     function section(key: Section, content: React.ReactNode) {

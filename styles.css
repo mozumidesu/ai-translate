@@ -667,13 +667,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     mask-image: none !important;
 }
 .vc-aitrans-setting-row.vc-aitrans-setting-stacked { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-.vc-aitrans-setting-input {
-    box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
-    min-block-size: 33px; border: 1px solid var(--ait-settings-border); border-radius: 7px;
-    padding: 6px 8px; font: inherit; font-size: 1rem; color: var(--ait-settings-text); background: var(--ait-settings-field);
-    border-color: color-mix(in srgb, var(--border-normal, var(--ait-settings-border)) 78%, var(--ait-settings-text));
-    background: color-mix(in srgb, var(--ait-settings-field) 96%, var(--ait-settings-text));
-}
 .vc-aitrans-provider-primary { margin-block-end: 12px; }
 .vc-aitrans-settings-page .vc-aitrans-slot .vc-aitrans-label { font-weight: 500; }
 .vc-aitrans-provider-backup {
@@ -704,11 +697,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     font: inherit; font-weight: 600; text-align: start;
 }
 .vc-aitrans-settings-add-provider:hover { text-decoration: underline; }
-.vc-aitrans-settings-page .vc-aitrans-setting-input:focus-visible {
-    outline: .5px solid var(--text-link, currentColor); outline-offset: 2px;
-    /* A softer stroke still reads thinner if Chromium rounds the width up. */
-    outline-color: color-mix(in srgb, var(--text-link, currentColor) 72%, transparent);
-}
 .vc-aitrans-settings-page :is(.vc-aitrans-provider-backup summary,.vc-aitrans-settings-add-provider,h4[data-ait-section]):focus-visible {
     outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
 }
