@@ -233,7 +233,10 @@ export function SettingsPage() {
         const id = `${fieldId}-${key}`;
         // Vencord types this ARIA attribute as boolean; Discord expects an id.
         const label = { "aria-labelledby": id } as unknown as Pick<React.ComponentProps<typeof Select>, "aria-labelledby">;
-        return <div className="vc-aitrans-setting-row">
+        // The failure choices explain a consequence; give them room without
+        // changing their wording or taking over Discord's native dropdown.
+        const row = key === "onError" ? "vc-aitrans-setting-row vc-aitrans-setting-stacked" : "vc-aitrans-setting-row";
+        return <div className={row}>
             <span><strong id={id}>{def.displayName}</strong><small>{def.description}</small></span>
             <Select
                 {...label}
