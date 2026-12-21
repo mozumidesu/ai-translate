@@ -624,6 +624,16 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-setting-switch .vc-form-switch-text { min-inline-size: 0; overflow-wrap: anywhere; }
 .vc-aitrans-setting-row strong { display: block; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
 .vc-aitrans-setting-row small { display: block; color: var(--ait-settings-note); font-size: .875rem; line-height: 1.4; margin-block-start: 3px; overflow-wrap: anywhere; }
+/* Discord scrolls selected option text horizontally. Wrap it in this menu
+   instead, without changing the closed field or the menu's own animation. */
+.vc-aitrans-setting-row [role="option"] :where(div, span) {
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+    animation: none !important;
+    transform: none !important;
+    translate: none !important;
+    mask-image: none !important;
+}
 .vc-aitrans-setting-row.vc-aitrans-setting-stacked { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .vc-aitrans-setting-input {
     box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
