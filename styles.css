@@ -704,7 +704,10 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     font: inherit; font-weight: 600; text-align: start;
 }
 .vc-aitrans-settings-add-provider:hover { text-decoration: underline; }
-.vc-aitrans-settings-page :is(.vc-aitrans-setting-input,.vc-aitrans-provider-backup summary,.vc-aitrans-settings-add-provider,h4[data-ait-section]):focus-visible {
+.vc-aitrans-settings-page .vc-aitrans-setting-input:focus-visible {
+    outline: 1px solid var(--text-link, currentColor); outline-offset: 2px;
+}
+.vc-aitrans-settings-page :is(.vc-aitrans-provider-backup summary,.vc-aitrans-settings-add-provider,h4[data-ait-section]):focus-visible {
     outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
 }
 .vc-aitrans-settings-nav button:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
