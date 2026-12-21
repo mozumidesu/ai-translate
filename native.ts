@@ -339,7 +339,12 @@ async function latestBuild(channel?: string): Promise<BuildInfo> {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
     const info = JSON.parse(await res.text()) as BuildInfo;
-    if (!info?.build) throw new Error("no build named");
+    if (typeof info?.build !== "string" || !info.build.trim()) throw new Error("no build named");
+    const expected = channel === "testing" ? "testing" : "release";
+    // Old stable mirrors did not identify their channel. Testing metadata
+    // must be labelled, and explicitly different metadata never updates.
+    if (info.channel !== expected && (expected === "testing" || info.channel !== undefined))
+        throw new Error(`expected ${expected} build metadata`);
     return info;
 }
 

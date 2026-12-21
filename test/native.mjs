@@ -284,6 +284,34 @@ sessionAnswers = () => Promise.reject(new Error("net::ERR_NAME_NOT_RESOLVED"));
 const offline = await native.checkAiTranslateUpdate({}, "release");
 check("a check that cannot reach the site says why", offline.state === "offline" && offline.details === "Error: net::ERR_NAME_NOT_RESOLVED", offline);
 
+// Correct targets must still update. A mistaken lane must not touch the installed bundle.
+const checksBefore = await readFile(join(desktop, "build.json"), "utf8");
+const rendererBefore = await readFile(join(desktop, "renderer.js"), "utf8");
+for (const [channel, reply, label] of [
+    ["testing", { build: "b3", channel: "release" }, "testing given release"],
+    ["testing", { build: "b3" }, "testing given unlabelled metadata"],
+    ["release", { build: "b3", channel: "testing" }, "release given testing"]
+]) {
+    reset();
+    sessionAnswers = url => url.endsWith("/build.json")
+        ? answer(200, JSON.stringify(reply)) : answer(200, "must not replace");
+    const result = await native.checkAiTranslateUpdate({}, channel);
+    check(`${label}: not advertised as an available update`, result.state === "offline", result);
+    const install = await native.installAiTranslateUpdate({}, channel);
+    check(`${label}: no file downloads or replacements occur`,
+        !install.ok && viaSession.length === 2 && viaSession.every(r => r.url.endsWith("/build.json")) &&
+        await readFile(join(desktop, "build.json"), "utf8") === checksBefore &&
+        await readFile(join(desktop, "renderer.js"), "utf8") === rendererBefore, install);
+    await writeFile(join(desktop, "build.json"), checksBefore);
+    await writeFile(join(desktop, "renderer.js"), rendererBefore);
+}
+reset();
+sessionAnswers = url => url.endsWith("/build.json")
+    ? answer(200, JSON.stringify({ build: "b3", channel: "testing" })) : answer(200, "correct testing file");
+const testingUpdate = await native.installAiTranslateUpdate({}, "testing");
+check("correctly marked testing still installs",
+    testingUpdate.ok && viaSession.length === 5 && viaSession.every(r => r.url.startsWith("https://builds.zolatau.com/testing/")), testingUpdate);
+
 // --- which way a request that failed went ---
 //
 // A provider's 403 cannot tell a request that went through the VPN from one
