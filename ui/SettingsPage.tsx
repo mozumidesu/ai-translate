@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { useEffect, useRef, useState } from "@webpack/common";
+import { FormSwitch } from "@components/FormSwitch";
+import { React, Select, useEffect, useRef, useState } from "@webpack/common";
 
 import { isRightToLeft, t } from "../core/locales";
 import { settings } from "../settings";
@@ -55,6 +56,7 @@ export function activeSection(tops: number[], boundary: number, atEnd: boolean) 
 }
 
 export function SettingsPage() {
+    const fieldId = React.useId();
     const root = useRef<HTMLDivElement>(null);
     const groups = useRef<HTMLDivElement>(null);
     const lastJump = useRef<{ id: Section; top: number } | null>(null);
@@ -170,23 +172,37 @@ export function SettingsPage() {
 
     function choice(key: typeof selectKeys[number]) {
         const def = settings.def[key];
-        return <label className="vc-aitrans-setting-row">
-            <span><strong>{def.displayName}</strong><small>{def.description}</small></span>
-            <select className="vc-aitrans-setting-input" value={values[key] ?? def.default} onChange={event => {
-                const option = def.options.find(row => String(row.value) === event.currentTarget.value);
-                if (option) write(key, option.value as Values[typeof key]);
-            }}>
-                {def.options.map(row => <option key={String(row.value)} value={row.value}>{row.label}</option>)}
-            </select>
-        </label>;
+        const value = values[key] ?? def.default;
+        const id = `${fieldId}-${key}`;
+        // Vencord types this ARIA attribute as boolean; Discord expects an id.
+        const label = { "aria-labelledby": id } as unknown as Pick<React.ComponentProps<typeof Select>, "aria-labelledby">;
+        return <div className="vc-aitrans-setting-row">
+            <span><strong id={id}>{def.displayName}</strong><small>{def.description}</small></span>
+            <Select
+                {...label}
+                options={def.options}
+                select={selected => {
+                    const option = def.options.find(row => String(row.value) === String(selected));
+                    if (option) write(key, option.value as Values[typeof key]);
+                }}
+                isSelected={selected => String(selected) === String(value)}
+                serialize={String}
+                closeOnSelect
+                maxVisibleItems={5}
+            />
+        </div>;
     }
 
     function toggle(key: typeof toggleKeys[number]) {
         const def = settings.def[key];
-        return <label className="vc-aitrans-setting-row vc-aitrans-setting-toggle">
-            <span><strong>{def.displayName}</strong><small>{def.description}</small></span>
-            <input type="checkbox" role="switch" checked={values[key] ?? def.default} onChange={event => write(key, event.currentTarget.checked)} />
-        </label>;
+        return <FormSwitch
+            className="vc-aitrans-setting-switch"
+            title={def.displayName}
+            description={def.description}
+            value={values[key] ?? def.default}
+            onChange={checked => write(key, checked)}
+            hideBorder
+        />;
     }
 
     function text(key: typeof textKeys[number]) {

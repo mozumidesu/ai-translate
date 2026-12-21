@@ -549,14 +549,15 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-layout { container: vc-aitrans-settings / inline-size; }
 .vc-aitrans-settings-page {
     --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
-    --ait-settings-card: var(--background-surface-high, var(--background-secondary));
+    --ait-settings-hover: var(--background-mod-subtle, var(--background-modifier-hover));
+    --ait-settings-selected: var(--background-mod-strong, var(--background-modifier-selected));
     --ait-settings-field: var(--input-background, var(--background-tertiary));
     --ait-settings-text: var(--text-strong, var(--header-primary));
     --ait-settings-note: var(--text-muted, var(--header-secondary));
     display: grid;
-    grid-template-columns: clamp(7.25rem, 22%, 10rem) minmax(0, 1fr);
+    grid-template-columns: clamp(7rem, 20%, 9rem) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
-    gap: 12px;
+    gap: 10px;
     align-items: stretch;
     block-size: var(--vc-aitrans-settings-height, clamp(224px, 65dvh, 610px));
     min-block-size: 0;
@@ -566,24 +567,22 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     overflow: clip;
 }
 .vc-aitrans-settings-nav {
-    display: grid; gap: 4px;
-    background: var(--ait-settings-card);
-    border: 1px solid var(--ait-settings-border); border-radius: 10px; padding: 6px;
+    display: grid; gap: 3px;
 }
 .vc-aitrans-settings-nav button {
     background: transparent; color: var(--ait-settings-note); cursor: pointer;
     text-align: start; font: inherit; font-size: 1rem; line-height: 1.3; font-weight: 600;
-    padding: 8px; border: 1px solid transparent; border-radius: 6px;
+    padding: 8px; border: 0; border-radius: 6px;
     min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
 }
-.vc-aitrans-settings-nav button:hover,
-.vc-aitrans-settings-nav button[aria-current="location"] {
+.vc-aitrans-settings-nav button:hover {
     color: var(--ait-settings-text);
-    background: var(--background-modifier-selected, var(--ait-settings-field));
-    border-color: var(--ait-settings-border);
+    background: var(--ait-settings-hover, transparent);
 }
 .vc-aitrans-settings-nav button[aria-current="location"] {
-    box-shadow: inset 0 -2px var(--brand-500, currentColor);
+    color: var(--ait-settings-text);
+    background: var(--ait-settings-selected, var(--ait-settings-hover, transparent));
+    font-weight: 700;
 }
 .vc-aitrans-settings-groups {
     min-inline-size: 0; min-block-size: 0;
@@ -599,12 +598,10 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-page[data-ait-native-scroll] .vc-aitrans-settings-groups { overflow: visible; scrollbar-gutter: auto; }
 .vc-aitrans-settings-groups > * { flex: 0 0 auto; }
 .vc-aitrans-settings-groups:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
-.vc-aitrans-settings-card {
-    padding: 12px;
-    border: 1px solid var(--ait-settings-border);
-    border-radius: 12px;
-    background: var(--ait-settings-card);
-    min-inline-size: 0;
+.vc-aitrans-settings-card { min-inline-size: 0; }
+.vc-aitrans-settings-card + .vc-aitrans-settings-card {
+    border-block-start: 1px solid var(--ait-settings-border);
+    padding-block-start: 14px;
 }
 .vc-aitrans-settings-card h4 {
     line-height: 1.3; font-size: 1.125rem; font-weight: 700;
@@ -613,26 +610,28 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 }
 .vc-aitrans-setting-row {
     display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 41%);
-    align-items: center; gap: 10px; padding: 9px 0;
-    border-top: 1px solid var(--ait-settings-border);
+    align-items: center; gap: 10px; padding-block: 9px;
     color: var(--ait-settings-text);
 }
+.vc-form-switch-wrapper:has(> .vc-aitrans-setting-switch) { margin: 0; }
+.vc-aitrans-setting-switch.vc-form-switch { margin: 0; padding-block: 9px; gap: 10px; }
+.vc-aitrans-setting-switch.vc-form-switch > :last-child { flex: none; margin: 0; margin-inline-start: auto; }
+.vc-aitrans-setting-switch .vc-form-switch-text { min-inline-size: 0; overflow-wrap: anywhere; }
 .vc-aitrans-setting-row strong { display: block; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
 .vc-aitrans-setting-row small { display: block; color: var(--ait-settings-note); font-size: .875rem; line-height: 1.4; margin-block-start: 3px; overflow-wrap: anywhere; }
-.vc-aitrans-setting-row.vc-aitrans-setting-toggle { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
-.vc-aitrans-setting-toggle input { inline-size: 18px; block-size: 18px; accent-color: var(--brand-500); }
 .vc-aitrans-setting-row.vc-aitrans-setting-stacked { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .vc-aitrans-setting-input {
     box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
     min-block-size: 33px; border: 1px solid var(--ait-settings-border); border-radius: 7px;
     padding: 6px 8px; font: inherit; font-size: 1rem; color: var(--ait-settings-text); background: var(--ait-settings-field);
 }
-.vc-aitrans-provider-primary, .vc-aitrans-provider-backup {
-    border: 1px solid var(--ait-settings-border); border-radius: 9px;
-    background: var(--background-base-lowest, var(--background-primary));
+.vc-aitrans-provider-primary { margin-block-end: 12px; }
+.vc-aitrans-provider-backup {
+    border-radius: 8px;
+    background: var(--ait-settings-hover, transparent);
     margin-block-end: 7px;
 }
-.vc-aitrans-provider-primary .vc-aitrans-slot, .vc-aitrans-provider-backup .vc-aitrans-slot { padding: 9px 10px; }
+.vc-aitrans-provider-backup .vc-aitrans-slot { padding: 9px 10px; }
 .vc-aitrans-provider-backup[open] .vc-aitrans-slot { border-block-start: 1px solid var(--ait-settings-border); }
 .vc-aitrans-provider-backup summary {
     cursor: pointer; list-style: none; display: flex; align-items: center;
@@ -641,8 +640,8 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-provider-backup summary::-webkit-details-marker { display: none; }
 .vc-aitrans-backup-index {
     flex: none; display: grid; place-items: center; min-inline-size: 22px; min-block-size: 22px;
-    padding-inline: 4px; border-radius: 6px; border: 1px solid var(--ait-settings-border);
-    background: var(--ait-settings-field); color: var(--ait-settings-text);
+    padding-inline: 4px; border-radius: 6px;
+    background: var(--ait-settings-selected, transparent); color: var(--ait-settings-text);
     font-size: .875rem; font-variant-numeric: tabular-nums;
 }
 .vc-aitrans-backup-heading { min-width: 0; overflow-wrap: anywhere; }
@@ -657,9 +656,10 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     font: inherit; font-weight: 600; text-align: start;
 }
 .vc-aitrans-settings-add-provider:hover { text-decoration: underline; }
-.vc-aitrans-settings-page :is(button,input,select,summary,h4):focus-visible {
+.vc-aitrans-settings-page :is(.vc-aitrans-setting-input,.vc-aitrans-provider-backup summary,.vc-aitrans-settings-add-provider,h4[data-ait-section]):focus-visible {
     outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
 }
+.vc-aitrans-settings-nav button:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
 @container vc-aitrans-settings (max-width: 530px) {
     .vc-aitrans-settings-page {
         grid-template-columns: minmax(0, 1fr);
@@ -668,7 +668,7 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     }
     .vc-aitrans-settings-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .vc-aitrans-settings-nav button { text-align: center; padding: 7px 4px; font-size: .875rem; }
-    .vc-aitrans-setting-row:not(.vc-aitrans-setting-toggle) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+    .vc-aitrans-setting-row { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 }
 @container vc-aitrans-settings (max-width: 435px) {
     .vc-aitrans-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
