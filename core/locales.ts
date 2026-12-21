@@ -222,6 +222,7 @@ const en: Strings = {
     "logs.saveFailed": "Could not save the file. Copy the text instead.",
     "logs.clear": "Clear",
 
+    "section.providers": "Providers",
     "section.behaviour": "Behaviour",
     "section.translation": "Translation",
     "section.look": "Appearance",
@@ -443,6 +444,7 @@ const ru: Strings = {
     "logs.saveFailed": "Сохранить файл не удалось. Скопируйте текст.",
     "logs.clear": "Очистить",
 
+    "section.providers": "Провайдеры",
     "section.behaviour": "Поведение",
     "section.translation": "Перевод",
     "section.look": "Вид",
@@ -664,6 +666,7 @@ const uk: Strings = {
     "logs.saveFailed": "Зберегти файл не вдалося. Скопіюйте текст.",
     "logs.clear": "Очистити",
 
+    "section.providers": "Провайдери",
     "section.behaviour": "Поведінка",
     "section.translation": "Переклад",
     "section.look": "Вигляд",
@@ -885,6 +888,7 @@ const ro: Strings = {
     "logs.saveFailed": "Fișierul nu a putut fi salvat. Copiază textul.",
     "logs.clear": "Golește",
 
+    "section.providers": "Furnizori",
     "section.behaviour": "Comportament",
     "section.translation": "Traducere",
     "section.look": "Aspect",
@@ -1091,6 +1095,7 @@ const de: Strings = {
     "logs.saveFailed": "Die Datei ließ sich nicht speichern. Kopiere stattdessen den Text.",
     "logs.clear": "Leeren",
 
+    "section.providers": "Anbieter",
     "section.behaviour": "Verhalten",
     "section.translation": "Übersetzung",
     "section.look": "Darstellung",
@@ -1297,6 +1302,7 @@ const es: Strings = {
     "logs.saveFailed": "No se pudo guardar el archivo. Copia el texto.",
     "logs.clear": "Vaciar",
 
+    "section.providers": "Proveedores",
     "section.behaviour": "Comportamiento",
     "section.translation": "Traducción",
     "section.look": "Apariencia",
@@ -1503,6 +1509,7 @@ const fr: Strings = {
     "logs.saveFailed": "Le fichier n'a pas pu être enregistré. Copiez le texte.",
     "logs.clear": "Vider",
 
+    "section.providers": "Fournisseurs",
     "section.behaviour": "Comportement",
     "section.translation": "Traduction",
     "section.look": "Apparence",
@@ -1709,6 +1716,7 @@ const pt: Strings = {
     "logs.saveFailed": "Não deu para salvar o arquivo. Copie o texto.",
     "logs.clear": "Limpar",
 
+    "section.providers": "Provedores",
     "section.behaviour": "Comportamento",
     "section.translation": "Tradução",
     "section.look": "Aparência",
@@ -1915,6 +1923,7 @@ const ja: Strings = {
     "logs.saveFailed": "ファイルを保存できませんでした。文字をコピーしてください。",
     "logs.clear": "消去",
 
+    "section.providers": "プロバイダー",
     "section.behaviour": "動作",
     "section.translation": "翻訳",
     "section.look": "表示",
@@ -2121,6 +2130,7 @@ const zh: Strings = {
     "logs.saveFailed": "文件保存不了。请改为复制文字。",
     "logs.clear": "清空",
 
+    "section.providers": "提供商",
     "section.behaviour": "行为",
     "section.translation": "翻译",
     "section.look": "外观",
@@ -2327,6 +2337,7 @@ const th: Strings = {
     "logs.saveFailed": "บันทึกไฟล์ไม่สำเร็จ ให้คัดลอกข้อความแทน",
     "logs.clear": "ล้าง",
 
+    "section.providers": "ผู้ให้บริการ",
     "section.behaviour": "การทำงาน",
     "section.translation": "การแปล",
     "section.look": "การแสดงผล",
@@ -2533,6 +2544,7 @@ const vi: Strings = {
     "logs.saveFailed": "Không lưu được tệp. Hãy sao chép đoạn chữ.",
     "logs.clear": "Xoá",
 
+    "section.providers": "Nhà cung cấp",
     "section.behaviour": "Hoạt động",
     "section.translation": "Bản dịch",
     "section.look": "Giao diện",
@@ -2739,6 +2751,7 @@ const tr: Strings = {
     "logs.saveFailed": "Dosya kaydedilemedi. Bunun yerine metni kopyalayın.",
     "logs.clear": "Temizle",
 
+    "section.providers": "Sağlayıcılar",
     "section.behaviour": "Davranış",
     "section.translation": "Çeviri",
     "section.look": "Görünüm",
@@ -2960,6 +2973,7 @@ const id: Strings = {
     "logs.saveFailed": "Berkas tidak bisa disimpan. Salin saja teksnya.",
     "logs.clear": "Kosongkan",
 
+    "section.providers": "Penyedia",
     "section.behaviour": "Perilaku",
     "section.translation": "Terjemahan",
     "section.look": "Tampilan",
@@ -3181,6 +3195,7 @@ const ar: Strings = {
     "logs.saveFailed": "تعذّر حفظ الملف. انسخ النص بدلًا من ذلك.",
     "logs.clear": "مسح",
 
+    "section.providers": "المزوّدون",
     "section.behaviour": "السلوك",
     "section.translation": "الترجمة",
     "section.look": "المظهر",
@@ -3402,6 +3417,7 @@ const ko: Strings = {
     "logs.saveFailed": "파일을 저장하지 못했습니다. 글을 복사해 주세요.",
     "logs.clear": "비우기",
 
+    "section.providers": "제공업체",
     "section.behaviour": "동작",
     "section.translation": "번역",
     "section.look": "표시",

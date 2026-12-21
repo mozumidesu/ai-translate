@@ -22,7 +22,7 @@ import { SearchableSelect, TextInput, useEffect, useState } from "@webpack/commo
 
 import { t } from "../core/locales";
 import {
-    baseUrlOf, canRemove, dropKey, emptySlot, hasKey, keyHeading, keyHint, keyNeedsAddress, keyRef, keySavedElsewhere, keyToShow,
+    baseUrlOf, canRemove, dropKey, emptySlot, hasKey, keyHeading, keyHint, keyNeedsAddress, keyRef, keySavedElsewhere, keyToShow, modelOf,
     MOST_SLOTS, NONE, OTHER, pruneKeys, PROVIDERS, providerLabel, readSlots, Slot, slotName, storeKey, writeSlots
 } from "../core/slots";
 import { refreshKeys } from "../core/vault";
@@ -50,6 +50,7 @@ const CrossIcon = () => (
 
 export function Providers() {
     const [slots, setSlots] = useState(readSlots);
+    const [opened, setOpened] = useState<Record<string, boolean>>({});
     /** Bumped when a key or an address is finished, to ask the provider again. */
     const [revisions, setRevisions] = useState<Record<string, number>>({});
     const [verdicts, setVerdicts] = useState<Record<string, Verdict>>({});
@@ -144,20 +145,6 @@ export function Providers() {
                     &minus;
                 </Button>
             )}
-
-            {/* There is one list to add to, not one per slot, so the plus
-                belongs to the last of them. */}
-            {at === slots.length - 1 && slots.length < MOST_SLOTS && (
-                <Button
-                    className={cl("slot-sign")}
-                    size="small"
-                    variant="secondary"
-                    aria-label={t("fallback.add")}
-                    onClick={() => save([...slots, emptySlot(NONE)])}
-                >
-                    +
-                </Button>
-            )}
         </>
     );
 
@@ -170,111 +157,30 @@ export function Providers() {
                     ...PROVIDERS.map(id => ({ value: id, label: providerLabel(id, first) }))
                 ];
 
-                return (
-                    <div key={slot.id} className={cl("slot")}>
-                        <Heading className={`${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
-                            {first ? t("provider.name")
-                                : slots.length > 2 ? t("fallback.numbered", { number: at })
-                                    : t("fallback.name")}
-                        </Heading>
+                const fields = (
+                    <div className={cl("slot")}>
+                        <div className={cl("slot-provider")}>
+                            <Heading className={`${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
+                                {t("provider.name")}
+                            </Heading>
 
-                        <SearchableSelect
-                            options={options}
-                            value={options.find(o => o.value === slot.provider)?.value}
-                            maxVisibleItems={6}
-                            closeOnSelect={true}
-                            onChange={(value: string) => change(at, s => ({ ...s, provider: value }))}
-                        />
+                            <SearchableSelect
+                                options={options}
+                                value={options.find(o => o.value === slot.provider)?.value}
+                                maxVisibleItems={6}
+                                closeOnSelect={true}
+                                onChange={(value: string) => change(at, s => ({ ...s, provider: value }))}
+                            />
 
-                        {at <= 1 && (
-                            <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
-                                {first ? t("provider.desc") : t("fallback.desc")}
-                            </Paragraph>
-                        )}
+                            {first && (
+                                <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
+                                    {t("provider.desc")}
+                                </Paragraph>
+                            )}
+                        </div>
 
                         {slot.provider !== NONE && (
                             <>
-                                <Heading className={`${Margins.top16} ${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
-                                    {keyHeading(slot.provider)}
-                                </Heading>
-
-                                {/* The key is saved and the provider asked when the field is
-                                    left, not while it is being filled: one request for a key
-                                    however it arrives. Moving to the eye is not leaving. */}
-                                <div
-                                    className={cl("key-row")}
-                                    onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
-                                        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commit(slot);
-                                    }}
-                                >
-                                    <TextInput
-                                        type={shown[slot.id] ? "text" : "password"}
-                                        value={drafts[slot.id] ?? (shown[slot.id] ? revealed[keyRef(slot)] : undefined) ?? ""}
-                                        placeholder={hasKey(slot)
-                                            ? t("apiKey.saved", { end: `••••${keyHint(slot)}` })
-                                            : t("apiKey.desc")}
-                                        onChange={(value: string) => setDrafts(was => ({ ...was, [slot.id]: value }))}
-                                    />
-                                    <Button
-                                        size="small"
-                                        variant="secondary"
-                                        aria-label={t(shown[slot.id] ? "apiKey.hide" : "apiKey.show")}
-                                        onClick={() => void eye(slot)}
-                                    >
-                                        <EyeIcon off={!!shown[slot.id]} />
-                                    </Button>
-                                    {hasKey(slot) && !drafts[slot.id] && (
-                                        <Button
-                                            size="small"
-                                            variant="secondary"
-                                            aria-label={t("apiKey.remove")}
-                                            onClick={() => void remove(slot)}
-                                        >
-                                            <CrossIcon />
-                                        </Button>
-                                    )}
-                                </div>
-
-                                {!!keySavedElsewhere(slot) && !drafts[slot.id] && (
-                                    <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
-                                        {t("apiKey.elsewhere", { host: keySavedElsewhere(slot) })}
-                                    </Paragraph>
-                                )}
-
-                                {(verdicts[slot.id] === "bad" || verdicts[slot.id] === "notAKey") && (
-                                    <Paragraph className={cl("warning")} defaultColor={false}>
-                                        {t(verdicts[slot.id] === "notAKey" ? "apiKey.notAKey" : "apiKey.bad", { provider: slotName(slot) })}
-                                    </Paragraph>
-                                )}
-
-                                {/* Not the key's fault, so not in red. */}
-                                {verdicts[slot.id] === "blocked" && (
-                                    <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
-                                        {t("apiKey.blocked", { provider: slotName(slot) })}
-                                    </Paragraph>
-                                )}
-
-                                {slot.provider === OTHER && (
-                                    <>
-                                        <Heading className={`${Margins.top16} ${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
-                                            {t("baseUrl.name")}
-                                        </Heading>
-                                        {/* A key typed before the address was waiting for it. */}
-                                        <div onBlur={() => (drafts[slot.id] ? void commit(slot) : bump(slot.id))}>
-                                            <TextInput
-                                                value={baseUrlOf(slot)}
-                                                onChange={(value: string) => change(at, s =>
-                                                    ({ ...s, baseUrls: { ...s.baseUrls, [s.provider]: value } }))}
-                                            />
-                                        </div>
-                                        {/* Under the field rather than in it, where typing would hide
-                                            the one line that says what Other takes. */}
-                                        <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
-                                            {t("baseUrl.desc")}
-                                        </Paragraph>
-                                    </>
-                                )}
-
                                 <div className={cl("slot-model")}>
                                     <ModelPicker
                                         slot={slot}
@@ -285,6 +191,88 @@ export function Providers() {
                                         actions={actions(at)}
                                     />
                                 </div>
+                                <div className={cl("slot-credentials")}>
+                                    <Heading className={`${Margins.top16} ${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
+                                        {keyHeading(slot.provider)}
+                                    </Heading>
+
+                                    {/* The key is saved and the provider asked when the field is
+                                        left, not while it is being filled: one request for a key
+                                        however it arrives. Moving to the eye is not leaving. */}
+                                    <div
+                                        className={cl("key-row")}
+                                        onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
+                                            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) void commit(slot);
+                                        }}
+                                    >
+                                        <TextInput
+                                            type={shown[slot.id] ? "text" : "password"}
+                                            value={drafts[slot.id] ?? (shown[slot.id] ? revealed[keyRef(slot)] : undefined) ?? ""}
+                                            placeholder={hasKey(slot)
+                                                ? t("apiKey.saved", { end: `••••${keyHint(slot)}` })
+                                                : t("apiKey.desc")}
+                                            onChange={(value: string) => setDrafts(was => ({ ...was, [slot.id]: value }))}
+                                        />
+                                        <Button
+                                            size="small"
+                                            variant="secondary"
+                                            aria-label={t(shown[slot.id] ? "apiKey.hide" : "apiKey.show")}
+                                            onClick={() => void eye(slot)}
+                                        >
+                                            <EyeIcon off={!!shown[slot.id]} />
+                                        </Button>
+                                        {hasKey(slot) && !drafts[slot.id] && (
+                                            <Button
+                                                size="small"
+                                                variant="secondary"
+                                                aria-label={t("apiKey.remove")}
+                                                onClick={() => void remove(slot)}
+                                            >
+                                                <CrossIcon />
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    {!!keySavedElsewhere(slot) && !drafts[slot.id] && (
+                                        <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
+                                            {t("apiKey.elsewhere", { host: keySavedElsewhere(slot) })}
+                                        </Paragraph>
+                                    )}
+
+                                    {(verdicts[slot.id] === "bad" || verdicts[slot.id] === "notAKey") && (
+                                        <Paragraph className={cl("warning")} defaultColor={false}>
+                                            {t(verdicts[slot.id] === "notAKey" ? "apiKey.notAKey" : "apiKey.bad", { provider: slotName(slot) })}
+                                        </Paragraph>
+                                    )}
+
+                                    {/* Not the key's fault, so not in red. */}
+                                    {verdicts[slot.id] === "blocked" && (
+                                        <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
+                                            {t("apiKey.blocked", { provider: slotName(slot) })}
+                                        </Paragraph>
+                                    )}
+
+                                    {slot.provider === OTHER && (
+                                        <>
+                                            <Heading className={`${Margins.top16} ${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
+                                                {t("baseUrl.name")}
+                                            </Heading>
+                                            {/* A key typed before the address was waiting for it. */}
+                                            <div onBlur={() => (drafts[slot.id] ? void commit(slot) : bump(slot.id))}>
+                                                <TextInput
+                                                    value={baseUrlOf(slot)}
+                                                    onChange={(value: string) => change(at, s =>
+                                                        ({ ...s, baseUrls: { ...s.baseUrls, [s.provider]: value } }))}
+                                                />
+                                            </div>
+                                            {/* Under the field rather than in it, where typing would hide
+                                                the one line that says what Other takes. */}
+                                            <Paragraph className="vc-aitrans-quiet" defaultColor={false}>
+                                                {t("baseUrl.desc")}
+                                            </Paragraph>
+                                        </>
+                                    )}
+                                </div>
                             </>
                         )}
 
@@ -293,7 +281,33 @@ export function Providers() {
                         )}
                     </div>
                 );
+                if (first) return <div key={slot.id} className={cl("provider-primary")}>{fields}</div>;
+
+                const open = opened[slot.id] ?? false;
+                const tag = slot.provider === NONE ? t("fallback.none") : slotName(slot);
+                return <details key={slot.id} className={cl("provider-backup")} open={open} onToggle={event => {
+                    const next = event.currentTarget.open;
+                    setOpened(last => last[slot.id] === next ? last : { ...last, [slot.id]: next });
+                }}>
+                    <summary>
+                        <span className={cl("backup-index")} aria-hidden="true">{at}</span>
+                        <span className={cl("backup-heading")}>
+                            <strong>{tag}</strong>
+                            <small>{t("fallback.numbered", { number: at })}{modelOf(slot) ? <> · <bdi>{modelOf(slot)}</bdi></> : null}</small>
+                        </span>
+                        <span className={cl("backup-chevron")} aria-hidden="true">›</span>
+                    </summary>
+                    {fields}
+                </details>;
             })}
+            {slots.length < MOST_SLOTS && (
+                <button type="button" className={cl("settings-add-provider")} onClick={() => {
+                    const added = emptySlot(NONE);
+                    setOpened(last => ({ ...last, [added.id]: true }));
+                    save([...slots, added]);
+                }}>＋ {t("fallback.add")}</button>
+            )}
+            <Paragraph className={cl("quiet")} defaultColor={false}>{t("fallback.desc")}</Paragraph>
         </section>
     );
 }

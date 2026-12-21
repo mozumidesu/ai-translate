@@ -96,7 +96,7 @@ await esbuild.build({
                 contents: STUBS[args.path]
                     ?? "export default new Proxy({}, { get: () => () => null });\n"
                     + "export const KeepHelp = () => null;\nexport const LearnPanel = () => null;\n"
-                    + "export const LogsPanel = () => null;\nexport const Providers = () => null;\n"
+                    + "export const LogsPanel = () => null;\nexport const SettingsPage = () => null;\nexport const Providers = () => null;\n"
                     + "export const UpdatePanel = () => null;\nexport const sectionTitle = () => () => null;\n",
                 loader: "js"
             }));

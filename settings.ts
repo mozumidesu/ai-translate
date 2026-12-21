@@ -15,22 +15,13 @@
 import { definePluginSettings, Settings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
-import { KeepHelp } from "./ui/KeepHelp";
-import { LearnPanel } from "./ui/LearnPanel";
 import { LOCALES, t } from "./core/locales";
-import { LogsPanel } from "./ui/Logs";
-import { Providers } from "./ui/Providers";
-import { sectionTitle } from "./ui/SectionTitle";
+import { SettingsPage } from "./ui/SettingsPage";
+
 
 export const settings = definePluginSettings({
-    // --- what it talks to: first on the page, so nothing announces it ---
-
-    // Drawn whole rather than as rows: a row is named once for the whole
-    // plugin, which is why one key per provider was all there could be.
-    providers: {
-        type: OptionType.COMPONENT,
-        component: Providers
-    },
+    // One visual page; every saved setting keeps its existing key.
+    layout: { type: OptionType.COMPONENT, component: SettingsPage },
     providerSlots: {
         type: OptionType.STRING,
         description: "internal: the providers to ask, in order, as JSON",
@@ -76,12 +67,9 @@ export const settings = definePluginSettings({
 
     // --- how it behaves ---
 
-    behaviourTitle: {
-        type: OptionType.COMPONENT,
-        component: sectionTitle("section.behaviour")
-    },
 
     mode: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.SELECT,
         get displayName() { return t("mode.name"); },
         get description() { return t("mode.desc"); },
@@ -101,6 +89,7 @@ export const settings = definePluginSettings({
     },
 
     onError: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.SELECT,
         get displayName() { return t("onError.name"); },
         get description() { return t("onError.desc"); },
@@ -116,6 +105,7 @@ export const settings = definePluginSettings({
     // Off by default: it puts an item in the right-click menu of every
     // message, which is a thing to choose rather than to arrive with.
     explain: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("explain.name"); },
         get description() { return t("explain.desc"); },
@@ -127,14 +117,11 @@ export const settings = definePluginSettings({
     // corrected rather than translated. Not for the cost: such a message makes
     // a request either way, and this one's prompt is the smaller of the two.
     aiLearn: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("learn.name"); },
         get description() { return t("learn.desc"); },
         default: false
-    },
-    learnPanel: {
-        type: OptionType.COMPONENT,
-        component: LearnPanel
     },
     learnHistory: {
         type: OptionType.STRING,
@@ -145,12 +132,9 @@ export const settings = definePluginSettings({
 
     // --- how the translation reads ---
 
-    translationTitle: {
-        type: OptionType.COMPONENT,
-        component: sectionTitle("section.translation")
-    },
 
     gender: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.SELECT,
         get displayName() { return t("gender.name"); },
         get description() { return t("gender.desc"); },
@@ -164,6 +148,7 @@ export const settings = definePluginSettings({
         }
     },
     formality: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.SELECT,
         get displayName() { return t("formality.name"); },
         get description() { return t("formality.desc"); },
@@ -177,28 +162,27 @@ export const settings = definePluginSettings({
         }
     },
     useContext: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("context.name"); },
         get description() { return t("context.desc"); },
         default: true
     },
     glossary: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.STRING,
         get displayName() { return t("glossary.name"); },
         get description() { return t("glossary.desc"); },
         default: ""
     },
     extraInstructions: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.STRING,
         get displayName() { return t("extra.name"); },
         get description() { return t("extra.desc"); },
         default: ""
     },
     // Nothing to set: how to keep part of a message untranslated.
-    keepHelp: {
-        type: OptionType.COMPONENT,
-        component: KeepHelp
-    },
 
     // Both languages are edited from the in-chat panel (left-click the chat
     // bar button), so they are not repeated on this page.
@@ -217,12 +201,9 @@ export const settings = definePluginSettings({
 
     // --- what it looks like ---
 
-    lookTitle: {
-        type: OptionType.COMPONENT,
-        component: sectionTitle("section.look")
-    },
 
     locale: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.SELECT,
         get displayName() { return t("locale.name"); },
         get description() { return t("locale.desc"); },
@@ -236,6 +217,7 @@ export const settings = definePluginSettings({
         }
     },
     showOriginal: {
+        hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("showOriginal.name"); },
         get description() { return t("showOriginal.desc"); },
@@ -244,10 +226,6 @@ export const settings = definePluginSettings({
 
     // --- upkeep: one footer with no section heading ---
 
-    logs: {
-        type: OptionType.COMPONENT,
-        component: LogsPanel
-    },
     lastUpdateCheck: {
         type: OptionType.NUMBER,
         description: "internal: when this copy last asked builds.zolatau.com for a new build",
@@ -269,9 +247,6 @@ export const settings = definePluginSettings({
     // The key goes on to the key store from there, like every other.
     apiKey: { type: OptionType.STRING, description: "internal: pre-migration API key", default: "", hidden: true },
     model: { type: OptionType.STRING, description: "internal: pre-migration model", default: "", hidden: true }
-}, {
-    // Nothing to look back over until the switch above is on.
-    learnPanel: { hidden() { return !this.store.aiLearn; } }
 });
 
 /** The keys the layouts before the key store kept in the settings. */

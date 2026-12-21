@@ -544,3 +544,133 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     gap: 8px;
     margin-bottom: 8px;
 }
+
+/* Only the new AI Translate settings component opts into this layout. */
+.vc-aitrans-settings-page {
+    --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
+    --ait-settings-card: var(--background-surface-high, var(--background-secondary));
+    --ait-settings-field: var(--input-background, var(--background-tertiary));
+    --ait-settings-text: var(--text-strong, var(--header-primary));
+    --ait-settings-note: var(--text-muted, var(--header-secondary));
+    display: grid;
+    grid-template-columns: minmax(7.5rem, 24%) minmax(0, 1fr);
+    gap: 12px;
+    align-items: start;
+}
+.vc-aitrans-settings-rail { align-self: stretch; min-width: 0; }
+.vc-aitrans-settings-nav {
+    --vc-aitrans-nav-inline: 0;
+    display: grid; gap: 4px; position: sticky; inset-block-start: 10px;
+    background: var(--ait-settings-card);
+    border: 1px solid var(--ait-settings-border); border-radius: 10px; padding: 6px;
+}
+.vc-aitrans-settings-nav button {
+    background: transparent; color: var(--ait-settings-note); cursor: pointer;
+    text-align: start; font: inherit; font-size: .85rem; font-weight: 600;
+    padding: 8px; border: 1px solid transparent; border-radius: 6px;
+    min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.vc-aitrans-settings-nav button:hover,
+.vc-aitrans-settings-nav button[aria-current="location"] {
+    color: var(--ait-settings-text);
+    background: var(--background-modifier-selected, var(--ait-settings-field));
+    border-color: var(--ait-settings-border);
+}
+.vc-aitrans-settings-nav button[aria-current="location"] {
+    box-shadow: inset 0 -2px var(--brand-500, currentColor);
+}
+.vc-aitrans-settings-groups { min-width: 0; display: grid; gap: 14px; }
+.vc-aitrans-settings-card {
+    padding: 12px;
+    border: 1px solid var(--ait-settings-border);
+    border-radius: 12px;
+    background: var(--ait-settings-card);
+    min-inline-size: 0;
+}
+.vc-aitrans-settings-card h4 {
+    line-height: 1.3; font-size: 1.04rem; font-weight: 700;
+    color: var(--ait-settings-text); margin: 0 0 10px;
+    scroll-margin-block-start: 14px;
+}
+.vc-aitrans-setting-row {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 41%);
+    align-items: center; gap: 10px; padding: 9px 0;
+    border-top: 1px solid var(--ait-settings-border);
+    color: var(--ait-settings-text);
+}
+.vc-aitrans-setting-row strong { display: block; font-size: .875rem; overflow-wrap: anywhere; }
+.vc-aitrans-setting-row small { display: block; color: var(--ait-settings-note); font-size: .75rem; margin-block-start: 3px; overflow-wrap: anywhere; }
+.vc-aitrans-setting-row.vc-aitrans-setting-toggle { grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+.vc-aitrans-setting-toggle input { inline-size: 18px; block-size: 18px; accent-color: var(--brand-500); }
+.vc-aitrans-setting-row.vc-aitrans-setting-stacked { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.vc-aitrans-setting-input {
+    box-sizing: border-box; inline-size: 100%; min-inline-size: 0;
+    min-block-size: 33px; border: 1px solid var(--ait-settings-border); border-radius: 7px;
+    padding: 5px 8px; font: inherit; color: var(--ait-settings-text); background: var(--ait-settings-field);
+}
+.vc-aitrans-provider-primary, .vc-aitrans-provider-backup {
+    border: 1px solid var(--ait-settings-border); border-radius: 9px;
+    background: var(--background-base-lowest, var(--background-primary));
+    margin-block-end: 7px;
+}
+.vc-aitrans-provider-primary .vc-aitrans-slot, .vc-aitrans-provider-backup .vc-aitrans-slot { padding: 9px 10px; }
+.vc-aitrans-provider-backup[open] .vc-aitrans-slot { border-block-start: 1px solid var(--ait-settings-border); }
+.vc-aitrans-provider-backup summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center;
+    gap: 9px; padding: 8px 10px; min-inline-size: 0;
+}
+.vc-aitrans-provider-backup summary::-webkit-details-marker { display: none; }
+.vc-aitrans-backup-index {
+    flex: none; display: grid; place-items: center; min-inline-size: 22px; min-block-size: 22px;
+    padding-inline: 4px; border-radius: 6px; border: 1px solid var(--ait-settings-border);
+    background: var(--ait-settings-field); color: var(--ait-settings-text);
+    font-size: .75rem; font-variant-numeric: tabular-nums;
+}
+.vc-aitrans-backup-heading { min-width: 0; overflow-wrap: anywhere; }
+.vc-aitrans-backup-heading strong { display: block; color: var(--ait-settings-text); font-size: .85rem; }
+.vc-aitrans-backup-heading small { display: block; color: var(--ait-settings-note); font-size: .75rem; }
+.vc-aitrans-backup-chevron { margin-inline-start: auto; color: var(--ait-settings-note); font-size: 1.15rem; }
+.vc-aitrans-settings-page[dir="rtl"] .vc-aitrans-backup-chevron { transform: scaleX(-1); }
+.vc-aitrans-provider-backup[open] .vc-aitrans-backup-chevron { transform: rotate(90deg); }
+.vc-aitrans-settings-page[dir="rtl"] .vc-aitrans-provider-backup[open] .vc-aitrans-backup-chevron { transform: rotate(90deg); }
+.vc-aitrans-settings-add-provider {
+    border: 0; background: none; color: var(--text-link); padding: 4px 0; cursor: pointer;
+    font: inherit; font-weight: 600; text-align: start;
+}
+.vc-aitrans-settings-add-provider:hover { text-decoration: underline; }
+.vc-aitrans-settings-page :is(button,input,select,summary,h4):focus-visible {
+    outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
+}
+@media (max-width: 635px) {
+    .vc-aitrans-settings-page { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .vc-aitrans-settings-rail { position: sticky; inset-block-start: 0; z-index: 1; }
+    .vc-aitrans-settings-nav {
+        --vc-aitrans-nav-inline: 1;
+        position: static; grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .vc-aitrans-settings-nav button { text-align: center; padding: 6px 3px; font-size: .75rem; }
+    .vc-aitrans-setting-row:not(.vc-aitrans-setting-toggle) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+}
+@media (max-width: 360px) {
+    .vc-aitrans-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 900px) {
+    .vc-aitrans-settings-dialog {
+        inline-size: min(864px, calc(100vw - 32px)) !important;
+        max-inline-size: calc(100vw - 32px) !important;
+    }
+}
+.vc-aitrans-settings-page .vc-aitrans-slot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+}
+.vc-aitrans-settings-page .vc-aitrans-slot-model { margin: 0; min-width: 0; }
+.vc-aitrans-settings-page :is(.vc-aitrans-slot-credentials,.vc-aitrans-slot-actions) {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+@media (max-width: 635px) {
+    .vc-aitrans-settings-page .vc-aitrans-slot { grid-template-columns: minmax(0, 1fr); }
+}
