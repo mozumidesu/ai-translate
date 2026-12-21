@@ -563,7 +563,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-page {
     --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
     --ait-settings-hover: var(--background-mod-subtle, var(--background-modifier-hover));
-    --ait-settings-selected: var(--background-mod-strong, var(--background-modifier-selected));
     --ait-settings-field: var(--input-background, var(--background-tertiary));
     --ait-settings-text: var(--text-strong, var(--header-primary));
     --ait-settings-note: var(--text-muted, var(--header-secondary));
@@ -595,13 +594,26 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 }
 .vc-aitrans-settings-nav button {
     background: transparent; color: var(--ait-settings-note); cursor: pointer;
-    text-align: start; font: inherit; font-size: 1rem; line-height: 1.3; font-weight: 600;
-    padding: 8px; border: 0; border-radius: 6px;
+    position: relative; text-align: start; font: inherit; font-size: 1rem; line-height: 1.3; font-weight: 500;
+    padding-block: 8px; padding-inline: 12px 8px; border: 0; border-radius: 6px;
     min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
     transition: background-color 155ms cubic-bezier(.2, .75, .25, 1), color 155ms cubic-bezier(.2, .75, .25, 1);
 }
+/* Let the active section be a quiet accent, not another filled control. */
+.vc-aitrans-settings-nav button::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 3px;
+    inset-block: 8px;
+    inline-size: 2px;
+    border-radius: 2px;
+    background: var(--text-link, currentColor);
+    opacity: 0;
+    transition: opacity 155ms cubic-bezier(.2, .75, .25, 1);
+}
 @media (prefers-reduced-motion: reduce) {
-    .vc-aitrans-settings-nav button { transition: none; }
+    .vc-aitrans-settings-nav button,
+    .vc-aitrans-settings-nav button::before { transition: none; }
 }
 .vc-aitrans-settings-nav button:hover {
     color: var(--ait-settings-text);
@@ -609,8 +621,8 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 }
 .vc-aitrans-settings-nav button[aria-current="location"] {
     color: var(--ait-settings-text);
-    background: var(--ait-settings-selected, var(--ait-settings-hover, transparent));
 }
+.vc-aitrans-settings-nav button[aria-current="location"]::before { opacity: 1; }
 .vc-aitrans-settings-groups {
     min-inline-size: 0; min-block-size: 0;
     display: flex; flex-direction: column; gap: 14px;
@@ -626,8 +638,7 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-groups:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
 .vc-aitrans-settings-card { min-inline-size: 0; }
 .vc-aitrans-settings-card + .vc-aitrans-settings-card {
-    border-block-start: 1px solid var(--ait-settings-border);
-    padding-block-start: 14px;
+    padding-block-start: 10px;
 }
 .vc-aitrans-settings-card h4 {
     line-height: 1.3; font-size: 1.125rem; font-weight: 700;
@@ -642,9 +653,9 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-form-switch-wrapper:has(> .vc-aitrans-setting-switch) { margin: 0; }
 .vc-aitrans-setting-switch.vc-form-switch { margin: 0; padding-block: 9px; gap: 10px; }
 .vc-aitrans-setting-switch.vc-form-switch > :last-child { flex: none; margin: 0; margin-inline-start: auto; }
-.vc-aitrans-setting-switch .vc-form-switch-text { min-inline-size: 0; overflow-wrap: anywhere; }
-.vc-aitrans-setting-row strong { display: block; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
-.vc-aitrans-setting-row small { display: block; color: var(--ait-settings-note); font-size: .875rem; line-height: 1.4; margin-block-start: 3px; overflow-wrap: anywhere; }
+.vc-aitrans-setting-switch .vc-form-switch-text { min-inline-size: 0; gap: 4px; overflow-wrap: anywhere; }
+.vc-aitrans-setting-row strong { display: block; font-size: 1rem; line-height: 1.35; font-weight: 500; overflow-wrap: anywhere; }
+.vc-aitrans-setting-row small { display: block; color: var(--ait-settings-note); font-size: .875rem; line-height: 1.4; margin-block-start: 4px; overflow-wrap: anywhere; }
 /* Discord scrolls selected option text horizontally. Wrap it in this menu
    instead, without changing the closed field or the menu's own animation. */
 .vc-aitrans-setting-row [role="option"] :where(div, span) {
@@ -662,26 +673,25 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     padding: 6px 8px; font: inherit; font-size: 1rem; color: var(--ait-settings-text); background: var(--ait-settings-field);
 }
 .vc-aitrans-provider-primary { margin-block-end: 12px; }
+.vc-aitrans-settings-page .vc-aitrans-slot .vc-aitrans-label { font-weight: 500; }
 .vc-aitrans-provider-backup {
-    border-radius: 8px;
-    background: var(--ait-settings-hover, transparent);
-    margin-block-end: 7px;
+    border-block-start: 1px solid var(--ait-settings-border);
+    margin-block-end: 5px;
 }
-.vc-aitrans-provider-backup .vc-aitrans-slot { padding: 9px 10px; }
-.vc-aitrans-provider-backup[open] .vc-aitrans-slot { border-block-start: 1px solid var(--ait-settings-border); }
+.vc-aitrans-provider-backup .vc-aitrans-slot { padding-block: 5px 10px; }
 .vc-aitrans-provider-backup summary {
     cursor: pointer; list-style: none; display: flex; align-items: center;
-    gap: 9px; padding: 8px 10px; min-inline-size: 0;
+    gap: 9px; padding: 9px 4px; border-radius: 6px; min-inline-size: 0;
 }
+.vc-aitrans-provider-backup summary:hover { background: var(--ait-settings-hover, transparent); }
 .vc-aitrans-provider-backup summary::-webkit-details-marker { display: none; }
 .vc-aitrans-backup-index {
-    flex: none; display: grid; place-items: center; min-inline-size: 22px; min-block-size: 22px;
-    padding-inline: 4px; border-radius: 6px;
-    background: var(--ait-settings-selected, transparent); color: var(--ait-settings-text);
+    flex: none; display: grid; place-items: center; min-inline-size: 18px; min-block-size: 22px;
+    color: var(--ait-settings-note);
     font-size: .875rem; font-variant-numeric: tabular-nums;
 }
 .vc-aitrans-backup-heading { min-width: 0; overflow-wrap: anywhere; }
-.vc-aitrans-backup-heading strong { display: block; color: var(--ait-settings-text); font-size: 1rem; line-height: 1.35; }
+.vc-aitrans-backup-heading strong { display: block; color: var(--ait-settings-text); font-size: 1rem; line-height: 1.35; font-weight: 500; }
 .vc-aitrans-backup-heading small { display: block; color: var(--ait-settings-note); font-size: .875rem; line-height: 1.4; }
 .vc-aitrans-backup-chevron { margin-inline-start: auto; color: var(--ait-settings-note); font-size: 1.15rem; }
 .vc-aitrans-settings-page[dir="rtl"] .vc-aitrans-backup-chevron { transform: scaleX(-1); }
@@ -703,6 +713,12 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 }
 .vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-nav button { text-align: center; padding: 7px 4px; font-size: .875rem; }
+.vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-nav button::before {
+    inset-inline: 28%;
+    inset-block: auto 1px;
+    inline-size: auto;
+    block-size: 2px;
+}
 .vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-setting-row { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 .vc-aitrans-settings-page[data-ait-small-nav] .vc-aitrans-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
