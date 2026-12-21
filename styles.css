@@ -561,7 +561,7 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     --ait-settings-text: var(--text-strong, var(--header-primary));
     --ait-settings-note: var(--text-muted, var(--header-secondary));
     display: grid;
-    grid-template-columns: minmax(7.5rem, 24%) minmax(0, 1fr);
+    grid-template-columns: clamp(7.5rem, 20%, 11rem) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     align-items: stretch;
