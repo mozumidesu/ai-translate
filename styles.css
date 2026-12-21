@@ -547,13 +547,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 
 /* Only the AI Translate settings component opts into this layout. */
 .vc-aitrans-settings-layout { container: vc-aitrans-settings / inline-size; }
-/* The native XL dialog owns its width and centring. With only a native title
- * above it, reserve space for that chrome instead of sizing from an auto-
- * sized ancestor (which can shrink itself on every resize notification). */
-.vc-aitrans-wide-settings {
-    --vc-aitrans-settings-height: clamp(0px, calc(100dvh - 9rem - 40px), 650px);
-}
-
 .vc-aitrans-settings-page {
     --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
     --ait-settings-card: var(--background-surface-high, var(--background-secondary));
@@ -561,7 +554,7 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     --ait-settings-text: var(--text-strong, var(--header-primary));
     --ait-settings-note: var(--text-muted, var(--header-secondary));
     display: grid;
-    grid-template-columns: clamp(7.5rem, 20%, 11rem) minmax(0, 1fr);
+    grid-template-columns: minmax(7.5rem, 24%) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     align-items: stretch;
@@ -597,8 +590,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     display: flex; flex-direction: column; gap: 14px;
     overflow-y: auto; overscroll-behavior-y: contain;
     scrollbar-gutter: stable; scroll-padding-block: 5px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thin-thumb, var(--ait-settings-border)) transparent;
     padding-inline: 4px; padding-block: 4px;
     container-type: inline-size;
 }
