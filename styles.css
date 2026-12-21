@@ -705,7 +705,9 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 }
 .vc-aitrans-settings-add-provider:hover { text-decoration: underline; }
 .vc-aitrans-settings-page .vc-aitrans-setting-input:focus-visible {
-    outline: 1px solid var(--text-link, currentColor); outline-offset: 2px;
+    outline: .5px solid var(--text-link, currentColor); outline-offset: 2px;
+    /* A softer stroke still reads thinner if Chromium rounds the width up. */
+    outline-color: color-mix(in srgb, var(--text-link, currentColor) 72%, transparent);
 }
 .vc-aitrans-settings-page :is(.vc-aitrans-provider-backup summary,.vc-aitrans-settings-add-provider,h4[data-ait-section]):focus-visible {
     outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
