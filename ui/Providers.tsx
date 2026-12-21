@@ -181,16 +181,6 @@ export function Providers() {
 
                         {slot.provider !== NONE && (
                             <>
-                                <div className={cl("slot-model")}>
-                                    <ModelPicker
-                                        slot={slot}
-                                        revision={revisions[slot.id] ?? 0}
-                                        onChoose={model => change(at, s =>
-                                            ({ ...s, models: { ...s.models, [s.provider]: model } }))}
-                                        onVerdict={said => verdict(slot.id, said)}
-                                        actions={actions(at)}
-                                    />
-                                </div>
                                 <div className={cl("slot-credentials")}>
                                     <Heading className={`${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
                                         {keyHeading(slot.provider)}
@@ -272,6 +262,16 @@ export function Providers() {
                                             </Paragraph>
                                         </>
                                     )}
+                                </div>
+                                <div className={cl("slot-model")}>
+                                    <ModelPicker
+                                        slot={slot}
+                                        revision={revisions[slot.id] ?? 0}
+                                        onChoose={model => change(at, s =>
+                                            ({ ...s, models: { ...s.models, [s.provider]: model } }))}
+                                        onVerdict={said => verdict(slot.id, said)}
+                                        actions={actions(at)}
+                                    />
                                 </div>
                             </>
                         )}

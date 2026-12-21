@@ -59,11 +59,17 @@ export function SettingsPage() {
     const fieldId = React.useId();
     const root = useRef<HTMLDivElement>(null);
     const groups = useRef<HTMLDivElement>(null);
-    const lastJump = useRef<{ id: Section; top: number } | null>(null);
+    const lastJump = useRef<{ id: Section; top: number; frame?: number } | null>(null);
     const [active, setActive] = useState<Section>("providers");
     const values = settings.use(fieldKeys);
 
     useEffect(() => localizeHeadings(root.current), [values.locale]);
+
+    function cancelJump() {
+        const frame = lastJump.current?.frame;
+        if (frame !== undefined) cancelAnimationFrame(frame);
+        lastJump.current = null;
+    }
 
     useEffect(() => {
         const page = root.current;
@@ -108,15 +114,16 @@ export function SettingsPage() {
                 }
             }
             sizeDirty = false;
-            if (page.hasAttribute("data-ait-native-scroll")) return;
+            const viewport = page.hasAttribute("data-ait-native-scroll") ? hosts[0] : scroll;
+            if (!viewport) return;
             const requested = lastJump.current;
-            if (requested && Math.abs(scroll.scrollTop - requested.top) <= 1) {
+            if (requested && (requested.frame !== undefined || Math.abs(viewport.scrollTop - requested.top) <= 1)) {
                 setActive(requested.id);
                 return;
             }
             lastJump.current = null;
-            const y = scroll.getBoundingClientRect().top + 8;
-            const atEnd = scroll.scrollTop > 0 && scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop <= 2;
+            const y = viewport.getBoundingClientRect().top + viewport.clientTop + 8;
+            const atEnd = viewport.scrollTop > 0 && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
             const tops = sections.map(key => heading(page, key)?.getBoundingClientRect().top ?? Infinity);
             setActive(sections[activeSection(tops, y, atEnd)] ?? "providers");
         }
@@ -124,13 +131,14 @@ export function SettingsPage() {
         const readSoon = () => { if (frame === undefined) frame = requestAnimationFrame(update); };
         const fitSoon = () => { sizeDirty = true; readSoon(); };
         const windowResize = () => {
+            cancelJump();
             page.style.removeProperty("--vc-aitrans-settings-height");
             page.removeAttribute("data-ait-native-scroll");
             fitSoon();
         };
-        const onScrollIntent = () => { lastJump.current = null; readSoon(); };
+        const onScrollIntent = () => { cancelJump(); readSoon(); };
         const onKey = (event: KeyboardEvent) => {
-            if (event.target === scroll && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) onScrollIntent();
+            if (event.target === event.currentTarget && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) onScrollIntent();
         };
         const resize = new ResizeObserver(fitSoon);
         for (const host of hosts) resize.observe(host);
@@ -144,17 +152,23 @@ export function SettingsPage() {
         resize.observe(page);
         resize.observe(scroll);
         for (const card of scroll.children) resize.observe(card);
-        scroll.addEventListener("scroll", readSoon, { passive: true });
-        scroll.addEventListener("wheel", onScrollIntent, { passive: true });
-        scroll.addEventListener("touchstart", onScrollIntent, { passive: true });
-        scroll.addEventListener("keydown", onKey);
+        const scrollports = [scroll, ...hosts];
+        for (const viewport of scrollports) {
+            viewport.addEventListener("scroll", readSoon, { passive: true });
+            viewport.addEventListener("wheel", onScrollIntent, { passive: true });
+            viewport.addEventListener("pointerdown", onScrollIntent, { passive: true });
+            viewport.addEventListener("keydown", onKey);
+        }
         window.addEventListener("resize", windowResize, { passive: true });
         fitSoon();
         return () => {
-            scroll.removeEventListener("scroll", readSoon);
-            scroll.removeEventListener("wheel", onScrollIntent);
-            scroll.removeEventListener("touchstart", onScrollIntent);
-            scroll.removeEventListener("keydown", onKey);
+            for (const viewport of scrollports) {
+                viewport.removeEventListener("scroll", readSoon);
+                viewport.removeEventListener("wheel", onScrollIntent);
+                viewport.removeEventListener("pointerdown", onScrollIntent);
+                viewport.removeEventListener("keydown", onKey);
+            }
+            cancelJump();
             window.removeEventListener("resize", windowResize);
             resize.disconnect();
             if (frame !== undefined) cancelAnimationFrame(frame);
@@ -165,19 +179,47 @@ export function SettingsPage() {
         const page = root.current;
         const scroll = groups.current;
         const destination = page && heading(page, id);
-        if (!destination || !scroll) return;
-        if (page.hasAttribute("data-ait-native-scroll")) {
+        if (!page || !destination || !scroll) return;
+        cancelJump();
+        const viewport = page.hasAttribute("data-ait-native-scroll") ? hostViewports(page)[0] : scroll;
+        setActive(id);
+        if (!viewport) {
             destination.scrollIntoView({ block: "start", behavior: "instant" });
             destination.focus({ preventScroll: true });
-            setActive(id);
             return;
         }
-        const top = destination.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 5;
-        scroll.scrollTo({ top, behavior: "instant" });
-        // The last two headings may share the same clamped scroll position.
-        lastJump.current = { id, top: scroll.scrollTop };
+
+        const from = viewport.scrollTop;
+        const inset = viewport === scroll ? 4 : 14;
+        const offset = destination.getBoundingClientRect().top - viewport.getBoundingClientRect().top - viewport.clientTop - inset;
+        const max = viewport.scrollHeight - viewport.clientHeight;
+        const target = Math.max(0, Math.min(max, from + offset));
+        // Keep the clicked section selected throughout the jump, even when two
+        // short sections share the same final scroll position.
+        const request: NonNullable<typeof lastJump.current> = { id, top: target };
+        lastJump.current = request;
         destination.focus({ preventScroll: true });
-        setActive(id);
+        const land = (top: number) => viewport.scrollTo({ top, behavior: "instant" });
+        if (Math.abs(target - from) < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            land(target);
+            request.top = viewport.scrollTop;
+            return;
+        }
+
+        const start = performance.now();
+        const duration = Math.min(290, 175 + Math.abs(target - from) * 0.1);
+        function step(now: number) {
+            const progress = Math.min(1, (now - start) / duration);
+            const eased = 1 - (1 - progress) ** 3;
+            land(from + (target - from) * eased);
+            if (progress < 1) {
+                request.frame = requestAnimationFrame(step);
+            } else {
+                request.frame = undefined;
+                request.top = viewport.scrollTop;
+            }
+        }
+        request.frame = requestAnimationFrame(step);
     }
 
     function choice(key: typeof selectKeys[number]) {

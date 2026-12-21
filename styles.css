@@ -580,6 +580,10 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     text-align: start; font: inherit; font-size: 1rem; line-height: 1.3; font-weight: 600;
     padding: 8px; border: 0; border-radius: 6px;
     min-inline-size: 0; white-space: normal; overflow-wrap: anywhere;
+    transition: background-color 155ms cubic-bezier(.2, .75, .25, 1), color 155ms cubic-bezier(.2, .75, .25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .vc-aitrans-settings-nav button { transition: none; }
 }
 .vc-aitrans-settings-nav button:hover {
     color: var(--ait-settings-text);
@@ -588,7 +592,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-nav button[aria-current="location"] {
     color: var(--ait-settings-text);
     background: var(--ait-settings-selected, var(--ait-settings-hover, transparent));
-    font-weight: 700;
 }
 .vc-aitrans-settings-groups {
     min-inline-size: 0; min-block-size: 0;
@@ -597,7 +600,7 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     scrollbar-gutter: stable; scroll-padding-block: 5px;
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thin-thumb, var(--ait-settings-border)) transparent;
-    padding-inline: 4px; padding-block: 4px;
+    padding-inline: 4px; padding-block-end: 4px;
 }
 .vc-aitrans-settings-page[data-ait-native-scroll] { block-size: auto; align-items: start; }
 .vc-aitrans-settings-page[data-ait-native-scroll] .vc-aitrans-settings-groups { overflow: visible; scrollbar-gutter: auto; }
@@ -687,12 +690,24 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 
 .vc-aitrans-settings-page .vc-aitrans-slot {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 53fr) minmax(0, 47fr);
     gap: 8px 12px;
 }
-.vc-aitrans-settings-page .vc-aitrans-slot-model { margin: 0; min-width: 0; }
-.vc-aitrans-settings-page :is(.vc-aitrans-slot-credentials,.vc-aitrans-slot-actions) {
-    grid-column: 1 / -1;
-    min-width: 0;
+.vc-aitrans-settings-page .vc-aitrans-slot-model { margin: 0; min-inline-size: 0; align-self: start; }
+.vc-aitrans-settings-page .vc-aitrans-slot-provider,
+.vc-aitrans-settings-page .vc-aitrans-slot-credentials { min-inline-size: 0; }
+.vc-aitrans-settings-page .vc-aitrans-slot-provider > .vc-aitrans-quiet { margin-block: 4px 0; }
+.vc-aitrans-settings-page .vc-aitrans-slot-actions { grid-column: 1 / -1; min-inline-size: 0; }
+.vc-aitrans-settings-page:not([data-ait-stack-providers]) .vc-aitrans-slot:has(.vc-aitrans-slot-model) {
+    grid-template-rows: max-content auto;
+}
+.vc-aitrans-settings-page:not([data-ait-stack-providers]) .vc-aitrans-slot-model {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+.vc-aitrans-settings-page:not([data-ait-stack-providers]) .vc-aitrans-slot-credentials {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
 }
 .vc-aitrans-settings-page[data-ait-stack-providers] .vc-aitrans-slot { grid-template-columns: minmax(0, 1fr); }
