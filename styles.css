@@ -545,7 +545,8 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     margin-bottom: 8px;
 }
 
-/* Only the new AI Translate settings component opts into this layout. */
+/* Only the AI Translate settings component opts into this layout. */
+.vc-aitrans-settings-layout { container: vc-aitrans-settings / inline-size; }
 .vc-aitrans-settings-page {
     --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
     --ait-settings-card: var(--background-surface-high, var(--background-secondary));
@@ -554,13 +555,18 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     --ait-settings-note: var(--text-muted, var(--header-secondary));
     display: grid;
     grid-template-columns: minmax(7.5rem, 24%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: 12px;
-    align-items: start;
+    align-items: stretch;
+    block-size: var(--vc-aitrans-settings-height, clamp(224px, 54dvh, 550px));
+    min-block-size: 0;
 }
-.vc-aitrans-settings-rail { align-self: stretch; min-width: 0; }
+.vc-aitrans-settings-rail {
+    min-block-size: 0; min-inline-size: 0;
+    overflow-y: auto; overscroll-behavior-y: contain;
+}
 .vc-aitrans-settings-nav {
-    --vc-aitrans-nav-inline: 0;
-    display: grid; gap: 4px; position: sticky; inset-block-start: 10px;
+    display: grid; gap: 4px;
     background: var(--ait-settings-card);
     border: 1px solid var(--ait-settings-border); border-radius: 10px; padding: 6px;
 }
@@ -579,7 +585,16 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-nav button[aria-current="location"] {
     box-shadow: inset 0 -2px var(--brand-500, currentColor);
 }
-.vc-aitrans-settings-groups { min-width: 0; display: grid; gap: 14px; }
+.vc-aitrans-settings-groups {
+    min-inline-size: 0; min-block-size: 0;
+    display: flex; flex-direction: column; gap: 14px;
+    overflow-y: auto; overscroll-behavior-y: contain;
+    scrollbar-gutter: stable; scroll-padding-block: 5px;
+    padding-inline: 4px; padding-block: 4px;
+    container-type: inline-size;
+}
+.vc-aitrans-settings-groups > * { flex: 0 0 auto; }
+.vc-aitrans-settings-groups:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
 .vc-aitrans-settings-card {
     padding: 12px;
     border: 1px solid var(--ait-settings-border);
@@ -641,26 +656,20 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 .vc-aitrans-settings-page :is(button,input,select,summary,h4):focus-visible {
     outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
 }
-@media (max-width: 635px) {
-    .vc-aitrans-settings-page { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-    .vc-aitrans-settings-rail { position: sticky; inset-block-start: 0; z-index: 1; }
-    .vc-aitrans-settings-nav {
-        --vc-aitrans-nav-inline: 1;
-        position: static; grid-template-columns: repeat(4, minmax(0, 1fr));
+@container vc-aitrans-settings (max-width: 530px) {
+    .vc-aitrans-settings-page {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: 8px;
     }
+    .vc-aitrans-settings-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .vc-aitrans-settings-nav button { text-align: center; padding: 6px 3px; font-size: .75rem; }
     .vc-aitrans-setting-row:not(.vc-aitrans-setting-toggle) { grid-template-columns: minmax(0, 1fr); gap: 5px; }
 }
-@media (max-width: 360px) {
+@container vc-aitrans-settings (max-width: 330px) {
     .vc-aitrans-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (min-width: 900px) {
-    .vc-aitrans-settings-dialog {
-        inline-size: min(864px, calc(100vw - 32px)) !important;
-        max-inline-size: calc(100vw - 32px) !important;
-    }
-}
 .vc-aitrans-settings-page .vc-aitrans-slot {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -671,6 +680,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     grid-column: 1 / -1;
     min-width: 0;
 }
-@media (max-width: 635px) {
+@container (max-width: 510px) {
     .vc-aitrans-settings-page .vc-aitrans-slot { grid-template-columns: minmax(0, 1fr); }
 }
