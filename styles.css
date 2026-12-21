@@ -298,10 +298,38 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 
 /* ── the buttons at the foot of the settings ── */
 
-/* Logs belongs with the update button above it, closer than Vencord's own
-   gap between settings would leave the two. */
-.vc-aitrans-logs {
-    margin-top: -9px;
+.vc-aitrans-settings-foot {
+    margin-block-start: 4px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--border-subtle, var(--background-secondary-alt));
+}
+
+.vc-aitrans-settings-foot .vc-aitrans-switch:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
+    border-radius: 2px;
+}
+
+.vc-aitrans-foot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vc-aitrans-foot-actions > * {
+    flex: 1 1 12rem;
+    min-height: 36px;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.vc-aitrans-foot-version {
+    margin-top: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .vc-aitrans-hint.vc-aitrans-hint-bad {
@@ -320,6 +348,11 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     min-width: 0;
 }
 
+.vc-aitrans-model-input input:not(:placeholder-shown) {
+    direction: ltr;
+    text-align: start;
+}
+
 .vc-aitrans-model-input > span {
     flex: none;
     color: var(--text-normal);
@@ -327,10 +360,25 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 
 /* ── the buttons under the model chooser ── */
 
-.vc-aitrans-model-actions {
+.vc-aitrans-model-actions,
+.vc-aitrans-slot-actions {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     margin-top: 8px;
+}
+
+.vc-aitrans-model-actions > *,
+.vc-aitrans-slot-actions > * {
+    max-inline-size: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.vc-aitrans-model-status {
+    overflow-wrap: anywhere;
 }
 
 /* ── keeping text untranslated, in the settings ── */
@@ -371,14 +419,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
 
 .vc-aitrans-slot-model {
     margin-top: 16px;
-}
-
-/* The same gap the model's buttons keep, so a row of buttons is a row of
-   buttons wherever it stands. */
-.vc-aitrans-slot-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
 }
 
 /* Square, because the sign in it is one character wide. */

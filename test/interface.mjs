@@ -318,10 +318,17 @@ check("a new message there is still caught",
         && !marker(main.render({ ...primary, model: "" })));
     const keyed = picker();
     const fetching = { ...primary, keyed: true };
-    check("the star remains visible while the provider list loads", !!marker(keyed.render(fetching)));
+    const pending = keyed.render(fetching);
+    check("the star remains visible while the provider list loads", !!marker(pending));
+    const status = nodes => nodes.find(n => n.props.role === "status");
+    check("status distinguishes missing key from an in-flight provider request",
+        status(mainNodes)?.children[0]?.children[0] === "model.needKey"
+        && status(pending)?.children[0]?.children[0] === "model.loading");
     keyed.answer({ verdict: "ok", models: ["another", model] });
     await Promise.resolve();
     const loaded = keyed.render(fetching);
+    check("loading message clears after the provider returns models",
+        status(loaded)?.children[0]?.children[0] === "model.desc");
     const options = loaded.find(n => n.type === "SearchableSelect")?.props.options ?? [];
     check("a loaded list has one star on its first suggested option, not on the input",
         !marker(loaded) && options[0]?.value === model && options[0]?.label === model + " ★"
@@ -461,6 +468,55 @@ check("a new message there is still caught",
     await original;
     check("only the user’s latest chosen version is displayed after a revert",
         shown.length === beforeResults + 1 && shown.at(-1)?.[1].text === "Reverted translation");
+}
+
+// --- the settings footer: the updater is conditional, logs never are ---
+{
+    const source = await readFile(join(plugin, "ui/UpdatePanel.tsx"), "utf8");
+    const { code } = esbuild.transformSync(source, { loader: "tsx", format: "cjs" });
+    const children = node => !node || typeof node !== "object"
+        ? [] : [node, ...(node.children ?? []).flat(Infinity).flatMap(children)];
+    function renderFooter({ desktop, published }) {
+        const React = {
+            createElement: (type, props, ...children) => ({ type, props: props ?? {}, children })
+        };
+        const module = { exports: {} };
+        const imports = {
+            "@components/Button": { Button: "Button" },
+            "@components/Paragraph": { Paragraph: "Paragraph" },
+            "@utils/css": { classNameFactory: prefix => key => prefix + key },
+            "@utils/native": { relaunch: () => {} },
+            "@webpack/common": { useState: initial => [initial, () => {}] },
+            "../core/bridge": { onDesktop: () => desktop, isPublishedUserscript: () => published },
+            "../core/locales": { t: key => key },
+            "../updater": { channel: () => "testing" }
+        };
+        new Function("require", "module", "exports", "React", code)(
+            name => imports[name], module, module.exports, React
+        );
+        const logsAction = React.createElement("LogButton", {});
+        const version = React.createElement("BuildVersion", {});
+        return children(module.exports.UpdatePanel({ logsAction, version }));
+    }
+    const actionOrder = nodes => {
+        const row = nodes.find(n => n.props.className === "vc-aitrans-foot-actions");
+        return children(row).filter(n => n.type === "Button" || n.type === "LogButton")
+            .map(n => n.type).join(",");
+    };
+    for (const [name, desktop, published] of [
+        ["desktop", true, false], ["published browser build", false, true], ["local browser", false, false]
+    ]) {
+        const nodes = renderFooter({ desktop, published });
+        const canUpdate = desktop || published;
+        check(name + " footer places logs next to updates when available",
+            actionOrder(nodes) === (canUpdate ? "Button,LogButton" : "LogButton"));
+        check(name + " footer announces updater changes only where updating is supported",
+            nodes.some(n => n.props.role === "status") === canUpdate);
+        check(name + " footer always shows the current build",
+            nodes.some(n => n.type === "BuildVersion"));
+        check(name + " footer shows the channel switch only when updating is supported",
+            nodes.some(n => n.type === "button") === canUpdate);
+    }
 }
 
 // --- the headings, in a page shaped like Vencord's plugin window ---

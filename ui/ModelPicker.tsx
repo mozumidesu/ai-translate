@@ -137,7 +137,8 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
     // The starred one belongs at the top, the rest keep their order.
     options.sort((a, b) => (a.value === recommended ? -1 : b.value === recommended ? 1 : 0));
 
-    const note = state === "noKey" ? "model.needKey"
+    const note = state === "loading" ? "model.loading"
+        : state === "noKey" ? "model.needKey"
         : state === "known" ? "model.builtin"
             : state === "badKey" ? "model.failedKey"
                 : state === "blocked" ? "model.blocked"
@@ -168,7 +169,9 @@ export function ModelPicker({ slot, revision, onChoose, onVerdict, actions }: {
                     onChange={onChoose}
                 />}
 
-            <Paragraph className="vc-aitrans-quiet" defaultColor={false}>{t(note)}</Paragraph>
+            <div className="vc-aitrans-model-status" role="status">
+                <Paragraph className="vc-aitrans-quiet" defaultColor={false}>{t(note)}</Paragraph>
+            </div>
 
             <div className="vc-aitrans-model-actions">
                 <Button size="small" variant="secondary" disabled={state === "loading"} onClick={load}>

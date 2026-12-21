@@ -21,7 +21,6 @@ import { LOCALES, t } from "./core/locales";
 import { LogsPanel } from "./ui/Logs";
 import { Providers } from "./ui/Providers";
 import { sectionTitle } from "./ui/SectionTitle";
-import { UpdatePanel } from "./ui/UpdatePanel";
 
 export const settings = definePluginSettings({
     // --- what it talks to: first on the page, so nothing announces it ---
@@ -243,12 +242,8 @@ export const settings = definePluginSettings({
         default: false
     },
 
-    // --- upkeep: two buttons at the foot, which need no heading ---
+    // --- upkeep: one footer with no section heading ---
 
-    updates: {
-        type: OptionType.COMPONENT,
-        component: UpdatePanel
-    },
     logs: {
         type: OptionType.COMPONENT,
         component: LogsPanel
