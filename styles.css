@@ -326,9 +326,9 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     overflow-wrap: anywhere;
 }
 
-.vc-aitrans-foot-version {
-    margin-top: 12px;
-    text-align: center;
+.vc-aitrans-hint.vc-aitrans-foot-version {
+    margin-block-start: 4px;
+    text-align: start;
     overflow-wrap: anywhere;
 }
 
@@ -553,8 +553,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     }
 }
 
-/* Only the AI Translate settings component opts into this layout. */
-.vc-aitrans-settings-layout { container: vc-aitrans-settings / inline-size; }
 .vc-aitrans-settings-page {
     --ait-settings-border: var(--border-subtle, var(--background-modifier-accent));
     --ait-settings-hover: var(--background-mod-subtle, var(--background-modifier-hover));
@@ -600,7 +598,6 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     scrollbar-width: thin;
     scrollbar-color: var(--scrollbar-thin-thumb, var(--ait-settings-border)) transparent;
     padding-inline: 4px; padding-block: 4px;
-    container-type: inline-size;
 }
 .vc-aitrans-settings-page[data-ait-native-scroll] { block-size: auto; align-items: start; }
 .vc-aitrans-settings-page[data-ait-native-scroll] .vc-aitrans-settings-groups { overflow: visible; scrollbar-gutter: auto; }
@@ -668,19 +665,15 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     outline: 2px solid var(--text-link, currentColor); outline-offset: 2px;
 }
 .vc-aitrans-settings-nav button:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
-@container vc-aitrans-settings (max-width: 530px) {
-    .vc-aitrans-settings-page {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto minmax(0, 1fr);
-        gap: 8px;
-    }
-    .vc-aitrans-settings-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .vc-aitrans-settings-nav button { text-align: center; padding: 7px 4px; font-size: .875rem; }
-    .vc-aitrans-setting-row { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.vc-aitrans-settings-page[data-ait-compact] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 8px;
 }
-@container vc-aitrans-settings (max-width: 435px) {
-    .vc-aitrans-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+.vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-settings-nav button { text-align: center; padding: 7px 4px; font-size: .875rem; }
+.vc-aitrans-settings-page[data-ait-compact] .vc-aitrans-setting-row { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.vc-aitrans-settings-page[data-ait-small-nav] .vc-aitrans-settings-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .vc-aitrans-settings-page .vc-aitrans-slot {
     display: grid;
@@ -692,6 +685,4 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     grid-column: 1 / -1;
     min-width: 0;
 }
-@container (max-width: 510px) {
-    .vc-aitrans-settings-page .vc-aitrans-slot { grid-template-columns: minmax(0, 1fr); }
-}
+.vc-aitrans-settings-page[data-ait-stack-providers] .vc-aitrans-slot { grid-template-columns: minmax(0, 1fr); }

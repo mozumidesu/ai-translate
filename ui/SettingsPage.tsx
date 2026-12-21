@@ -78,13 +78,22 @@ export function SettingsPage() {
         function update() {
             frame = undefined;
             if (!page || !scroll) return;
+            if (sizeDirty) {
+                // Both size containers used to capture Discord's position:fixed dropdowns.
+                // Keep the responsive breakpoints without creating a containing block.
+                const width = page.clientWidth;
+                page.toggleAttribute("data-ait-compact", width <= 530);
+                page.toggleAttribute("data-ait-small-nav", width <= 435);
+                // The pane has four pixels of inline padding on each side.
+                page.toggleAttribute("data-ait-stack-providers", scroll.clientWidth <= 518);
+            }
             if (sizeDirty && !page.hasAttribute("data-ait-native-scroll")) {
                 const spill = hosts.reduce((max, host) => host.clientHeight
                     ? Math.max(max, host.scrollHeight - host.clientHeight) : max, 0);
                 if (spill > 0 && page.offsetHeight > 0) {
                     const next = remainingSettingsHeight(page.offsetHeight, spill);
                     const navigation = page.querySelector<HTMLElement>(".vc-aitrans-settings-nav");
-                    const stacked = getComputedStyle(page).gridTemplateColumns.trim().split(/\s+/).length === 1;
+                    const stacked = page.hasAttribute("data-ait-compact");
                     const minimum = Math.max(168, (navigation?.offsetHeight ?? 0) + (stacked ? 90 : 6));
                     if (next < minimum) {
                         // At very short heights, the native scroller is simpler
@@ -132,6 +141,7 @@ export function SettingsPage() {
                 resize.observe(before);
             }
         }
+        resize.observe(page);
         resize.observe(scroll);
         for (const card of scroll.children) resize.observe(card);
         scroll.addEventListener("scroll", readSoon, { passive: true });
