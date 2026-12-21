@@ -283,13 +283,13 @@ export function SettingsPage() {
     }
 
     function section(key: Section, content: React.ReactNode) {
-        return <section className="vc-aitrans-settings-card">
+        return <section className="vc-aitrans-settings-card" data-ait-group={key}>
             <h4 data-ait-section={key} tabIndex={-1}>{t(`section.${key}`)}</h4>
             {content}
         </section>;
     }
 
-    return <div className="vc-aitrans-settings-layout"><div ref={root} className="vc-aitrans-settings-page" dir={isRightToLeft() ? "rtl" : "ltr"}>
+    return <div className="vc-aitrans-settings-layout"><div ref={root} className="vc-aitrans-settings-page" data-ait-rows="list" dir={isRightToLeft() ? "rtl" : "ltr"}>
         <div className="vc-aitrans-settings-rail">
             <h3 className="vc-aitrans-settings-title vc-aitrans-settings-title-rail">{t("modal.settings")}</h3>
             <nav aria-label={t("modal.settings")} className="vc-aitrans-settings-nav">
