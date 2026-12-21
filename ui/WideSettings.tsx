@@ -8,12 +8,14 @@ import { RenderModalProps } from "@vencord/discord-types";
 import { Modal, openModal } from "@webpack/common";
 
 import { t } from "../core/locales";
+import { FeedbackLinks } from "./Feedback";
 import { SettingsPage } from "./SettingsPage";
 
 export function WideSettings(props: RenderModalProps) {
     return (
         <Modal {...props} size="xl" title="AI Translate">
             <div className="vc-aitrans-wide-settings">
+                <div className="vc-aitrans-header-links"><FeedbackLinks /></div>
                 <SettingsPage />
             </div>
         </Modal>

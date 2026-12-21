@@ -551,7 +551,7 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
  * above it, reserve space for that chrome instead of sizing from an auto-
  * sized ancestor (which can shrink itself on every resize notification). */
 .vc-aitrans-wide-settings {
-    --vc-aitrans-settings-height: clamp(0px, calc(100dvh - 9rem), 650px);
+    --vc-aitrans-settings-height: clamp(0px, calc(100dvh - 9rem - 40px), 650px);
 }
 
 .vc-aitrans-settings-page {

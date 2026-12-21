@@ -423,7 +423,7 @@ function LinkButton({ label, onClick, children }: { label: string; onClick: () =
     return (
         <Tooltip text={label}>
             {tooltipProps => (
-                <button {...tooltipProps} className={cl("link-button")} aria-label={label} onClick={onClick}>
+                <button {...tooltipProps} type="button" className={cl("link-button")} aria-label={label} onClick={onClick}>
                     {children}
                 </button>
             )}
@@ -446,16 +446,23 @@ export function SettingsHeader() {
 
     return (
         <div ref={row} className={cl("header-links")} style={{ marginTop: -LIFT_PX }}>
-            <LinkButton
-                label={t("feedback.project")}
-                onClick={() => VencordNative.native.openExternal(PROJECT_PAGE)}
-            >
-                <GitHubIcon />
-            </LinkButton>
-
-            <LinkButton label={t("feedback.support")} onClick={openFeedbackModal}>
-                <MailIcon />
-            </LinkButton>
+            <FeedbackLinks />
         </div>
     );
+}
+
+/** The native Vencord window and our wide window share the same actions. */
+export function FeedbackLinks() {
+    return <>
+        <LinkButton
+            label={t("feedback.project")}
+            onClick={() => VencordNative.native.openExternal(PROJECT_PAGE)}
+        >
+            <GitHubIcon />
+        </LinkButton>
+
+        <LinkButton label={t("feedback.support")} onClick={openFeedbackModal}>
+            <MailIcon />
+        </LinkButton>
+    </>;
 }
