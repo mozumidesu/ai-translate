@@ -545,6 +545,14 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     margin-bottom: 8px;
 }
 
+/* Discord uses a viewport-sized role=dialog wrapper and a separate Mana
+ * modal sized by max-width. Widen only the latter, and only for this page. */
+@media (min-width: 1050px) {
+    [data-mana-component="modal"]:has(.vc-settings-modal-content .vc-aitrans-settings-layout) {
+        max-width: 800px;
+    }
+}
+
 /* Only the AI Translate settings component opts into this layout. */
 .vc-aitrans-settings-layout { container: vc-aitrans-settings / inline-size; }
 .vc-aitrans-settings-page {
