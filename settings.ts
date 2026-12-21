@@ -16,12 +16,12 @@ import { definePluginSettings, Settings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
 import { LOCALES, t } from "./core/locales";
-import { SettingsPage } from "./ui/SettingsPage";
+import { SettingsEntry } from "./ui/WideSettings";
 
 
 export const settings = definePluginSettings({
     // One visual page; every saved setting keeps its existing key.
-    layout: { type: OptionType.COMPONENT, component: SettingsPage },
+    layout: { type: OptionType.COMPONENT, component: SettingsEntry },
     providerSlots: {
         type: OptionType.STRING,
         description: "internal: the providers to ask, in order, as JSON",

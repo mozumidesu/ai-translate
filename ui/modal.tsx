@@ -11,7 +11,6 @@ import { Button } from "@components/Button";
 import { Divider } from "@components/Divider";
 import { FormSwitch } from "@components/FormSwitch";
 import { Heading } from "@components/Heading";
-import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import { Margins } from "@utils/margins";
 import { RenderModalProps } from "@vencord/discord-types";
 import { ChannelStore, Modal, openModal, SearchableSelect, useMemo, useState } from "@webpack/common";
@@ -20,6 +19,7 @@ import { LANGUAGES } from "../core/languages";
 import { isRightToLeft, t } from "../core/locales";
 import { isChannelEnabled, setChannelEnabled } from "../core/chats";
 import { settings } from "../settings";
+import { openWideSettings } from "./WideSettings";
 
 function channelLabel(channelId: string) {
     const channel = ChannelStore.getChannel(channelId);
@@ -104,8 +104,8 @@ function AiTranslateModal({ rootProps, channelId }: { rootProps: RenderModalProp
                 variant="secondary"
                 onClick={() => {
                     // Settings open in their own window, so this one steps aside.
+                    openWideSettings();
                     rootProps.onClose();
-                    openPluginModal(Vencord.Plugins.plugins["AI Translate"]);
                 }}
             >
                 {t("panel.allSettings")}
