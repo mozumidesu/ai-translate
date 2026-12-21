@@ -63,6 +63,9 @@ jobs:
       - name: Whether the desktop's requests take Discord's way out
         run: ESBUILD=node_modules/esbuild node test/native.mjs
 
+      - name: Whether delayed Discord answers leave newer translations in place
+        run: ESBUILD=node_modules/esbuild node test/discord-order.mjs
+
       - name: Whether the Windows install command still does what it says
         run: node test/installer.mjs
 
