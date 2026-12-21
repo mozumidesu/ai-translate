@@ -26,16 +26,20 @@ function write<K extends Field>(key: K, value: Values[K]) {
     settings.store[key] = value;
 }
 
-/** Native scroller is used only to size the settings frame. */
-function hostViewport(content: HTMLElement): HTMLElement | null {
-    const dialog = content.closest('[role="dialog"]');
-    let nearest: HTMLElement | null = null;
-    for (let node = content.parentElement; node && node !== dialog && node !== document.body; node = node.parentElement) {
-        if (!/^(auto|scroll|overlay)$/.test(getComputedStyle(node).overflowY)) continue;
-        nearest ??= node;
-        if (node.scrollHeight > node.clientHeight + 1) return node;
+/** Only measure scroll containers belonging to the enclosing settings dialog. */
+function hostViewports(page: HTMLElement): HTMLElement[] {
+    const dialog = page.closest('[role="dialog"]');
+    if (!dialog || !page.closest(".vc-settings-modal-content")) return [];
+    const hosts: HTMLElement[] = [];
+    for (let node = page.parentElement; node && dialog.contains(node); node = node.parentElement) {
+        if (/^(auto|scroll|overlay)$/.test(getComputedStyle(node).overflowY)) hosts.push(node);
+        if (node === dialog) break;
     }
-    return nearest;
+    return hosts;
+}
+
+export function remainingSettingsHeight(pageHeight: number, spill: number) {
+    return spill > 0 ? Math.max(0, pageHeight - spill - 1) : pageHeight;
 }
 
 function heading(root: HTMLElement, section: Section) {
@@ -65,26 +69,35 @@ export function SettingsPage() {
         if (!page || !scroll) return;
 
         const content = page.closest<HTMLElement>(".vc-settings-modal-content");
-        const host = content && hostViewport(content);
+        const hosts = hostViewports(page);
         let frame: number | undefined;
         let sizeDirty = true;
 
         function update() {
             frame = undefined;
             if (!page || !scroll) return;
-            if (sizeDirty && host && content) {
-                const bottom = host.getBoundingClientRect().top + host.clientTop + host.clientHeight;
-                const origin = page.getBoundingClientRect().top + host.scrollTop;
-                const padding = parseFloat(getComputedStyle(content).paddingBlockEnd) || 0;
-                const height = Math.floor(bottom - origin - padding - 4);
-                // CSS supplies a default while the host is hidden or unknown.
-                if (height > 0) {
-                    const value = Math.max(224, height) + "px";
-                    if (page.style.getPropertyValue("--vc-aitrans-settings-height") !== value)
-                        page.style.setProperty("--vc-aitrans-settings-height", value);
+            if (sizeDirty && !page.hasAttribute("data-ait-native-scroll")) {
+                const spill = hosts.reduce((max, host) => host.clientHeight
+                    ? Math.max(max, host.scrollHeight - host.clientHeight) : max, 0);
+                if (spill > 0 && page.offsetHeight > 0) {
+                    const next = remainingSettingsHeight(page.offsetHeight, spill);
+                    const navigation = page.querySelector<HTMLElement>(".vc-aitrans-settings-nav");
+                    const stacked = getComputedStyle(page).gridTemplateColumns.trim().split(/\s+/).length === 1;
+                    const minimum = Math.max(168, (navigation?.offsetHeight ?? 0) + (stacked ? 90 : 6));
+                    if (next < minimum) {
+                        // At very short heights, the native scroller is simpler
+                        // than a second pane with only a sliver of usable space.
+                        page.setAttribute("data-ait-native-scroll", "");
+                    } else {
+                        page.style.setProperty("--vc-aitrans-settings-height", next + "px");
+                    }
+                    sizeDirty = true;
+                    if (next >= minimum) frame = requestAnimationFrame(update);
+                    return;
                 }
             }
             sizeDirty = false;
+            if (page.hasAttribute("data-ait-native-scroll")) return;
             const requested = lastJump.current;
             if (requested && Math.abs(scroll.scrollTop - requested.top) <= 1) {
                 setActive(requested.id);
@@ -99,12 +112,17 @@ export function SettingsPage() {
 
         const readSoon = () => { if (frame === undefined) frame = requestAnimationFrame(update); };
         const fitSoon = () => { sizeDirty = true; readSoon(); };
+        const windowResize = () => {
+            page.style.removeProperty("--vc-aitrans-settings-height");
+            page.removeAttribute("data-ait-native-scroll");
+            fitSoon();
+        };
         const onScrollIntent = () => { lastJump.current = null; readSoon(); };
         const onKey = (event: KeyboardEvent) => {
             if (event.target === scroll && ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) onScrollIntent();
         };
         const resize = new ResizeObserver(fitSoon);
-        if (host) resize.observe(host);
+        for (const host of hosts) resize.observe(host);
         if (content) {
             resize.observe(content);
             for (const before of content.children) {
@@ -118,14 +136,14 @@ export function SettingsPage() {
         scroll.addEventListener("wheel", onScrollIntent, { passive: true });
         scroll.addEventListener("touchstart", onScrollIntent, { passive: true });
         scroll.addEventListener("keydown", onKey);
-        window.addEventListener("resize", fitSoon, { passive: true });
+        window.addEventListener("resize", windowResize, { passive: true });
         fitSoon();
         return () => {
             scroll.removeEventListener("scroll", readSoon);
             scroll.removeEventListener("wheel", onScrollIntent);
             scroll.removeEventListener("touchstart", onScrollIntent);
             scroll.removeEventListener("keydown", onKey);
-            window.removeEventListener("resize", fitSoon);
+            window.removeEventListener("resize", windowResize);
             resize.disconnect();
             if (frame !== undefined) cancelAnimationFrame(frame);
         };
@@ -136,6 +154,12 @@ export function SettingsPage() {
         const scroll = groups.current;
         const destination = page && heading(page, id);
         if (!destination || !scroll) return;
+        if (page.hasAttribute("data-ait-native-scroll")) {
+            destination.scrollIntoView({ block: "start", behavior: "instant" });
+            destination.focus({ preventScroll: true });
+            setActive(id);
+            return;
+        }
         const top = destination.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 5;
         scroll.scrollTo({ top, behavior: "instant" });
         // The last two headings may share the same clamped scroll position.

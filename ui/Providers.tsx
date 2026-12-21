@@ -192,7 +192,7 @@ export function Providers() {
                                     />
                                 </div>
                                 <div className={cl("slot-credentials")}>
-                                    <Heading className={`${Margins.top16} ${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
+                                    <Heading className={`${Margins.bottom8} vc-aitrans-label`} defaultColor={false}>
                                         {keyHeading(slot.provider)}
                                     </Heading>
 

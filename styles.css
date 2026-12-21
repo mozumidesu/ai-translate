@@ -554,16 +554,16 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     --ait-settings-text: var(--text-strong, var(--header-primary));
     --ait-settings-note: var(--text-muted, var(--header-secondary));
     display: grid;
-    grid-template-columns: minmax(7.5rem, 24%) minmax(0, 1fr);
+    grid-template-columns: clamp(7.25rem, 22%, 10rem) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     align-items: stretch;
-    block-size: var(--vc-aitrans-settings-height, clamp(224px, 54dvh, 550px));
+    block-size: var(--vc-aitrans-settings-height, clamp(224px, 65dvh, 610px));
     min-block-size: 0;
 }
 .vc-aitrans-settings-rail {
     min-block-size: 0; min-inline-size: 0;
-    overflow-y: auto; overscroll-behavior-y: contain;
+    overflow: clip;
 }
 .vc-aitrans-settings-nav {
     display: grid; gap: 4px;
@@ -590,9 +590,13 @@ textarea.vc-aitrans-input.vc-aitrans-textarea {
     display: flex; flex-direction: column; gap: 14px;
     overflow-y: auto; overscroll-behavior-y: contain;
     scrollbar-gutter: stable; scroll-padding-block: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thin-thumb, var(--ait-settings-border)) transparent;
     padding-inline: 4px; padding-block: 4px;
     container-type: inline-size;
 }
+.vc-aitrans-settings-page[data-ait-native-scroll] { block-size: auto; align-items: start; }
+.vc-aitrans-settings-page[data-ait-native-scroll] .vc-aitrans-settings-groups { overflow: visible; scrollbar-gutter: auto; }
 .vc-aitrans-settings-groups > * { flex: 0 0 auto; }
 .vc-aitrans-settings-groups:focus-visible { outline: 2px solid var(--text-link, currentColor); outline-offset: -2px; }
 .vc-aitrans-settings-card {
