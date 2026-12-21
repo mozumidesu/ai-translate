@@ -73,7 +73,7 @@ const en: Strings = {
 
     "formality.name": "How to address people",
     "formality.desc": "Most languages have a familiar and a polite form of 'you'. This decides which one your translated messages use",
-    "formality.match": "The same way I did (follow my own wording)",
+    "formality.match": "Match my wording",
     "formality.informal": "Always informally",
     "formality.formal": "Always politely",
 
@@ -297,7 +297,7 @@ const ru: Strings = {
 
     "formality.name": "Как обращаться к собеседнику",
     "formality.desc": "В большинстве языков есть обращение на «ты» и на «вы». Здесь выбирается, какое использовать в переводе ваших сообщений",
-    "formality.match": "Так же, как я (повторять моё обращение)",
+    "formality.match": "Как у меня",
     "formality.informal": "Всегда на «ты»",
     "formality.formal": "Всегда на «вы»",
 
@@ -519,7 +519,7 @@ const uk: Strings = {
 
     "formality.name": "Як звертатися до співрозмовника",
     "formality.desc": "У більшості мов є звертання на «ти» і на «ви». Тут обирається, яке використовувати в перекладі ваших повідомлень",
-    "formality.match": "Так само, як я (повторювати моє звертання)",
+    "formality.match": "Як у мене",
     "formality.informal": "Завжди на «ти»",
     "formality.formal": "Завжди на «ви»",
 
@@ -741,7 +741,7 @@ const ro: Strings = {
 
     "formality.name": "Cum te adresezi",
     "formality.desc": "Majoritatea limbilor au o formă familiară și una politicoasă de adresare. Aici se alege care se folosește în traducerile mesajelor tale",
-    "formality.match": "La fel ca mine (păstrează felul în care am scris)",
+    "formality.match": "Ca în original",
     "formality.informal": "Întotdeauna familiar",
     "formality.formal": "Întotdeauna politicos",
 
@@ -952,7 +952,7 @@ const de: Strings = {
     "context.desc": "Schickt die letzten Nachrichten des Gesprächs mit jeder Anfrage mit, damit kurze Antworten wie „ja“ oder „geht nicht rein“ richtig verstanden werden. Verbraucht etwas mehr vom Kontingent des Anbieters",
     "formality.name": "Wie du die Leute ansprichst",
     "formality.desc": "Die meisten Sprachen haben eine vertraute und eine höfliche Anredeform. Hier wird gewählt, welche in der Übersetzung deiner Nachrichten steht",
-    "formality.match": "So wie ich (meine eigene Anrede übernehmen)",
+    "formality.match": "Wie im Original",
     "formality.informal": "Immer vertraut",
     "formality.formal": "Immer höflich",
     "panel.title": "AI Translate",
@@ -1159,7 +1159,7 @@ const es: Strings = {
     "context.desc": "Envía los últimos mensajes de la conversación con cada petición, para que respuestas cortas como «sí» o «no se pega» se entiendan bien. Consume algo más de la cuota del proveedor",
     "formality.name": "Cómo tratar a la gente",
     "formality.desc": "La mayoría de los idiomas tiene una forma familiar y otra cortés de tratamiento. Aquí se elige cuál usan tus mensajes traducidos",
-    "formality.match": "Igual que yo (seguir como lo escribí)",
+    "formality.match": "Igual que yo",
     "formality.informal": "Siempre de tú",
     "formality.formal": "Siempre de usted",
     "panel.title": "AI Translate",
@@ -1366,7 +1366,7 @@ const fr: Strings = {
     "context.desc": "Envoie les derniers messages de la conversation avec chaque demande, pour que les réponses courtes comme « oui » ou « ça ne se colle pas » soient comprises correctement. Consomme un peu plus du quota du fournisseur",
     "formality.name": "Comment s'adresser aux gens",
     "formality.desc": "La plupart des langues ont une forme familière et une forme polie. Ce réglage décide laquelle utilisent vos messages traduits",
-    "formality.match": "Comme je l'ai fait (suivre ma propre formulation)",
+    "formality.match": "Comme dans l’original",
     "formality.informal": "Toujours tutoyer",
     "formality.formal": "Toujours vouvoyer",
     "panel.title": "AI Translate",
@@ -1573,7 +1573,7 @@ const pt: Strings = {
     "context.desc": "Envia as últimas mensagens da conversa junto com cada pedido, para que respostas curtas como «sim» ou «não cola» sejam entendidas direito. Consome um pouco mais da cota do provedor",
     "formality.name": "Como se dirigir às pessoas",
     "formality.desc": "A maioria dos idiomas tem uma forma familiar e uma formal de tratamento. Aqui se escolhe qual as suas mensagens traduzidas usam",
-    "formality.match": "Do mesmo jeito que eu (seguir como escrevi)",
+    "formality.match": "Como eu escrevi",
     "formality.informal": "Sempre informal",
     "formality.formal": "Sempre formal",
     "panel.title": "AI Translate",
@@ -1780,7 +1780,7 @@ const ja: Strings = {
     "context.desc": "会話の直近のメッセージをリクエストに添えるので、「うん」「貼れない」のような短い返事も正しく解釈されます。プロバイダーの使用量は少し増えます",
     "formality.name": "相手への話し方",
     "formality.desc": "多くの言語には親しい言い方と丁寧な言い方があります。翻訳された文章でどちらを使うかを選びます",
-    "formality.match": "自分と同じ（書いたとおりに合わせる）",
+    "formality.match": "書いたとおり",
     "formality.informal": "常に親しい言い方",
     "formality.formal": "常に丁寧な言い方",
     "panel.title": "AI Translate",
@@ -1987,7 +1987,7 @@ const zh: Strings = {
     "context.desc": "随每次请求附上对话中最近的几条消息，这样「嗯」「贴不上去」之类的简短回复才能被正确理解。会多消耗一些服务商额度",
     "formality.name": "如何称呼对方",
     "formality.desc": "多数语言都有亲近和礼貌两种称呼方式。这里决定你的译文使用哪一种",
-    "formality.match": "和我一样（按我写的来）",
+    "formality.match": "按原文称呼",
     "formality.informal": "始终使用亲近称呼",
     "formality.formal": "始终使用礼貌称呼",
     "panel.title": "AI Translate",
@@ -2209,7 +2209,7 @@ const th: Strings = {
     "gender.female": "หญิง",
     "formality.name": "จะเรียกอีกฝ่ายอย่างไร",
     "formality.desc": "ภาษาส่วนใหญ่มีการเรียกแบบสนิทและแบบสุภาพ ตรงนี้เลือกว่าข้อความที่แปลแล้วจะใช้แบบไหน",
-    "formality.match": "เหมือนที่ฉันเขียน (ทำตามสำนวนของฉัน)",
+    "formality.match": "เหมือนที่ฉันเขียน",
     "formality.informal": "ใช้แบบสนิทเสมอ",
     "formality.formal": "ใช้แบบสุภาพเสมอ",
     "panel.title": "AI Translate",
@@ -2416,7 +2416,7 @@ const vi: Strings = {
     "gender.female": "Giống cái",
     "formality.name": "Cách xưng hô",
     "formality.desc": "Phần lớn ngôn ngữ có cách xưng hô thân mật và lịch sự. Ở đây bạn chọn cách nào sẽ dùng trong bản dịch tin nhắn của bạn",
-    "formality.match": "Giống như tôi đã viết",
+    "formality.match": "Như tôi đã viết",
     "formality.informal": "Luôn thân mật",
     "formality.formal": "Luôn lịch sự",
     "panel.title": "AI Translate",
@@ -2623,7 +2623,7 @@ const tr: Strings = {
     "gender.female": "Dişil",
     "formality.name": "Karşınızdakine nasıl hitap edilsin",
     "formality.desc": "Çoğu dilde samimi ve resmi hitap biçimi vardır. Çevrilen mesajlarınızın hangisini kullanacağı burada seçilir",
-    "formality.match": "Benim yazdığım gibi (kendi üslubumu izle)",
+    "formality.match": "Yazdığım gibi",
     "formality.informal": "Her zaman samimi",
     "formality.formal": "Her zaman resmi",
     "panel.title": "AI Translate",
@@ -2826,7 +2826,7 @@ const id: Strings = {
 
     "formality.name": "Cara menyapa orang",
     "formality.desc": "Kebanyakan bahasa punya bentuk akrab dan bentuk sopan untuk 'kamu'. Ini menentukan mana yang dipakai pesan terjemahan Anda",
-    "formality.match": "Sama seperti saya (ikuti kata-kata saya)",
+    "formality.match": "Seperti tulisan saya",
     "formality.informal": "Selalu akrab",
     "formality.formal": "Selalu sopan",
 
@@ -3048,7 +3048,7 @@ const ar: Strings = {
 
     "formality.name": "كيف تخاطب الآخرين",
     "formality.desc": "في معظم اللغات صيغة ودّية وصيغة مهذّبة لضمير المخاطب. هذا يحدد أيّهما تستخدم رسائلك المترجمة",
-    "formality.match": "كما خاطبتُ أنا (اتبع صياغتي)",
+    "formality.match": "كما كتبتُ",
     "formality.informal": "دائمًا بصيغة ودّية",
     "formality.formal": "دائمًا بصيغة مهذّبة",
 
@@ -3270,7 +3270,7 @@ const ko: Strings = {
 
     "formality.name": "상대를 부르는 방식",
     "formality.desc": "대부분의 언어에는 친근한 '너'와 공손한 '당신'이 있습니다. 번역된 메시지가 어느 쪽을 쓸지 정합니다",
-    "formality.match": "내가 쓴 대로 (내 표현을 따름)",
+    "formality.match": "내가 쓴 대로",
     "formality.informal": "항상 친근하게",
     "formality.formal": "항상 공손하게",
 
