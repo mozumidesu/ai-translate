@@ -89,10 +89,11 @@ không phải mỗi tin nhắn.
 Các yêu cầu được gửi từ tiến trình nền của Discord, qua một kết nối riêng của
 plugin, nên không bị chặn như yêu cầu từ một trang web và đi cùng đường với lưu
 lượng của chính Discord, kể cả proxy. Khóa của bạn do chính tiến trình nền đó
-giữ, được hệ thống mã hóa ở nơi nó hỗ trợ, và không bao giờ được trả lại cho cửa
-sổ Discord: các plugin khác không đọc được, và mỗi khóa chỉ được gửi tới đúng
-nhà cung cấp của nó. Một plugin khác vẫn có thể nhờ dịch bằng khóa của bạn,
-nhưng không thấy được khóa.
+giữ, được hệ thống mã hóa ở nơi nó hỗ trợ, và chỉ được trao cho cửa sổ Discord
+khi bạn bấm vào hình con mắt cạnh một khóa và xác nhận trong một cửa sổ của
+chính hệ thống: các plugin khác không thể lén đọc được, và mỗi khóa chỉ được gửi
+tới đúng nhà cung cấp của nó. Một plugin khác vẫn có thể nhờ dịch bằng khóa của
+bạn, nhưng không thấy được khóa.
 
 ## Cài đặt
 
@@ -119,13 +120,6 @@ Discord nào, cũng chọn đúng bản bạn dùng. Trên Windows, câu lệnh 
 trước khi nối. Trên Linux nó có thể hỏi mật khẩu, vì Discord thường nằm ở nơi
 chỉ quản trị viên mới ghi được. Sau đó thoát hẳn Discord, kể cả từ biểu tượng ở
 khay hệ thống, rồi mở lại.
-
-Trên các hệ thống Linux atomic như Bazzite, Silverblue, Kinoite hay SteamOS,
-vẫn là câu lệnh đó: nó không cài gì vào hệ thống, mọi thứ nằm trong
-`~/.ai-translate`. Bản Discord nên là bản Flatpak, khi đó trình cài đặt tự cấp
-cho Flatpak ấy quyền truy cập những tệp này. Một bản Discord được nhúng vào ảnh
-hệ thống bằng `rpm-ostree` thường không nối được, vì ở đó các thư mục hệ thống
-chỉ đọc; hãy cài bản Flatpak.
 
 AI Translate đã bật sẵn. Mở **Cài đặt → Vencord → Plugins → AI Translate**, chọn
 một nhà cung cấp và dán khóa của bạn.

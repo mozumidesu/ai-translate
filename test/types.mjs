@@ -66,15 +66,40 @@ const manifest = JSON.parse(readFileSync(join(modules, "typescript", "package.js
 const tsc = join(modules, "typescript", typeof manifest.bin === "string" ? manifest.bin : manifest.bin.tsc);
 console.log("TypeScript", manifest.version);
 
-// native.ts takes four things from Electron, the event its functions are
+// native.ts takes six things from Electron, the event its functions are
 // handed, the session its requests go out through, the app for its data
-// folder and safeStorage for the keys, and a bare checkout has no
+// folder, safeStorage for the keys, and dialog and BrowserWindow for the
+// question the eye asks before it shows one, and a bare checkout has no
 // node_modules to find Electron in. If it ever takes more, this is where that
 // is declared, as Electron's own declaration has it.
 const electron = join(deps, "electron.d.ts");
 writeFileSync(electron, [
     'declare module "electron" {',
-    "    export interface IpcMainInvokeEvent {}",
+    "    export interface WebContents {}",
+    "    export interface IpcMainInvokeEvent {",
+    "        sender: WebContents;",
+    "    }",
+    "    export class BrowserWindow {",
+    "        static fromWebContents(webContents: WebContents): BrowserWindow | null;",
+    "    }",
+    "    export interface MessageBoxOptions {",
+    "        message: string;",
+    "        type?: \"none\" | \"info\" | \"error\" | \"question\" | \"warning\";",
+    "        buttons?: string[];",
+    "        defaultId?: number;",
+    "        title?: string;",
+    "        detail?: string;",
+    "        cancelId?: number;",
+    "        noLink?: boolean;",
+    "    }",
+    "    export interface MessageBoxReturnValue {",
+    "        response: number;",
+    "        checkboxChecked: boolean;",
+    "    }",
+    "    export const dialog: {",
+    "        showMessageBox(window: BrowserWindow, options: MessageBoxOptions): Promise<MessageBoxReturnValue>;",
+    "        showMessageBox(options: MessageBoxOptions): Promise<MessageBoxReturnValue>;",
+    "    };",
     "    export const session: {",
     "        fromPartition(partition: string): {",
     "            fetch(input: string | Request, init?: RequestInit): Promise<Response>;",

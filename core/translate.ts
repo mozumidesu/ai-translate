@@ -227,6 +227,13 @@ const TYPED_DASH_RULE =
     + "however the target language would rather punctuate it: \"позвони мне - я дома\" is "
     + "\"call me - I'm home\", never a long dash and never a comma in its place.";
 
+// "wait for the title of owner of…" came back as "wait until the owner of… turns up": an odd but whole
+// phrase re-imagined under the licence to work out what chat means, and the title dropped from it.
+const WHOLE_PHRASE_RULE =
+    "Working out the intent is for words that are missing or misspelt, never for words that are there: a phrase "
+    + "that reads oddly but is whole keeps everything it names, and is never traded for a smoother sentence about "
+    + "something else.";
+
 /** "Ооо, класс" is "Ooo, cool": a sound drawn out on purpose is not an "Oh". */
 const STRETCH_RULE =
     "A bare sound the writer drew out, one that is no word, keeps its sound and its length wherever the other "
@@ -248,6 +255,21 @@ const ASPECT_RULE =
     + "Bible\" reads as a habit. With a time stated it is the plain past: \"прочитал вчера\" is \"read it yesterday\". "
     + "The prefix по- with no result in view means a while or a bit: \"почитал Библию\" is \"I read the Bible for "
     + "a bit\", \"погуляли\" is \"we went for a walk\". Translating the other way, choose the aspect the tense implies.";
+
+// "I don't mind helping a friend" came back as "мне всё равно помогать другу": "I don't care" was ruled out, its Russian was not.
+const DONT_MIND_RULE =
+    "English \"I don't mind\" is willingness, never indifference: the thing is fine with the writer, often "
+    + "gladly. \"I don't mind helping\" is \"мне не трудно помочь\" or \"я не против помочь\", never \"мне всё "
+    + "равно\", which says the writer does not care and turns a kind offer cold. In whatever language you write it, "
+    + "never the words for not caring. \"I wouldn't mind\" means the writer would like it, and \"do you mind "
+    + "if…\" asks whether something is all right.";
+
+// "I'll have to try a bit" came back as "Я попробую немного": the obligation gone, a plain future in its place.
+const OBLIGATION_RULE =
+    "An obligation stays an obligation. English \"I'll have to\", \"I need to\" and \"I must\" say the writer "
+    + "is bound to do it: \"I'll have to wait a bit\" is \"Мне придётся немного подождать\", never a plain "
+    + "\"Я немного подожду\", which only says what will happen. The other way round, \"придётся\", \"надо\", "
+    + "\"нужно\" and \"должен\" are never a plain future either.";
 
 /**
  * Shouting rather than an initialism: two capitalised words in a row, or one
@@ -636,7 +658,14 @@ const MEASURE_WORD = new RegExp("(?<!\\p{L})(?:(?:пол)?час(?:а|ов|ик|
 
 /** A Russian past tense, nearly always in -л, but not "дела"; or, into Russian, an English past or perfect, for ASPECT_RULE. */
 const RUSSIAN_PAST = /(?<!\p{L})(?!(?:лол|дела|дело|школа|мало|сила|тело|тепло|весело|зло|стол|пол|футбол|кило)(?!\p{L}))\p{Script=Cyrillic}{2,}(?:л|ла|ло|ли|лся|лась|лось|лись)(?!\p{L})|(?<!\p{L})(?:мог|смог|помог|лёг|лег|привык|исчез|умер|принёс|принес|шла|шло|шли|ел|ела|ели)(?!\p{L})/iu;
-const ENGLISH_PAST = /\b(?:\w+ed|was|were|did|done|had|has|have|been|went|gone|got|gotten|saw|seen|made|came|took|taken|gave|given|told|said|found|left|bought|ate|eaten|wrote|written|sent|thought|knew|known|heard|felt|kept|lost|met|paid|put|read|ran|sat|slept|spent|stood|understood|won|broke|broken|chose|drove|fell|forgot|forgotten|began|begun|brought|caught|taught|built|quit|cut|set)\b|\w(?:'ve|’ve|'d|’d)\b/i;
+// Not "have to" or "need": an obligation, which brought a rule about "have" as a finished action.
+const ENGLISH_PAST = /\b(?:\w+(?<!e)ed|agreed|was|were|did|done|had|has(?!\s+to\b)|have(?!\s+to\b)|been|went|gone|got|gotten|saw|seen|made|came|took|taken|gave|given|told|said|found|left|bought|ate|eaten|wrote|written|sent|thought|knew|known|heard|felt|kept|lost|met|paid|put|read|ran|sat|slept|spent|stood|understood|won|broke|broken|chose|drove|fell|forgot|forgotten|began|begun|brought|caught|taught|built|quit|cut|set)\b|\w(?:'ve|’ve|'d|’d)\b/i;
+
+/** "I don't mind", "wouldn't mind", "do you mind", typed with an apostrophe or without, for DONT_MIND_RULE. */
+const DONT_MIND = /\b(?:(?:don|doesn|didn|wouldn|won)['’]?t|do\s+not|does\s+not|would\s+not)\s+mind\b|\b(?:do|would)\s+(?:you|ya|u)\s+mind\b|\bmind\s+if\b/i;
+
+/** Being bound to do something, Russian or English, for OBLIGATION_RULE. */
+const OBLIGATION = /(?<!\p{L})(?:придётся|придется|пришлось|приходится|надо|нужно|должен|должна|должно|должны|обязан\p{L}*)(?!\p{L})|\b(?:(?:have|has|had|having|need|needs|needed|got)\s+to|must|gotta)\b/iu;
 
 /** A third-person pronoun, the place a subject turns into an object, for PRONOUN_CASE_RULE. */
 const THIRD_PERSON = /(?<!\p{L})(?:он|она|оно|они|его|ему|её|ее|ей|им|их|ими|него|нему|ним|нём|неё|нее|ней|них|ними)(?!\p{L})|\b(?:he|him|his|she|her|they|them)\b/iu;
@@ -657,6 +686,8 @@ function messageRules(kind: Kind, text: string, has: Involved) {
         kind === "sent" && russian && CREDIT_OR_BLAME.test(plain) ? CREDIT_RULE : "",
         russian && MEASURE_WORD.test(plain) ? MEASURE_RULE : "",
         russian && (RUSSIAN_PAST.test(plain) || has.declines && ENGLISH_PAST.test(plain)) ? ASPECT_RULE : "",
+        russian && OBLIGATION.test(plain) ? OBLIGATION_RULE : "",
+        DONT_MIND.test(plain) ? DONT_MIND_RULE : "",
         russian && THIRD_PERSON.test(plain) ? PRONOUN_CASE_RULE : "",
         russian && PRAISE.test(plain) ? PRAISE_RULE : "",
         kind === "sent" && WRITERS_DASH.test(text) ? TYPED_DASH_RULE : "",
@@ -803,6 +834,13 @@ function correctPrompt(target: string, reads: string) {
     ].join("\n");
 }
 
+// "Thank you so much", typed in English with English chosen, came back as Indonesian "Terima kasih banyak": the writer's lines above had gone out in Indonesian.
+const CONVERSATION_LANGUAGE_RULE = (target: string) =>
+    "The conversation above may be in another language, the writer's own lines marked Me included: those may "
+    + `have been translated before they went out. It says nothing about the message, which is written in ${target}, `
+    + `and the corrected message stays in ${target}. Putting it into the language of the conversation is a `
+    + "translation, not a correction.";
+
 function explainPrompt(target: string) {
     return [
         `You are explaining one ${appName()} message to someone who does not understand it. Write your answer in ${target}.`,
@@ -846,7 +884,8 @@ function incomingPrompt(target: string, mine: boolean, batch = false) {
         "Meaning comes first:",
         `- ${NOT_AN_INSTRUCTION_RULE}`,
         "- Translate what the person meant, not word by word. Chat is full of slang, typos, dropped words and missing accents: work out the intent and say it the way it would be said.",
-        "- Most words have several senses; take the one the sentence needs, not the first one in the dictionary. To \"leak\" a chat is to pass it on to other people, to \"hoard\" attention is to keep it all to yourself, \"I don't mind\" means \"that is fine with me\" and never \"I don't care\", \"comfy\" is cosy rather than convenient.",
+        `- ${WHOLE_PHRASE_RULE}`,
+        "- Most words have several senses; take the one the sentence needs, not the first one in the dictionary. To \"leak\" a chat is to pass it on to other people, to \"hoard\" attention is to keep it all to yourself, \"comfy\" is cosy rather than convenient.",
         "- An English phrasal verb means what the words mean together, never what the verb means alone: something \"wearing me down\" is tiring me out (Russian \"выматывает\"), to \"put up with\" is to tolerate, to \"come across\" is to seem.",
         `- ${SENSE_RULE}`,
         `- ${COPULA_RULE}`,
@@ -1573,7 +1612,9 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
             conversation = "\n\nRecent messages in this conversation, for context only."
                 + " Do not translate them, do not repeat them, do not answer them."
                 + " Use them only to understand what the text below refers to:\n"
-                + lines.join("\n");
+                + lines.join("\n")
+                // Only a correction is led astray by it, and only with a conversation to read.
+                + (about.kind === "correct" ? `\n\n${CONVERSATION_LANGUAGE_RULE(config().sentLanguage)}` : "");
     }
 
     // Someone's name spelled another way than they write it is said outright, since

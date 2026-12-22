@@ -388,7 +388,9 @@ const RUSSIAN_RULES = [
     ["praise is a set phrase", "Молодец", "ты молодец", "well done!"],
     ["aspect survives", "I've read the Bible", "я прочитал эту книгу", "I've finished it"],
     ["a bare noun of time is a duration", "is \"waited for an hour\"", "ждал час", "I waited an hour"],
-    ["related languages are read as what they are", "Ukrainian \"час\" is time", "шли два дня", "we walked for two days"]
+    ["related languages are read as what they are", "Ukrainian \"час\" is time", "шли два дня", "we walked for two days"],
+    // "I'll have to try a bit" came back as "Я попробую немного": the obligation gone.
+    ["an obligation stays an obligation", "never a plain \"Я немного подожду\"", "мне придётся подождать", "I'll have to wait a bit"]
 ];
 for (const [name, phrase, russian, english] of RUSSIAN_RULES) {
     const out = { name: "outgoing", text: await promptFor("sent", russian, "[ru] translation") };
@@ -404,6 +406,32 @@ for (const [name, phrase] of RUSSIAN_RULES) {
     absent(`${name}: not sent with a message that has nothing of it`, OUT, phrase);
     absent(`${name}: nor coming in`, IN, phrase);
 }
+// "have to" and "need" are an obligation, and brought the aspect rule, which teaches "have" as a finished action.
+const ASPECT = "I've read the Bible";
+absent("\"have to\" brings no rule on aspect", { name: "incoming into Russian", text: await promptFor("received", "I'll have to ask him first", "[en] мне придётся сначала спросить его") }, ASPECT);
+absent("nor does \"need\"", { name: "incoming into Russian", text: await promptFor("received", "I need to go now", "[en] мне нужно идти") }, ASPECT);
+check("while a perfect still does", { name: "incoming into Russian", text: await promptFor("received", "I have finished it", "[en] я это закончил") }, ASPECT);
+check("and so does \"agreed\"", { name: "incoming into Russian", text: await promptFor("received", "they agreed in the end", "[en] в итоге они согласились") }, ASPECT);
+settings.receivedLanguage = "Spanish";
+absent("an obligation: not into a language with no Russian in sight", { name: "incoming into Spanish", text: await promptFor("received", "I'll have to wait a bit", "[en] tendré que esperar un poco") }, "An obligation stays an obligation");
+settings.receivedLanguage = "Russian";
+// "wait for the title of owner of…" came back as "wait until the owner of… turns up": the title dropped.
+check("an odd but whole phrase keeps what it names", IN, "a phrase that reads oddly but is whole keeps everything it names");
+absent("which is the incoming prompt's licence only", OUT, "a phrase that reads oddly but is whole");
+
+// "I don't mind helping a friend" came back as "мне всё равно помогать другу" with the lesson in English only.
+const MIND = "never \"мне всё равно\", which says the writer does not care";
+const MINDED = await promptFor("received", "you can always send them to me, I don't mind helping a friend", "[en] можешь всегда присылать их мне, мне не трудно помочь другу");
+check("\"I don't mind\" is willingness, never indifference", { name: "incoming with I don't mind", text: tail(MINDED) }, MIND);
+absent("and only below the line every message shares", { name: "incoming with I don't mind", text: head(MINDED) }, "willingness, never indifference");
+check("typed without the apostrophe too", { name: "incoming with i dont mind", text: tail(await promptFor("received", "i dont mind waiting", "[en] я не против подождать")) }, MIND);
+check("and as \"wouldn't mind\"", { name: "incoming with wouldn't mind", text: tail(await promptFor("received", "I wouldn't mind a coffee", "[en] я бы не отказался от кофе")) }, MIND);
+check("going out as well", { name: "outgoing with I don't mind", text: tail(await promptFor("sent", "ok I don't mind, привет всем", "[en] ok I don't mind, hi everyone")) }, MIND);
+absent("not with a plain message", IN, "willingness, never indifference");
+absent("not with a plain message", OUT, "willingness, never indifference");
+absent("nor with \"never mind\", which is something else", { name: "incoming", text: await promptFor("received", "never mind, I found it", "[en] неважно, я нашёл") }, "willingness, never indifference");
+absent("nor is it in the line on senses every message shares", IN, "\"I don't mind\" means");
+
 // "у тебя появится больше времени" went into Japanese with a 君 nobody says there.
 const UNSAID = "leave \"you\" unsaid";
 const MORE_TIME = "надеюсь, у тебя появится больше времени";
@@ -1362,6 +1390,30 @@ await translated("correct", "i has a dog at home", "I have a dog at home\nwhy: �
 counted("a correction is asked for again once the reading language changes", 1);
 check("and its reason is asked for in the new one", { name: "correct", text: asked[0]?.messages?.[0]?.content ?? "" }, 'one last line beginning "why:" and written in Spanish');
 settings.receivedLanguage = "Russian";
+
+// "Thank you so much", typed in English with English chosen, came back as
+// Indonesian "Terima kasih banyak": the writer's own lines above had gone out
+// in Indonesian, and the model took their language for the one being learnt.
+async function withConversation(kind, text, reply) {
+    asked.length = 0;
+    answers = [reply];
+    await translate(kind, text, collectContext("c", undefined, undefined, { kind, text })).catch(() => { });
+    return { name: `${kind} in a conversation`, text: asked[0]?.messages?.[0]?.content ?? "" };
+}
+
+settings.useContext = true;
+history = [
+    { id: "1", authorId: MOZU, authorName: "Mozumi", content: "aku kirim besok ya" },
+    { id: "2", authorId: KAII, authorName: "Kaii", content: "you can always send them to me" }
+];
+const LEARNT = await withConversation("correct", "Thank you so much", "Thank you so much");
+check("a correction is not put into the language of the conversation", LEARNT, "Putting it into the language of the conversation is a translation, not a correction");
+check("and it stays in the language being learnt, named", LEARNT, "which is written in English, and the corrected message stays in English");
+absent("nor is a translation told so", await withConversation("sent", "спасибо большое", "[ru] thank you so much"), "the language of the conversation is a translation");
+absent("nor an incoming one", await withConversation("received", "you can always send them to me", "[en] всегда можешь прислать"), "the language of the conversation is a translation");
+settings.useContext = false;
+history = [];
+absent("and a correction with no conversation is not told it either", CORRECT, "the language of the conversation is a translation");
 
 const learn = (name, got, want) => {
     const ok = JSON.stringify(got) === JSON.stringify(want);

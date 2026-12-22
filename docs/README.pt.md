@@ -93,9 +93,11 @@ Os pedidos saem do processo de segundo plano do Discord, por uma conexão própr
 do plugin, então não são bloqueados como seriam os de uma página da web e seguem
 o mesmo caminho do tráfego do próprio Discord, inclusive o proxy. Suas chaves
 ficam com esse mesmo processo de segundo plano, criptografadas pelo seu sistema
-onde ele permite, e nunca voltam para a janela do Discord: outros plugins não
-conseguem lê-las, e cada chave só é enviada ao próprio provedor. Outro plugin
-ainda poderia pedir uma tradução com a sua chave, mas não consegue ver a chave.
+onde ele permite, e só voltam para a janela do Discord quando você clica no olho
+ao lado de uma chave e confirma isso numa janela do próprio sistema: outros
+plugins não conseguem lê-las sem você saber, e cada chave só é enviada ao
+próprio provedor. Outro plugin ainda poderia pedir uma tradução com a sua chave,
+mas não consegue ver a chave.
 
 ## Instalação
 
@@ -122,13 +124,6 @@ Discord conectar, escolha do mesmo jeito o que você usa. No Windows o comando
 fecha o Discord antes de conectar. No Linux ele pode pedir sua senha, porque o
 Discord costuma ficar onde só um administrador pode gravar. Depois feche o
 Discord por completo, inclusive pelo ícone da bandeja, e abra de novo.
-
-Em sistemas Linux atômicos como Bazzite, Silverblue, Kinoite ou SteamOS, o mesmo
-comando funciona: ele não instala nada no sistema, tudo vai parar em
-`~/.ai-translate`. O próprio Discord tem que ser o do Flatpak, e aí o instalador
-libera sozinho o acesso desse Flatpak a esses arquivos. Um Discord embutido na
-imagem do sistema com `rpm-ostree` normalmente não dá para conectar, porque lá
-as pastas do sistema são só de leitura; instale o Flatpak no lugar.
 
 O AI Translate já vem ligado. Abra **Configurações → Vencord → Plugins →
 AI Translate**, escolha um provedor e cole sua chave.

@@ -7,6 +7,44 @@ commits, which is what the releases before this file have. What is on `main`
 and not yet released waits under Unreleased, which takes the version's name
 when `release` moves.
 
+## Unreleased
+
+### Changed
+
+- **The eye beside a saved key shows the whole key.** It used to show only a
+  key being typed, and a saved one stayed behind its last four characters. In
+  the Discord app, where Discord's background process keeps the key, the eye
+  first opens a window of your system's own asking whether to show it, and the
+  key comes into the field only once you say yes there. Another plugin can open
+  that window but cannot answer it for you, so it still cannot read your keys
+  unseen. In a browser the eye shows the key at once: code on the page could
+  read it there anyway. The key goes back behind its last four characters when
+  you press the eye again or close the settings.
+
+### Fixed
+
+- **A translation keeps an obligation.** "I'll have to wait" could come back
+  into Russian as a plain "я подожду", which only says what will happen, and
+  "придётся" go out as a plain "I'll". Both are now told to stay an
+  obligation, and such a message no longer brings the rule on finished
+  actions, which took the "have" of "have to" for one.
+- **A phrase that reads oddly is still translated whole.** Translating a
+  message from the right-click menu could drop a word from an awkward but
+  complete phrase and guess at a smoother sentence about something else:
+  "wait for the title of owner of…" came back as waiting for the owner to
+  turn up. It is now told that working out what chat means is for words that
+  are missing or misspelt, never for words that are there.
+- **"I don't mind" stays willing.** "I don't mind helping a friend" could
+  come into Russian as "мне всё равно помогать другу", "I don't care", which
+  turns a kind offer cold. A message that says it now brings a rule of its
+  own naming the Russian words for not caring, in place of an English-only
+  line every incoming translation carried.
+- **AI Learn corrects in the language you chose.** Switching from Indonesian
+  to English and writing "Thank you so much" could bring back the Indonesian
+  "Terima kasih banyak" as a correction, because your own messages above had
+  gone out in Indonesian. A correction that comes with the conversation is now
+  told that the conversation's language says nothing about yours.
+
 ## 0.3.0a
 
 Released on 6 December 2026.

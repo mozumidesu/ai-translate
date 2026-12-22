@@ -96,10 +96,12 @@ Die Anfragen gehen aus dem Hintergrundprozess von Discord raus, über eine eigen
 Verbindung des Plugins. Deshalb werden sie nicht blockiert, wie es die einer
 Webseite würden, und sie nehmen denselben Weg wie Discords eigener Verkehr, samt
 seinem Proxy. Deine Schlüssel verwahrt derselbe Hintergrundprozess,
-verschlüsselt vom System, wo es das kann, und gibt sie nie an das Fenster von
-Discord zurück: Andere Plugins können sie nicht lesen, und jeder Schlüssel geht
-nur an seinen eigenen Anbieter. Ein anderes Plugin könnte zwar eine Übersetzung
-mit deinem Schlüssel anstoßen, den Schlüssel selbst sieht es aber nicht.
+verschlüsselt vom System, wo es das kann, und gibt sie nur dann an das Fenster
+von Discord, wenn du auf das Auge neben einem Schlüssel drückst und das in einem
+Fenster deines Systems bestätigst: Unbemerkt können andere Plugins sie nicht
+lesen, und jeder Schlüssel geht nur an seinen eigenen Anbieter. Ein anderes
+Plugin könnte zwar eine Übersetzung mit deinem Schlüssel anstoßen, den Schlüssel
+selbst sieht es aber nicht.
 
 ## Installation
 
@@ -127,14 +129,6 @@ Unter Windows schließt der Befehl Discord vorher selbst. Unter Linux wird
 eventuell dein Passwort abgefragt, weil Discord meist dort liegt, wo nur ein
 Administrator schreiben darf. Danach Discord komplett beenden, auch über das
 Taskleistensymbol, und neu starten.
-
-Auf atomaren Linux-Systemen wie Bazzite, Silverblue, Kinoite oder SteamOS
-funktioniert derselbe Befehl: Ins System wird nichts installiert, alles landet
-in `~/.ai-translate`. Discord selbst sollte das Flatpak sein, dann erteilt der
-Installer diesem Flatpak den Zugriff auf diese Dateien von allein. Ein Discord,
-das mit `rpm-ostree` ins Systemabbild gelegt wurde, lässt sich meist nicht
-verbinden, weil die Systemordner dort nur lesbar sind; nimm stattdessen das
-Flatpak.
 
 AI Translate ist bereits eingeschaltet. Öffne **Einstellungen → Vencord →
 Plugins → AI Translate**, wähle einen Anbieter und füge deinen Schlüssel ein.

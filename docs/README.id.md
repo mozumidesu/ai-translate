@@ -92,10 +92,11 @@ Permintaan dikirim dari proses latar Discord, lewat koneksi milik plugin
 sendiri, jadi tidak diblokir seperti permintaan dari halaman web dan menempuh
 jalur yang sama dengan lalu lintas Discord sendiri, termasuk proxy-nya. Kunci
 Anda disimpan oleh proses latar yang sama, dienkripsi oleh sistem Anda bila
-didukung, dan tidak pernah diserahkan kembali ke jendela Discord: plugin lain
-tidak bisa membacanya, dan setiap kunci hanya dikirim ke penyedianya sendiri.
-Plugin lain masih bisa meminta terjemahan dengan kunci Anda, tetapi tidak bisa
-melihat kuncinya.
+didukung, dan hanya diserahkan ke jendela Discord saat Anda menekan ikon mata di
+samping kunci dan mengonfirmasinya di jendela milik sistem Anda: plugin lain
+tidak bisa membacanya diam-diam, dan setiap kunci hanya dikirim ke penyedianya
+sendiri. Plugin lain masih bisa meminta terjemahan dengan kunci Anda, tetapi
+tidak bisa melihat kuncinya.
 
 ## Pemasangan
 
@@ -123,14 +124,6 @@ Di Windows perintahnya menutup Discord sendiri sebelum menyambung. Di Linux bisa
 jadi Anda diminta kata sandi, karena Discord biasanya berada di tempat yang
 hanya bisa ditulisi administrator. Setelah itu tutup Discord sepenuhnya,
 termasuk dari ikon di baki sistem, lalu buka lagi.
-
-Di sistem Linux atomik seperti Bazzite, Silverblue, Kinoite, atau SteamOS,
-perintah yang sama tetap bekerja: tidak ada yang dipasang ke sistem, semuanya
-masuk ke `~/.ai-translate`. Discord-nya sendiri sebaiknya versi Flatpak, dan
-pemasangnya akan memberi Flatpak itu akses ke berkas-berkas tersebut dengan
-sendirinya. Discord yang ditanam ke dalam citra sistem lewat `rpm-ostree`
-biasanya tidak bisa disambung, karena folder sistem di sana hanya bisa dibaca;
-pasang versi Flatpak saja.
 
 AI Translate sudah menyala. Buka **Pengaturan → Vencord → Plugins →
 AI Translate**, pilih penyedia, lalu tempel kunci Anda.

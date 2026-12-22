@@ -92,9 +92,11 @@ değil, bir kez.
 gönderilir; bu yüzden bir web sayfasının istekleri gibi engellenmez ve
 Discord'un kendi trafiğiyle aynı yolu, proxy'si dahil, izler. Anahtarlarınızı
 aynı arka plan süreci, sisteminiz destekliyorsa şifrelenmiş olarak saklar ve
-onları Discord'un penceresine asla geri vermez: başka eklentiler onları okuyamaz
-ve her anahtar yalnızca kendi sağlayıcısına gönderilir. Başka bir eklenti yine
-de anahtarınızla bir çeviri yaptırabilir, ama anahtarın kendisini göremez.
+onları Discord'un penceresine yalnızca bir anahtarın yanındaki göze basıp bunu
+sisteminizin kendi penceresinde onayladığınızda verir: başka eklentiler onları
+sizden habersiz okuyamaz ve her anahtar yalnızca kendi sağlayıcısına gönderilir.
+Başka bir eklenti yine de anahtarınızla bir çeviri yaptırabilir, ama anahtarın
+kendisini göremez.
 
 ## Kurulum
 
@@ -122,13 +124,6 @@ bağlamadan önce Discord'u kendisi kapatır. Linux'ta parolanızı isteyebilir,
 çünkü Discord genelde yalnızca yöneticinin yazabildiği bir yerde durur.
 Ardından Discord'u tepsi simgesinden de olmak üzere tamamen kapatıp yeniden
 başlatın.
-
-Bazzite, Silverblue, Kinoite ya da SteamOS gibi atomik Linux sistemlerinde aynı
-komut çalışır: sisteme hiçbir şey kurulmaz, her şey `~/.ai-translate` içine
-iner. Discord'un kendisi Flatpak sürümü olmalı, o zaman kurulum programı o
-Flatpak'e bu dosyalara erişimi kendiliğinden verir. `rpm-ostree` ile sistem
-imajına gömülmüş bir Discord genelde bağlanamaz, çünkü orada sistem klasörleri
-salt okunurdur; onun yerine Flatpak sürümünü kurun.
 
 AI Translate zaten açık. **Ayarlar → Vencord → Plugins → AI Translate** yolunu
 açın, bir sağlayıcı seçin ve anahtarınızı yapıştırın.

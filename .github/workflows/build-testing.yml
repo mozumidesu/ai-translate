@@ -1,0 +1,44 @@
+name: Build testing
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ai-translate-testing
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Fetch exact workflow source
+        run: |
+          git init -q
+          git fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          git checkout -q --detach FETCH_HEAD
+      - name: Plan testing from main
+        id: plan
+        run: |
+          node build/channels/plan-channel.mjs testing "$GITHUB_SHA" > "$RUNNER_TEMP/plan.json"
+          jq -r '"changed=\(.needsBuild)\ntarget=\(.target)"' "$RUNNER_TEMP/plan.json" >> "$GITHUB_OUTPUT"
+      - name: Assemble testing without deployment credentials
+        if: steps.plan.outputs.changed == 'true'
+        run: |
+          p="$RUNNER_TEMP/plan.json"
+          bash build/channels/assemble-channel.sh "$(jq -er .releaseCommit "$p")" "$(jq -er .vencordCommit "$p")" "$(jq -er .existing "$p")" "$RUNNER_TEMP/testing" testing
+      - name: Publish testing only if the plan still matches
+        if: steps.plan.outputs.changed == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PUBLISH_AI_TRANSLATE: testing
+          TARGET: ${{ steps.plan.outputs.target }}
+        run: |
+          node build/channels/plan-channel.mjs testing "$GITHUB_SHA" > "$RUNNER_TEMP/recheck.json"
+          cmp "$RUNNER_TEMP/plan.json" "$RUNNER_TEMP/recheck.json"
+          bash build/channels/publish-channel.sh testing "$RUNNER_TEMP/testing" "$TARGET"

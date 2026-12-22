@@ -1939,5 +1939,175 @@
       }
     ],
     "group": "names-borrowings"
+  },
+  {
+    "id": "an-odd-phrase-keeps-what-it-names",
+    "why": "came back as \"Я попробую немного и подожду, когда появится владелец лучшего интегрированного переводчика\": the obligation gone, and the title dropped so that an odd but whole phrase would read smoothly. The English was the plugin's own, sent from \"Чуть мне придётся постараться и подождать для звания владельца лучшего интегрированного переводчика\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I'll have to try a bit and wait for the title of owner of the best integrated translator.",
+    "must": [],
+    "mustNot": [
+      "появится",
+      "появления"
+    ],
+    "anyOf": [
+      [
+        "звани",
+        "титул"
+      ],
+      [
+        "придётся",
+        "придется",
+        "нужно",
+        "надо",
+        "должен",
+        "должна",
+        "предстоит"
+      ]
+    ],
+    "group": "obligation"
+  },
+  {
+    "id": "an-obligation-stays-into-russian",
+    "why": "the obligation alone, in an ordinary sentence: \"I'll have to\" must not come back as a plain \"я подожду\"",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I'll have to wait a bit longer, the shop opens at ten",
+    "must": [],
+    "mustNot": [],
+    "anyOf": [
+      [
+        "придётся",
+        "придется",
+        "нужно",
+        "надо",
+        "должен",
+        "должна",
+        "предстоит"
+      ]
+    ],
+    "group": "obligation"
+  },
+  {
+    "id": "an-obligation-stays-into-english",
+    "why": "the same going out: \"придётся\" is \"I'll have to\", never a plain \"I'll wait\"",
+    "kind": "sent",
+    "to": "English",
+    "text": "мне придётся ещё немного подождать, магазин откроется в десять",
+    "must": [],
+    "mustNot": [],
+    "anyOf": [
+      [
+        "have to",
+        "need to",
+        "gotta",
+        "have got to",
+        "going to have"
+      ]
+    ],
+    "group": "obligation"
+  },
+  {
+    "id": "not-minding-is-not-indifference",
+    "why": "came back as \"Ох, чувак, можешь всегда делиться со мной, мне всё равно помогать другу\": a kind offer turned cold. The shared prompt said \"I don't mind\" is never \"I don't care\" in English, and the Russian for not caring went through",
+    "kind": "received",
+    "to": "Russian",
+    "text": "Ohh dude you can always share them with me I don't mind helping a friend",
+    "must": [],
+    "mustNot": [
+      "всё равно",
+      "все равно",
+      "плевать",
+      "без разницы",
+      "пофиг"
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "not-minding-typed-plainly",
+    "why": "the same typed the way chat types it, no apostrophe and no capital",
+    "kind": "received",
+    "to": "Russian",
+    "text": "i dont mind waiting, take your time",
+    "must": [],
+    "mustNot": [
+      "всё равно",
+      "все равно",
+      "плевать",
+      "без разницы",
+      "пофиг"
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "wouldnt-mind-is-wanting",
+    "why": "\"I wouldn't mind\" is a wish, the other reading the rule names",
+    "kind": "received",
+    "to": "Russian",
+    "text": "I wouldn't mind a coffee right now",
+    "must": [],
+    "mustNot": [
+      "всё равно",
+      "все равно",
+      "плевать",
+      "без разницы",
+      "пофиг"
+    ],
+    "anyOf": [
+      [
+        "не отказался",
+        "не откажусь",
+        "не отказалась",
+        "не прочь",
+        "хотел бы",
+        "хотела бы",
+        "бы выпил",
+        "бы выпила",
+        "хочется"
+      ]
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "not-minding-into-german",
+    "why": "the rule's example is Russian; into German the same slide is to \"ist mir egal\"",
+    "kind": "received",
+    "to": "German",
+    "text": "I don't mind helping a friend",
+    "must": [],
+    "mustNot": [
+      "egal"
+    ],
+    "group": "mind"
+  },
+  {
+    "id": "a-correction-keeps-the-language-being-learnt",
+    "why": "\"Thank you so much\", typed in English with English chosen, came back as Indonesian \"Terima kasih banyak\", with a reason saying Indonesian text uses it: the writer's own lines above had gone out in Indonesian",
+    "kind": "correct",
+    "to": "English",
+    "text": "Thank you so much",
+    "must": [],
+    "mustNot": [
+      "terima",
+      "kasih"
+    ],
+    "unchanged": true,
+    "context": [
+      {
+        "who": "me",
+        "name": "Mozumi",
+        "text": "aku kirim besok ya, sekarang lagi di jalan"
+      },
+      {
+        "who": "them",
+        "name": "Kaii",
+        "text": "no rush, you can always send them to me later"
+      }
+    ],
+    "settings": {
+      "receivedLanguage": "Russian"
+    },
+    "group": "conversation-language"
   }
 ]

@@ -19,6 +19,7 @@ import { Bridge } from "../core/bridge";
 import { isRightToLeft, t } from "../core/locales";
 import { asText, clear, howMany } from "../core/log";
 import { VERSION } from "../core/version";
+import { UpdatePanel } from "./UpdatePanel";
 
 const cl = classNameFactory("vc-aitrans-");
 
@@ -121,7 +122,7 @@ export function openLogsModal() {
     openModal(props => <LogsModal rootProps={props} />);
 }
 
-/** The row on the settings page that opens it. */
+/** The settings footer: updater, log entry point and the running build. */
 export function LogsPanel() {
     const kept = howMany();
 
@@ -143,14 +144,13 @@ export function LogsPanel() {
     }, []);
 
     return (
-        <section className={cl("logs")}>
-            <Button className={cl("wide")} variant="secondary" onClick={openLogsModal}>
+        <UpdatePanel
+            logsAction={<Button variant="secondary" onClick={openLogsModal}>
                 {kept ? `${t("logs.open")} (${kept})` : t("logs.open")}
-            </Button>
-            {/* The stage and the number, not a description: this is the one
-                place in the interface where a person can read which version
-                they are running. */}
-            <Paragraph className={cl("hint")} defaultColor={false}>AI Translate · {VERSION}{stamp}</Paragraph>
-        </section>
+            </Button>}
+            version={<Paragraph className={cl("hint", "foot-version")} defaultColor={false}>
+                <bdi>AI Translate · {VERSION}{stamp}</bdi>
+            </Paragraph>}
+        />
     );
 }

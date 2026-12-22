@@ -93,9 +93,10 @@ Cererile pleacă din procesul de fundal al Discordului, printr-o conexiune
 proprie a pluginului, așa că nu sunt blocate cum ar fi cele ale unei pagini web
 și urmează același drum ca traficul Discordului însuși, cu tot cu proxy. Cheile
 tale le păstrează același proces de fundal, criptate de sistem acolo unde acesta
-poate, și nu le dă niciodată înapoi ferestrei Discordului: alte pluginuri nu le
-pot citi, iar fiecare cheie pleacă doar la furnizorul ei. Un alt plugin ar putea
-totuși să ceară o traducere cu cheia ta, dar cheia n-o poate vedea.
+poate, și le dă ferestrei Discordului doar când apeși pe ochiul de lângă o cheie
+și confirmi într-o fereastră a sistemului însuși: alte pluginuri nu le pot citi
+fără știrea ta, iar fiecare cheie pleacă doar la furnizorul ei. Un alt plugin ar
+putea totuși să ceară o traducere cu cheia ta, dar cheia n-o poate vedea.
 
 ## Instalare
 
@@ -123,14 +124,6 @@ singură Discordul înainte să-l lege. Pe Linux s-ar putea să-ți ceară parol
 pentru că Discordul stă de obicei acolo unde doar un administrator poate scrie.
 Apoi închide Discordul complet, inclusiv din iconița din bara de sistem, și
 pornește-l din nou.
-
-Pe sistemele Linux atomice, cum sunt Bazzite, Silverblue, Kinoite sau SteamOS,
-merge aceeași comandă: nu instalează nimic în sistem, totul ajunge în
-`~/.ai-translate`. Discordul trebuie să fie cel din Flatpak, iar atunci
-instalatorul îi dă singur acelui Flatpak acces la fișierele acelea. Un Discord
-băgat în imaginea sistemului cu `rpm-ostree` de obicei nu poate fi legat, pentru
-că dosarele de sistem sunt acolo doar pentru citire; instalează în loc versiunea
-din Flatpak.
 
 AI Translate e deja pornit. Deschide **Setări → Vencord → Plugins →
 AI Translate**, alege un furnizor și lipește-ți cheia.

@@ -23,7 +23,7 @@ import { config, set } from "./host";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { cleanAddress, cleanKey, KeyVerdict, keyVerdict, notAnApiKey, PROVIDER_IDS } from "./providers";
-import { forgetKeys, hintOf, knownKeys, sameOrigin, saveKey, vaultIn } from "./vault";
+import { forgetKeys, hintOf, knownKeys, sameOrigin, saveKey, shownKey, vaultIn } from "./vault";
 
 export const PROVIDERS = PROVIDER_IDS;
 
@@ -49,8 +49,8 @@ const hostOf = (address: string) =>
  * is called by the host of its address, "openrouter.ai did not accept this
  * key": the word Other names nobody, and two slots can each have one.
  */
-export const providerName = (id: string, address = "") =>
-    (id === OTHER && hostOf(address)) || withoutAdvice(t(`provider.${id}`));
+export const providerName = (id: string, address = "", say = t) =>
+    (id === OTHER && hostOf(address)) || withoutAdvice(say(`provider.${id}`));
 
 /** The line over a slot's key: "API key — Groq", "API key — Other". */
 export const keyHeading = (id: string) => `${t("apiKey.name")} — ${providerLabel(id)}`;
@@ -116,6 +116,17 @@ export function hasKey(slot: Slot) {
 
 /** The saved key's last four characters, to show beside it, or nothing. */
 export const keyHint = (slot: Slot) => (vaultIn() ? savedFor(slot)?.hint ?? "" : hintOf(keyOf(slot)));
+
+/**
+ * The slot's key in full, for the eye beside the field: from the slot where
+ * there is no vault, otherwise as the vault hands it over, which on the
+ * desktop is only once the person said yes. Nothing when it will not.
+ */
+export async function keyToShow(slot: Slot): Promise<string> {
+    if (!vaultIn()) return keyOf(slot);
+    if (!hasKey(slot)) return "";
+    return cleanKey(await shownKey(keyRef(slot)));
+}
 
 /** Other's key saved for another server than the address now in the slot: that server, or nothing. */
 export function keySavedElsewhere(slot: Slot) {

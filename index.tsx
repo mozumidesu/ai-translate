@@ -268,9 +268,35 @@ function getMessageContent(message: Message) {
     return message.content || message.messageSnapshots?.[0]?.message.content || "";
 }
 
+interface UnderMessageRequest {
+    content: string;
+}
+
+// Only one request per message snapshot while the incoming translation is pending.
+const translatingMessages = new Map<string, UnderMessageRequest>();
+// Single translations, explanations and batch items share the same result
+// slot under a message. Only the current request may write to that slot.
+const latestTranslation = new Map<string, UnderMessageRequest>();
+
+function finishTranslation(id: string, request: UnderMessageRequest) {
+    if (latestTranslation.get(id) === request) latestTranslation.delete(id);
+}
+
 async function translateMessage(message: Message) {
     const content = getMessageContent(message);
     if (!content) return;
+
+    const pending = `${message.id}:${content}`;
+    const existing = translatingMessages.get(pending);
+    if (existing) {
+        latestTranslation.set(message.id, existing);
+        return;
+    }
+
+    const request = { content };
+    translatingMessages.set(pending, request);
+    latestTranslation.set(message.id, request);
+    const isLatest = () => latestTranslation.get(message.id) === request;
 
     try {
         // Someone's name on its own: the translation of a name is the name.
@@ -283,9 +309,13 @@ async function translateMessage(message: Message) {
         const mine = message.author?.id === UserStore.getCurrentUser()?.id;
         const context = collectContext(message.channel_id, message.id, author, { kind: "received", text: content, mine });
 
-        showUnderMessage(message.id, await translate("received", content, context, mine));
+        const result = await translate("received", content, context, mine);
+        if (isLatest()) showUnderMessage(message.id, result);
     } catch (e) {
-        notify(e, "failure");
+        if (isLatest()) notify(e, "failure");
+    } finally {
+        translatingMessages.delete(pending);
+        finishTranslation(message.id, request);
     }
 }
 
@@ -293,15 +323,20 @@ async function explainMessage(message: Message) {
     const content = getMessageContent(message);
     if (!content) return;
 
+    const request = { content };
+    latestTranslation.set(message.id, request);
+    const isLatest = () => latestTranslation.get(message.id) === request;
     try {
         const author = (message.author as any)?.globalName || message.author?.username;
         const mine = message.author?.id === UserStore.getCurrentUser()?.id;
         const context = collectContext(message.channel_id, message.id, author, { kind: "explain", text: content, mine });
 
         const result = await translate("explain", content, context);
-        showUnderMessage(message.id, { ...result, explained: true });
+        if (isLatest()) showUnderMessage(message.id, { ...result, explained: true });
     } catch (e) {
-        notify(e, "failure");
+        if (isLatest()) notify(e, "failure");
+    } finally {
+        finishTranslation(message.id, request);
     }
 }
 
@@ -318,15 +353,35 @@ async function translateBelow(message: Message) {
     const channel = message.channel_id;
     if (translatingBelow.has(channel)) return;
 
-    const items = belowToTranslate(channel, message.id, id => shownTranslations.has(id));
+    // Keep an individual request for the same text. If the message was
+    // edited, the batch may take over on just that message's new snapshot.
+    const items = belowToTranslate(channel, message.id, id => shownTranslations.has(id))
+        .filter(({ id, text }) => latestTranslation.get(id)?.content !== text);
     if (!items.length) return;
+
+    const requests = new Map<string, UnderMessageRequest>();
+    for (const { id, text } of items) {
+        const request = { content: text };
+        requests.set(id, request);
+        latestTranslation.set(id, request);
+    }
+    const isCurrent = (id: string, request: UnderMessageRequest) => latestTranslation.get(id) === request;
 
     translatingBelow.add(channel);
     try {
-        await translateBatch(channel, items, (id, result) => showUnderMessage(id, result));
+        await translateBatch(channel, items, (id, result) => {
+            const request = requests.get(id);
+            if (!request || !isCurrent(id, request)) return;
+            showUnderMessage(id, result);
+            finishTranslation(id, request);
+        });
     } catch (e) {
-        if (!wasCancelled(e)) notify(e, "failure");
+        if (!wasCancelled(e) && items.some(({ id }) => {
+            const request = requests.get(id);
+            return request && isCurrent(id, request);
+        })) notify(e, "failure");
     } finally {
+        for (const [id, request] of requests) finishTranslation(id, request);
         translatingBelow.delete(channel);
     }
 }

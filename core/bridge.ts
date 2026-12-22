@@ -12,6 +12,7 @@
  */
 
 import { newestBuild, userscriptUrl } from "./builds";
+import { currentLocale } from "./locales";
 import { pickNet } from "./net";
 import { listModels, postFeedback, sendChat } from "./providers";
 import { Vault, vaultIn, withSavedKey } from "./vault";
@@ -88,19 +89,22 @@ export const isPublishedUserscript = () =>
     && (BROWSER_CHANNEL === "release" || BROWSER_CHANNEL === "testing");
 
 /**
- * The main process's key store, where it has one: keys go in and never come
- * back out, and a request names its key by reference. A main process from
+ * The main process's key store, where it has one: keys go in, a request names
+ * its key by reference, and a key comes back out only to be shown, once the
+ * person said yes in a window of the system's own. A main process from
  * before the store, still running after an update until Discord restarts, has
  * none, and the keys stay in the settings until then.
  */
 export function nativeVault(): Vault | undefined {
-    const { aiTranslateKeys, saveAiTranslateKey, forgetAiTranslateKeys } = desktop();
+    const { aiTranslateKeys, saveAiTranslateKey, forgetAiTranslateKeys, showAiTranslateKey } = desktop();
     if (!aiTranslateKeys || !saveAiTranslateKey || !forgetAiTranslateKeys) return undefined;
 
     return {
         list: () => aiTranslateKeys(),
         save: (ref, provider, key, baseUrl) => saveAiTranslateKey(ref, provider, key, baseUrl),
-        forget: refs => forgetAiTranslateKeys(refs)
+        forget: refs => forgetAiTranslateKeys(refs),
+        // A background process from before it shows nothing; the eye then does nothing.
+        show: async ref => (showAiTranslateKey ? showAiTranslateKey(ref, currentLocale()) : undefined)
     };
 }
 

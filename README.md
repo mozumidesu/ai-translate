@@ -93,10 +93,11 @@ Requests are made from Discord's background process, through a connection of the
 plugin's own, so they are not blocked the way a web page's would be, and they
 take the same route as Discord's own traffic, its proxy included. Your keys are
 kept by that same background process, encrypted by your system wherever it
-offers encryption, and are never handed back to Discord's window: other plugins
-cannot read them, and each key is only ever sent to its own provider. Another
-plugin could still have a translation made with your key, but it cannot see the
-key.
+offers encryption, and are handed to Discord's window only when you press the
+eye beside a key and confirm it in a window of your system's own: other plugins
+cannot read them unseen, and each key is only ever sent to its own provider.
+Another plugin could still have a translation made with your key, but it cannot
+see the key.
 
 ## Install
 
@@ -123,13 +124,6 @@ which Discord to patch, pick the one you use the same way. On Windows the
 command closes Discord before patching it. On Linux it may ask for your
 password, because Discord usually sits where only an administrator can write.
 Then quit Discord completely, from the tray icon too, and start it again.
-
-On atomic Linux systems, such as Bazzite, Silverblue, Kinoite or SteamOS, the
-same command works: it installs nothing into the system, everything lands in
-`~/.ai-translate`. Discord itself should be the Flatpak one, and the installer
-then grants that Flatpak access to those files on its own. A Discord layered
-into the system image with `rpm-ostree` usually cannot be patched, because the
-system folders are read-only there; install the Flatpak instead.
 
 AI Translate is already switched on. Open **Settings → Vencord → Plugins →
 AI Translate**, choose a provider and paste your key.

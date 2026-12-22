@@ -24,15 +24,25 @@ Linux has no keyring Chromium's fixed password is all there is, and where the
 system offers no encryption the file holds them as they are, and the Logs say
 which. The renderer saves a key, forgets one and names one by reference
 (`keyRef`, the slot's id and provider) in a request, and nothing exported from
-`native.ts` returns a key: every export is callable by any plugin. A saved key
+`native.ts` returns a key but `showAiTranslateKey`, the eye's: every export is
+callable by any plugin, so that one asks the person first, in a window of the
+system's own (Electron's `dialog`), which a plugin can open but not answer. The
+main process words it in the language the renderer names and calls the
+provider by what is saved, so the caller chooses no text; one question waits
+at a time, and a second call meanwhile gets nothing. A saved key
 goes only to its own provider, and Other's only to the server it was saved
 with, so changing Other's address to another server asks for the key again and
 the page says why. Another plugin can still have a request made with a saved
 key and read the answer; it cannot read the key. In a browser there is no such
 process: the keys go to a database of their own for discord.com, out of
 Vencord's settings, backup and Cloud Sync, but readable by any code on the page.
-The field never shows a saved key, only its last four characters, and a cross
-beside it removes it. See `core/vault.ts` and `keystore.ts`.
+The field shows a saved key by its last four characters, and a cross beside it
+removes it. The eye asks for the rest (`keyToShow` in `core/slots.ts`): on the
+desktop through that question, in a browser and in the Telegram app at once,
+since nothing there can keep it from the page anyway. Asked for by Ivan on
+7 December 2026, who chose the question over handing the key back unasked.
+Hidden again, or the page closed, it goes back to its four characters. See
+`core/vault.ts` and `keystore.ts`.
 
 A key is cleaned of every space and invisible character, `\s` and `\p{Cf}`,
 when it is saved, so the field shows it clean, and again where it is read, so a

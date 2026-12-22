@@ -37,7 +37,7 @@ const NOTE: Record<Phase, string | null> = {
     failed: "update.failed"
 };
 
-export function UpdatePanel() {
+export function UpdatePanel({ logsAction, version }: { logsAction: React.ReactNode; version: React.ReactNode; }) {
     const [phase, setPhase] = useState<Phase>("idle");
     const [on, setOn] = useState<Channel>(channel());
 
@@ -45,7 +45,7 @@ export function UpdatePanel() {
     // ask. A userscript has: its userscript manager updates it on its own
     // schedule, and this says whether that has happened and hurries it.
     const desktop = onDesktop();
-    if (!desktop && !isPublishedUserscript()) return null;
+    const canUpdate = desktop || isPublishedUserscript();
 
     const run = async () => {
         // Once installed, the same button restarts into the new version, or
@@ -93,22 +93,30 @@ export function UpdatePanel() {
                         : t("update.check");
 
     return (
-        <section>
-            <Button className={cl("wide")} disabled={busy} onClick={run}>
-                {label}
-            </Button>
-            {NOTE[phase] && (
-                <Paragraph className={cl("hint", phase === "failed" || phase === "offline" ? "hint-bad" : "")} defaultColor={false}>
-                    {t(NOTE[phase]!)}
-                </Paragraph>
+        <section className={cl("settings-foot")}>
+            <div className={cl("foot-actions")}>
+                {canUpdate && <Button disabled={busy} onClick={run}>{label}</Button>}
+                {logsAction}
+            </div>
+            {canUpdate && (
+                <div className={cl("foot-status")} role="status">
+                    {NOTE[phase] && (
+                        <Paragraph className={cl("hint", phase === "failed" || phase === "offline" ? "hint-bad" : "")} defaultColor={false}>
+                            {t(NOTE[phase]!)}
+                        </Paragraph>
+                    )}
+                </div>
             )}
             {/* Quiet on purpose: upkeep, not a feature. */}
-            <Paragraph className={cl("hint")} defaultColor={false}>
-                {t(on === "testing" ? "update.fromTesting" : "update.fromRelease")}{" "}
-                <button className={cl("switch")} onClick={() => switchTo(on === "testing" ? "release" : "testing")}>
-                    {t(on === "testing" ? "update.toRelease" : "update.toTesting")}
-                </button>
-            </Paragraph>
+            {canUpdate && (
+                <Paragraph className={cl("hint")} defaultColor={false}>
+                    {t(on === "testing" ? "update.fromTesting" : "update.fromRelease")}{" "}
+                    <button className={cl("switch")} onClick={() => switchTo(on === "testing" ? "release" : "testing")}>
+                        {t(on === "testing" ? "update.toRelease" : "update.toTesting")}
+                    </button>
+                </Paragraph>
+            )}
+            {version}
         </section>
     );
 }
