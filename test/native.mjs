@@ -659,6 +659,78 @@ check("a key typed on the page goes to the store and never into the settings",
 await core.pruneKeys(core.readSlots().filter(s => s.id !== "c3"));
 check("a slot taken away takes its key with it", !core.knownKeys()["c3:glm"] && !!core.knownKeys()["a1:groq"], core.knownKeys());
 
+
+// --- provider routes across the real renderer bridge and native key vault ---
+reset();
+core.clear();
+const routeSlot = address => ({
+    id: "qa-route", provider: "openai", keys: {}, models: { openai: "qa-model" },
+    baseUrls: { openai: address }
+});
+const routeA = "https://first.invalid/v1", routeB = "https://first.invalid/v2", routeC = "https://second.invalid/v1";
+// A and B have the same origin; the native vault must allow the new path
+// without writing a key into renderer settings or sending it to a new host.
+const routeKey = "sk-route-fake-key-0123456789abcdef";
+const differentKey = "sk-route-second-fake-0123456789abcdef";
+await core.storeKey(routeSlot(routeA), routeKey);
+const selectRoute = address => core.writeSlots([routeSlot(address)]);
+selectRoute(routeA);
+const completionAt = (url) => answer(200, JSON.stringify({
+    choices: [{message: {content: url.includes("/v2/") ? "[en] второй ответ" : "[en] первый ответ"}, finish_reason: "stop"}]
+}));
+sessionAnswers = url => completionAt(url);
+const routeText = "a unique native route test message";
+const firstAnswer = await core.translate("received", routeText).catch(() => undefined);
+check("native Other uses the saved key at its first address", firstAnswer?.text === "первый ответ"
+    && viaSession.length === 1 && viaSession[0].url.startsWith(routeA)
+    && viaSession[0].init.headers.Authorization === "Bearer " + routeKey, viaSession);
+await core.translate("received", routeText).catch(() => undefined);
+check("native Other repeats the same route from cache", viaSession.length === 1, viaSession.length);
+selectRoute(routeB);
+const changedAnswer = await core.translate("received", routeText).catch(() => undefined);
+check("native Other address path change bypasses old cache", changedAnswer?.text === "второй ответ"
+    && viaSession.length === 2 && viaSession[1].url.startsWith(routeB)
+    && viaSession[1].init.headers.Authorization === "Bearer " + routeKey, viaSession.map(x => x.url));
+selectRoute(routeA);
+const returnedAnswer = await core.translate("received", routeText).catch(() => undefined);
+const beforeCross = viaSession.length;
+check("native Other returning to path A restores only its own cached answer", returnedAnswer?.text === "первый ответ", returnedAnswer);
+selectRoute(routeC);
+const wrongHost = await core.translate("received", routeText).then(() => false, () => true);
+check("changing origin without matching key neither uses cached answer nor contacts the new host", wrongHost
+    && viaSession.length === beforeCross, viaSession.map(x => x.url));
+// A separate credential for C allows only C; the old key must never be sent.
+await core.storeKey(routeSlot(routeC), differentKey);
+await core.translate("received", routeText).catch(() => undefined);
+check("native Other with new origin uses only the newly saved key", viaSession.length === beforeCross + 1
+    && viaSession.at(-1)?.url.startsWith(routeC) && viaSession.at(-1)?.init.headers.Authorization === "Bearer " + differentKey,
+    viaSession.map(x => x.url));
+
+reset();
+await core.storeKey(routeSlot(routeA), routeKey);
+selectRoute(routeA);
+let release429;
+sessionAnswers = url => url.startsWith(routeA)
+    ? new Promise(resolve => { release429 = () => resolve(answer(429, JSON.stringify({error:{message:"tokens per day TPD. Please try again in 10m"}}))); })
+    : completionAt(url);
+const pendingA = core.translate("received", "a unique delayed native limit request").then(() => false, () => true);
+for (let i=0; i<100 && !release429; i++) await new Promise(resolve => setTimeout(resolve,5));
+check("native delayed request reached original path", typeof release429 === "function", viaSession.map(x => x.url));
+if (release429) {
+    selectRoute(routeB);
+    const beforeLimit = await core.translate("received", "another native route before limit").catch(() => undefined);
+    check("new path can translate while old path request is pending", beforeLimit?.text === "второй ответ", beforeLimit);
+    release429();
+    check("old native 429 is returned as failure", await pendingA);
+    const afterLimit = await core.translate("received", "new path after late daily limit").catch(() => undefined);
+    check("late native 429 on path A does not block path B", afterLimit?.text === "второй ответ" && viaSession.length===3, viaSession.map(x => x.url));
+    selectRoute(routeA);
+    const blockA = await core.translate("received", "return to original limited native path").then(() => false, () => true);
+    check("returning to original path preserves its own daily limit", blockA && viaSession.length===3, viaSession.map(x => x.url));
+}
+check("new native route checks used Chromium session only, and logs did not contain vault keys",
+    !viaNode.length && !core.asText().includes(routeKey) && !core.asText().includes(differentKey), viaNode.length);
+
 // --- a browser: no main process, the key held on this side ---
 
 delete globalThis.VencordNative;

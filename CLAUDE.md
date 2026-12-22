@@ -207,8 +207,8 @@ node test/keys.mjs         # 100 checks: a pasted key cleaned, each provider's a
 node test/defaults.mjs     # does the browser build still agree with the settings page; needs esbuild
 node test/interface.mjs    # 190 checks on strings, provider names, the echo, an edit left as typed, the headings, browser updating, the report's build line, which build a copy is; needs esbuild
 node test/bare.mjs         # 45 checks: the core on a bare engine, a fake Net and Host, no DOM globals; needs esbuild
-node test/provider-routes.mjs # 16 checks: cached answers, reordered backups and quotas are separate for each route; fake providers; needs esbuild (also run by bare.mjs)
-node test/native.mjs       # 103 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
+node test/provider-routes.mjs # 18 checks: cached answers, reordered backups and quotas are separate for each route; fake providers; needs esbuild (also run by bare.mjs)
+node test/native.mjs       # 122 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
 node test/installer.mjs    # 81 checks: install.ps1 parsed, held to PowerShell 5.1, its functions run against a fake %LOCALAPPDATA%; needs pwsh
 node test/install-sh.mjs   # 152 checks under each of dash, bash and bash --posix: install.sh's functions run against a fake home; needs dash and bash
 node test/worker.mjs       # 479 checks: the Worker build/github.sh deploys, /install for each User-Agent, the old addresses untouched, a browser's 404; needs node only

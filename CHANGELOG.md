@@ -23,6 +23,8 @@ when `release` moves.
 
 ### Fixed
 
+- **A vertical bar in text, context or a glossary cannot mix two cached translations.**
+  Cache keys now keep each field separate, even when the fields contain separators.
 - **Changing an API address or backup provider starts a fresh translation.**
   A cached answer from the previous route can no longer be reused by mistake.
   The token and daily limits remembered for one Other endpoint do not block

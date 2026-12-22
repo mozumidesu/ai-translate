@@ -1691,11 +1691,12 @@ const routesOf = (slots: Slot[]) => JSON.stringify(slots.map(slot => [slot.provi
  */
 function answerKey(kind: Kind, routes: string, target: string, context: string, mine: boolean, typed: string) {
     const { extraInstructions, formality } = config();
-    return [
+    // Fields can themselves contain separators: keep their boundaries.
+    return JSON.stringify([
         kind, appName(), dialect().name, routes, target, extraInstructions,
         formality, config().gender, config().glossary, context, mine,
         kind === "correct" ? config().receivedLanguage : "", typed
-    ].join("|");
+    ]);
 }
 
 /**

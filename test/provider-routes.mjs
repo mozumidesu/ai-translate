@@ -30,7 +30,7 @@ useNet(async req=>{
  seen.push(req.url);
  const reqBody=JSON.parse(req.body), text=reqBody.messages?.[1]?.content??'';
  const headers=[...text.matchAll(/^=== (\d+).*===$/gm)];
- const prefix=mode==="fallback-model" && reqBody.model==="changed-model" ? "новый" : route(req.url);
+ const prefix=mode==="collision-other" ? "второй" : mode==="fallback-model" && reqBody.model==="changed-model" ? "новый" : route(req.url);
  if((mode==="fallback" || mode==="fallback-model") && req.url.includes("api.groq.com"))
    return {status:503,data:JSON.stringify({error:{message:"temporary failure"}}),header:()=>null};
  if((mode==="daily" || mode==="late-daily") && req.url.startsWith(first)) {
@@ -187,6 +187,36 @@ await test("late 429 on the old address only blocks that address",async()=>{
  settings.providerSlots=JSON.stringify([slot(first)]);
  await assert.rejects(()=>translate("sent","a request returning to the blocked address"));
  assert.equal(seen.length,3);
+});
+
+
+await test("literal separator in user settings and context cannot alias the cache key",async()=>{
+ clean();
+ const typed="a message whose conversation and glossary can contain separators";
+ settings.glossary="first|second";
+ const a=await translate("received",typed,"third");assert.match(a.text,/первый/);
+ // Keep the provider, model, route and all other settings identical. The
+ // concatenated '|' key was identical despite a different glossary/context.
+ settings.glossary="first";
+ mode="collision-other";
+ const b=await translate("received",typed,"second|third");
+ assert.match(b.text,/второй/);assert.equal(seen.length,2);
+ assert.deepEqual(await translate("received",typed,"second|third"),b);assert.equal(seen.length,2);
+ settings.glossary="first|second";mode="normal";
+ assert.deepEqual(await translate("received",typed,"third"),a);assert.equal(seen.length,2);
+ settings.glossary="";
+});
+
+
+await test("literal separator in source text cannot alias a different conversation",async()=>{
+ clean();
+ const firstText="a message with a structural separator|false||a different message";
+ const secondText="a different message";
+ const a=await translate("received",firstText,"context one");
+ assert.match(a.text,/первый/);
+ mode="collision-other";
+ const b=await translate("received",secondText,"context one|false||a message with a structural separator");
+ assert.match(b.text,/второй/);assert.equal(seen.length,2);
 });
 
 console.log(pass+' passed, '+fail+' failed');
