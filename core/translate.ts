@@ -917,7 +917,7 @@ function incomingPrompt(target: string, mine: boolean, batch = false) {
         // to use, so the model is told instead of guessing from a display name.
 mine && GENDER_RULES[config().gender]
             ? `- This message is the reader's own, written by them and translated by this plugin when they sent it. ${GENDER_RULES[config().gender].replace(/^- /, "")}`
-            : `- Where ${target} marks the speaker's gender (past tense, short adjectives), work it out from the writer's name and how they speak about themselves. If nothing tells you, choose wording that does not mark it.`,
+            : `- Where ${target} marks the speaker's gender (past tense, short adjectives), use explicit self-reference and conversation context about the writer, not a guess from their name. A gendered role describing the writer (e.g. "I am the older sister") is evidence for agreement throughout the writer's first-person clauses, unless the context says otherwise; a quoted or purely figurative role may not establish gender. Keep the writer (I), the person addressed (you), and anyone mentioned separate. Never apply the reader's gender to the writer. If the writer's gender is unclear, choose natural wording that does not mark it; do not invent gender or use bracketed alternative endings.`,
         "- Keep the writer's own capitals and ending. A message typed in lower case stays in lower case, and one that ends without a full stop does not gain one: you are making their writing understandable, not tidying it.",
         `- Write every word in ${target}'s own script.`,
         `- Keep these EXACTLY as they are: ${keepVerbatim(dialect())}.`,
@@ -1273,7 +1273,7 @@ const PRONOUN_I = /(^|[^\p{L}\p{N}/])i(?=$|[^\p{L}\p{N}'’./=]|\.(?!\p{L}))/gu;
 const CONTRACTED_I = /(^|[^\p{L}\p{N}/])i(?=['’](?:m|ve|ll|d|re)\b)/giu;
 const STARTS_WITH_I = /^I(?=$|[^\p{L}\p{N}.]|\.(?!\p{L}))/u;
 
-function postProcess(original: string, translated: string, target: string, kind: Kind) {
+function postProcess(original: string, translated: string, target: string, kind: Kind, mine = false) {
     let t = translated.trim();
     const source = original.trim();
 
@@ -1304,7 +1304,9 @@ function postProcess(original: string, translated: string, target: string, kind:
     if (!source.includes("\n") && t.includes("\n")) t = onOneLine(t, target);
 
     t = applyGlossary(t);
-    t = settleGender(t, target);
+    // The local setting belongs to the reader, not to the incoming author.
+    // Never force their bracketed endings to the reader's gender.
+    if (kind === "sent" || mine) t = settleGender(t, target);
 
     // The writer's own message goes out looking the way they typed it: no dash
     // where they typed none, and otherwise the dash they typed, spaced the way
@@ -2326,7 +2328,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
             if (inTarget || kind === "sent") sourceLanguage = undefined;
         }
 
-        return { text: postProcess(text, out, target, kind), sourceLanguage, inTarget };
+        return { text: postProcess(text, out, target, kind, mine), sourceLanguage, inTarget };
     };
 
     let result: TranslationResult & { inTarget?: boolean; } = await ask(basePrompt);

@@ -23,6 +23,8 @@ when `release` moves.
 
 ### Fixed
 
+- **Incoming messages keep their own writer’s gender.** The translation prompt distinguishes the author from the reader, and an ambiguous bracketed ending is no longer silently changed to the reader’s gender. If the model still gives alternatives, they are kept rather than inventing the author’s gender.
+
 - **Escape really cancels an outgoing translation while the provider is answering.**
   The message stays in the composer immediately, even when the provider replies later.
   An already submitted API request may still finish, but its result cannot send or cache the cancelled message.
