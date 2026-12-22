@@ -394,7 +394,7 @@ check("a new message there is still caught",
     if (start < 0 || end < 0) throw new Error("Cannot find the desktop translation action");
     const { code } = esbuild.transformSync(source.slice(start, end), { loader: "ts" });
     const loadTranslate = new Function(
-        "isJustAName", "UserStore", "collectContext", "translate", "showUnderMessage", "notify",
+        "isJustAName", "UserStore", "collectContext", "translate", "showUnderMessage", "notify", "MessageStore",
         code + "\nreturn translateMessage;"
     );
     const requests = [];
@@ -403,7 +403,7 @@ check("a new message there is still caught",
     const translateMessage = loadTranslate(
         () => false, { getCurrentUser: () => ({ id: "reader" }) }, () => "",
         (_kind, text) => new Promise((resolve, reject) => requests.push({ text, resolve, reject })),
-        (...args) => shown.push(args), (...args) => notices.push(args)
+        (...args) => shown.push(args), (...args) => notices.push(args), { getMessage: () => undefined }
     );
     const message = { id: "123", channel_id: "456", content: "Bonjour", author: { id: "writer" } };
     const first = translateMessage(message);

@@ -20,7 +20,7 @@ import { MessageObject } from "@api/MessageEvents";
 import { classNameFactory } from "@utils/css";
 import definePlugin, { IconComponent } from "@utils/types";
 import { Message } from "@vencord/discord-types";
-import { ChannelStore, Menu, Parser, useEffect, useState, UserStore } from "@webpack/common";
+import { ChannelStore, Menu, MessageStore, Parser, useEffect, useState, UserStore } from "@webpack/common";
 
 import { SettingsHeader } from "./ui/Feedback";
 import { keepPieces, literalBackslashes } from "./core/keep";
@@ -86,11 +86,21 @@ const AiTranslateChatBarIcon: ChatBarButtonFactory = ({ channel, isAnyChat }) =>
 // --- message accessory ---
 
 interface Shown extends TranslationResult {
+    /** Effective source text this result (or edit notice) belongs to. */
+    content: string;
+    stale?: boolean;
     /** An explanation rather than a translation, so it is labelled differently. */
     explained?: boolean;
 }
 
-const TranslationSetters = new Map<string, (v: Shown | undefined) => void>();
+/** One message may have accessories in more than one view. */
+const translationListeners = new Map<string, Set<() => void>>();
+const tellAccessories = (id: string) => translationListeners.get(id)?.forEach(tell => tell());
+
+function hideUnderMessage(id: string) {
+    shownTranslations.delete(id);
+    tellAccessories(id);
+}
 
 /**
  * What is shown under each message. Kept here as well as in the accessory's own
@@ -102,11 +112,12 @@ const shownTranslations = new Map<string, Shown>();
 /** Past this many the oldest is forgotten, one at a time: a batch fills it fast. */
 const SHOWN_MOST = 200;
 
-function showUnderMessage(id: string, value: Shown) {
+function showUnderMessage(id: string, result: Omit<Shown, "content">, content: string) {
+    const value: Shown = { ...result, content };
     shownTranslations.delete(id);
     if (shownTranslations.size >= SHOWN_MOST) shownTranslations.delete(shownTranslations.keys().next().value!);
     shownTranslations.set(id, value);
-    TranslationSetters.get(id)?.(value);
+    tellAccessories(id);
 }
 
 /** Translated text -> what was typed, so the original can be shown back under the sent message. */
@@ -170,7 +181,15 @@ function asTyped(original: string) {
 }
 
 function TranslationAccessory({ message }: { message: Message; }) {
-    const [translation, setTranslation] = useState<Shown | undefined>(() => shownTranslations.get(message.id));
+    const [, redraw] = useState(0);
+    // Read by the current message id, not the previous recycled accessory.
+    const content = getMessageContent(message);
+    const translation = content ? shownTranslations.get(message.id) : undefined;
+    const stale = translation && (translation.stale || translation.content !== content);
+    useEffect(() => {
+        const stored = currentMessage(message.channel_id, message.id);
+        invalidateTranslation(message.id, stored ? getMessageContent(stored) : content);
+    }, [message.id, message.channel_id, content]);
 
     // Discord gives one accessory to another message as the list scrolls. With
     // no dependency here, the setter stayed registered under whichever message
@@ -178,9 +197,16 @@ function TranslationAccessory({ message }: { message: Message; }) {
     // nowhere to go: nothing appeared and nothing said why. Changing channel
     // rebuilt the list, and then it worked again.
     useEffect(() => {
-        TranslationSetters.set(message.id, setTranslation);
-        setTranslation(shownTranslations.get(message.id));
-        return () => void TranslationSetters.delete(message.id);
+        const tell = () => redraw(n => n + 1);
+        const listening = translationListeners.get(message.id) ?? new Set<() => void>();
+        translationListeners.set(message.id, listening.add(tell));
+        // A result may have arrived between rendering and subscribing.
+        tell();
+        return () => {
+            listening.delete(tell);
+            if (!listening.size && translationListeners.get(message.id) === listening)
+                translationListeners.delete(message.id);
+        };
     }, [message.id]);
 
     // A correction arrives after the message is already on screen, and it is
@@ -202,22 +228,21 @@ function TranslationAccessory({ message }: { message: Message; }) {
 
     return (
         <span className={cl("accessory")}>
-            {translation?.explained
+            {translation?.explained && !stale
                 ? <ExplainIcon width={16} height={16} className={cl("accessory-icon")} />
                 : !translation && corrected
                     ? <CorrectIcon width={16} height={16} className={cl("accessory-icon")} />
                     : <TranslateIcon width={16} height={16} className={cl("accessory-icon")} />}
-            {translation
+            {stale
+                ? <>{t("message.edited")} <button className={cl("dismiss")} onClick={() => hideUnderMessage(message.id)}>{t("message.hide")}</button></>
+                : translation
                 ? <>
                     {Parser.parse(translation.text)}
                     <span className={cl("note")}>
                         {!translation.explained && translation.sourceLanguage
                             ? `${t("message.translatedFrom", { language: languageName(translation.sourceLanguage) })} — `
                             : ""}
-                        <button className={cl("dismiss")} onClick={() => {
-                            shownTranslations.delete(message.id);
-                            setTranslation(undefined);
-                        }}>{t("message.hide")}</button>
+                        <button className={cl("dismiss")} onClick={() => hideUnderMessage(message.id)}>{t("message.hide")}</button>
                     </span>
                 </>
                 : corrected
@@ -278,6 +303,91 @@ const translatingMessages = new Map<string, UnderMessageRequest>();
 // slot under a message. Only the current request may write to that slot.
 const latestTranslation = new Map<string, UnderMessageRequest>();
 
+// Discord may omit text from an embed-only update. Do not equate an
+// absent store entry (e.g. off screen) with deletion.
+function invalidateTranslation(id: string, content: string) {
+    const current = latestTranslation.get(id);
+    const shown = shownTranslations.get(id);
+    const changedRequest = !!current && current.content !== content;
+    const changedShown = !!shown && shown.content !== content;
+    if (changedRequest) latestTranslation.delete(id);
+    for (const [key, request] of translatingMessages) {
+        if (key.startsWith(id + ":") && request.content !== content) translatingMessages.delete(key);
+    }
+    if (!content) {
+        // With just an attachment left, there is nothing to retranslate.
+        if (shown) hideUnderMessage(id);
+    } else if ((changedRequest && !shown) || changedShown) {
+        showUnderMessage(id, { text: "", stale: true }, content);
+    }
+}
+
+const pendingEmptyEdits = new Map<string, object>();
+
+function forgetTranslation(id: string, removeDisplay = false) {
+    pendingEmptyEdits.delete(id);
+    latestTranslation.delete(id);
+    for (const key of translatingMessages.keys())
+        if (key.startsWith(id + ":")) translatingMessages.delete(key);
+    // MessageLogger can retain the deleted message on screen. Keep a finished
+    // result (the map is bounded); never accept a result still in flight.
+    // Its mlDeleted event, unlike the usual event, removes the retained row.
+    if (removeDisplay || shownTranslations.get(id)?.stale) hideUnderMessage(id);
+}
+
+function sourceChanged(event: { message?: any }) {
+    const message = event.message;
+    if (!message?.id) return;
+    const snapshots = message.messageSnapshots ?? message.message_snapshots;
+    if (typeof message.content !== "string" && !Array.isArray(snapshots)) return;
+    pendingEmptyEdits.delete(message.id);
+    if (typeof message.content === "string" && message.content) {
+        invalidateTranslation(message.id, message.content);
+    } else if (Array.isArray(snapshots)) {
+        invalidateTranslation(message.id, snapshots[0]?.message?.content || "");
+    } else {
+        // Empty raw text can be a forwarded message. The store may process
+        // this dispatch after us; read only its snapshot after dispatch.
+        // Never let an older queued partial event override a later edit.
+        const { id } = message;
+        const token = {};
+        pendingEmptyEdits.set(id, token);
+        queueMicrotask(() => {
+            if (pendingEmptyEdits.get(id) !== token) return;
+            pendingEmptyEdits.delete(id);
+            const stored = currentMessage(message.channel_id, id);
+            invalidateTranslation(id, stored?.messageSnapshots?.[0]?.message?.content || "");
+        });
+    }
+}
+
+function currentMessage(channel: string | undefined, id: string): Message | undefined {
+    if (!channel) return;
+    try { return MessageStore.getMessage(channel, id); }
+    catch { /* Discord changed store or this message is not loaded. */ }
+}
+
+function requestCurrent(channel: string, id: string, request: UnderMessageRequest) {
+    if (latestTranslation.get(id) !== request) return false;
+    const now = currentMessage(channel, id);
+    if (now && getMessageContent(now) !== request.content) {
+        invalidateTranslation(id, getMessageContent(now));
+        return false;
+    }
+    return true;
+}
+
+function hasCurrentDisplay(channel: string, id: string) {
+    const shown = shownTranslations.get(id);
+    if (!shown || shown.stale) return false;
+    const now = currentMessage(channel, id);
+    if (now && getMessageContent(now) !== shown.content) {
+        invalidateTranslation(id, getMessageContent(now));
+        return false;
+    }
+    return true;
+}
+
 function finishTranslation(id: string, request: UnderMessageRequest) {
     if (latestTranslation.get(id) === request) latestTranslation.delete(id);
 }
@@ -296,12 +406,12 @@ async function translateMessage(message: Message) {
     const request = { content };
     translatingMessages.set(pending, request);
     latestTranslation.set(message.id, request);
-    const isLatest = () => latestTranslation.get(message.id) === request;
+    const isLatest = () => requestCurrent(message.channel_id, message.id, request);
 
     try {
         // Someone's name on its own: the translation of a name is the name.
         if (isJustAName(content, message.channel_id)) {
-            showUnderMessage(message.id, { text: content });
+            if (isLatest()) showUnderMessage(message.id, { text: content }, content);
             return;
         }
 
@@ -310,11 +420,11 @@ async function translateMessage(message: Message) {
         const context = collectContext(message.channel_id, message.id, author, { kind: "received", text: content, mine });
 
         const result = await translate("received", content, context, mine);
-        if (isLatest()) showUnderMessage(message.id, result);
+        if (isLatest()) showUnderMessage(message.id, result, content);
     } catch (e) {
         if (isLatest()) notify(e, "failure");
     } finally {
-        translatingMessages.delete(pending);
+        if (translatingMessages.get(pending) === request) translatingMessages.delete(pending);
         finishTranslation(message.id, request);
     }
 }
@@ -325,14 +435,14 @@ async function explainMessage(message: Message) {
 
     const request = { content };
     latestTranslation.set(message.id, request);
-    const isLatest = () => latestTranslation.get(message.id) === request;
+    const isLatest = () => requestCurrent(message.channel_id, message.id, request);
     try {
         const author = (message.author as any)?.globalName || message.author?.username;
         const mine = message.author?.id === UserStore.getCurrentUser()?.id;
         const context = collectContext(message.channel_id, message.id, author, { kind: "explain", text: content, mine });
 
         const result = await translate("explain", content, context);
-        if (isLatest()) showUnderMessage(message.id, { ...result, explained: true });
+        if (isLatest()) showUnderMessage(message.id, { ...result, explained: true }, content);
     } catch (e) {
         if (isLatest()) notify(e, "failure");
     } finally {
@@ -355,7 +465,7 @@ async function translateBelow(message: Message) {
 
     // Keep an individual request for the same text. If the message was
     // edited, the batch may take over on just that message's new snapshot.
-    const items = belowToTranslate(channel, message.id, id => shownTranslations.has(id))
+    const items = belowToTranslate(channel, message.id, id => hasCurrentDisplay(channel, id))
         .filter(({ id, text }) => latestTranslation.get(id)?.content !== text);
     if (!items.length) return;
 
@@ -365,14 +475,14 @@ async function translateBelow(message: Message) {
         requests.set(id, request);
         latestTranslation.set(id, request);
     }
-    const isCurrent = (id: string, request: UnderMessageRequest) => latestTranslation.get(id) === request;
+    const isCurrent = (id: string, request: UnderMessageRequest) => requestCurrent(channel, id, request);
 
     translatingBelow.add(channel);
     try {
         await translateBatch(channel, items, (id, result) => {
             const request = requests.get(id);
             if (!request || !isCurrent(id, request)) return;
-            showUnderMessage(id, result);
+            showUnderMessage(id, result, request.content);
             finishTranslation(id, request);
         });
     } catch (e) {
@@ -404,7 +514,11 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { m
 
     // Offered only where it saves something: two messages or more below this
     // one that would be translated. Right after AI Translate, before the rest.
-    if (belowToTranslate(message.channel_id, message.id, id => shownTranslations.has(id)).length)
+    if (belowToTranslate(message.channel_id, message.id, id => {
+        const shown = shownTranslations.get(id);
+        const now = currentMessage(message.channel_id, id);
+        return !!shown && !shown.stale && (!now || shown.content === getMessageContent(now));
+    }).length)
         items.push(
             <Menu.MenuItem
                 id="vc-ai-trans-below"
@@ -577,6 +691,15 @@ export default definePlugin({
 
     stop() {
         cancelUpdateCheck();
+    },
+
+    flux: {
+        MESSAGE_UPDATE: sourceChanged,
+        MESSAGE_DELETE: ({ id, mlDeleted }) => { if (typeof id === "string") forgetTranslation(id, mlDeleted === true); },
+        MESSAGE_DELETE_BULK: ({ ids, mlDeleted }) => {
+            if (Array.isArray(ids)) for (const id of ids)
+                if (typeof id === "string") forgetTranslation(id, mlDeleted === true);
+        }
     },
 
     contextMenus: { "message": messageCtxPatch },
