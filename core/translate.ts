@@ -2107,6 +2107,9 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
             status === 200 ? undefined : data
         );
 
+        // The request may have finished after the person gave up. Account for
+        // actual provider usage, but never retry or remember that late answer.
+        if (signal?.aborted) throw new Error(CANCELLED);
         return { slot: slot.id, provider: slot.provider, model: chosen, status, data, retryMs };
     };
 
@@ -2249,6 +2252,7 @@ export function translate(kind: Kind, typed: string, context = "", mine = false,
 
 /** One translation that may wait this long, all waits together, for a provider's budget. */
 async function translateWaiting(kind: Kind, typed: string, context: string, mine: boolean, signal: AbortSignal | undefined, patience: number): Promise<TranslationResult> {
+    if (signal?.aborted) throw new Error(CANCELLED);
     // Code, and whatever the writer fenced off with backslashes, never reaches
     // the model as words: it travels as numbered placeholders and is put back
     // verbatim at the end. Everything below works on the text with placeholders.
@@ -2261,6 +2265,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
 
     // The first is the one asked; the rest are behind it, in their own order.
     await keysSettled();
+    if (signal?.aborted) throw new Error(CANCELLED);
     const asking = askerFor(kind, text, signal, patience);
     const { routes } = asking;
 

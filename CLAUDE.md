@@ -208,6 +208,7 @@ node test/defaults.mjs     # does the browser build still agree with the setting
 node test/interface.mjs    # 190 checks on strings, provider names, the echo, an edit left as typed, the headings, browser updating, the report's build line, which build a copy is; needs esbuild
 node test/bare.mjs         # 45 checks: the core on a bare engine, a fake Net and Host, no DOM globals; needs esbuild
 node test/provider-routes.mjs # 18 checks: cached answers, reordered backups and quotas are separate for each route; fake providers; needs esbuild (also run by bare.mjs)
+node test/discord-cancel.mjs # 9 checks: outgoing Escape, late answers and retry; --native repeats with a fake desktop bridge (both run by bare.mjs)
 node test/native.mjs       # 122 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
 node test/installer.mjs    # 81 checks: install.ps1 parsed, held to PowerShell 5.1, its functions run against a fake %LOCALAPPDATA%; needs pwsh
 node test/install-sh.mjs   # 152 checks under each of dash, bash and bash --posix: install.sh's functions run against a fake home; needs dash and bash

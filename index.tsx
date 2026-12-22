@@ -31,7 +31,7 @@ import { isChannelEnabled, toggleChannel } from "./core/chats";
 import { setUpKeys } from "./keystore";
 import { migrateSettings, settings } from "./settings";
 import { changedWords, keepCorrection, looksLikeOwnAttempt, Part, sameMessage, splitCorrection } from "./core/learn";
-import { belowToTranslate, collectContext, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
+import { belowToTranslate, CANCELLED, collectContext, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
 import { cancelUpdateCheck, scheduleUpdateCheck } from "./updater";
 
 const cl = classNameFactory("vc-aitrans-");
@@ -633,12 +633,19 @@ async function translateOutgoing(channelId: string, message: MessageObject) {
         // waiting. The key is watched rather than taken, so Discord keeps
         // doing whatever else it does with it.
         const giveUp = new AbortController();
+        const cancelled = new Promise<never>((_, reject) => {
+            giveUp.signal.onabort = () => reject(new Error(CANCELLED));
+        });
         const onKey = (e: KeyboardEvent) => void (e.key === "Escape" && giveUp.abort());
         document.addEventListener("keydown", onKey, true);
 
         try {
-            message.content = (await translate("sent", original, collectContext(channelId, undefined, undefined, { kind: "sent", text: original }), false, giveUp.signal)).text;
+            // The desktop bridge cannot stop an HTTP call already handed over,
+            // but giving up must release the composer and hold the message now.
+            const asking = translate("sent", original, collectContext(channelId, undefined, undefined, { kind: "sent", text: original }), false, giveUp.signal);
+            message.content = (await Promise.race([asking, cancelled])).text;
         } finally {
+            giveUp.signal.onabort = null;
             document.removeEventListener("keydown", onKey, true);
             inFlight.delete(sending);
         }

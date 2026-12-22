@@ -23,6 +23,9 @@ when `release` moves.
 
 ### Fixed
 
+- **Escape really cancels an outgoing translation while the provider is answering.**
+  The message stays in the composer immediately, even when the provider replies later.
+  An already submitted API request may still finish, but its result cannot send or cache the cancelled message.
 - **A vertical bar in text, context or a glossary cannot mix two cached translations.**
   Cache keys now keep each field separate, even when the fields contain separators.
 - **Changing an API address or backup provider starts a fresh translation.**
