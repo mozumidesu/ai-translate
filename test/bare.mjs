@@ -278,7 +278,8 @@ if (fail) process.exit(1);
 // A separate child keeps the provider-route fixtures isolated from the traps
 // above. The existing CI bare-core check covers both suites.
 for (const [suite, ...args] of [
-    ["./provider-routes.mjs"], ["./discord-cancel.mjs"], ["./discord-cancel.mjs", "--native"]
+    ["./provider-routes.mjs"], ["./discord-cancel.mjs"], ["./discord-cancel.mjs", "--native"],
+    ["./key-init-settings.mjs"]
 ]) {
     const result = await new Promise(resolve => {
         const child = spawn(process.execPath, [fileURLToPath(new URL(suite, import.meta.url)), ...args], { stdio: "inherit" });

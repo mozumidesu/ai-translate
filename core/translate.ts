@@ -2256,16 +2256,27 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // Code, and whatever the writer fenced off with backslashes, never reaches
     // the model as words: it travels as numbered placeholders and is put back
     // verbatim at the end. Everything below works on the text with placeholders.
-    const kept = kind === "explain" || kind === "correct" ? undefined : keepPieces(typed, kind === "sent", glossaryKeeps());
-    const text = kept?.masked ?? typed;
+    const mask = () => kind === "explain" || kind === "correct" ? undefined : keepPieces(typed, kind === "sent", glossaryKeeps());
+    let kept = mask();
+    let text = kept?.masked ?? typed;
 
     // Nothing left once the kept parts are out — "\ok\", a bare code block.
     if (kept?.pieces.length && isNotWorthTranslating(kept.bare(text)))
         return { text: kept.restore(text) ?? typed };
 
+    const glossaryBefore = config().glossary;
+    const dialectBefore = dialect();
     // The first is the one asked; the rest are behind it, in their own order.
     await keysSettled();
     if (signal?.aborted) throw new Error(CANCELLED);
+    // The glossary can change during key setup. Use the same rules for masking,
+    // the prompt and the cache identity, without delaying a local-only message.
+    if (glossaryBefore !== config().glossary || dialectBefore !== dialect()) {
+        kept = mask();
+        text = kept?.masked ?? typed;
+        if (kept?.pieces.length && isNotWorthTranslating(kept.bare(text)))
+            return { text: kept.restore(text) ?? typed };
+    }
     const asking = askerFor(kind, text, signal, patience);
     const { routes } = asking;
 
@@ -2583,10 +2594,10 @@ function readBatchItem(item: Pending, part: string, target: string): Translation
  * stops the rest and is thrown, as a single translation's would be.
  */
 export async function translateBatch(channelId: string, items: BatchItem[], show: (id: string, result: TranslationResult) => void, signal?: AbortSignal): Promise<void> {
-    const target = config().receivedLanguage;
-    const glossary = glossaryKeeps();
     // Which provider route a single translation would be cached under; and no key, no batch.
     await keysSettled();
+    const target = config().receivedLanguage;
+    const glossary = glossaryKeeps();
     const { routes } = askerFor("received", "", signal);
 
     const pending: Pending[] = [];
