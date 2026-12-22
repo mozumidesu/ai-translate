@@ -24,7 +24,7 @@ import { spawn } from "child_process";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "fs/promises";
 import { tmpdir } from "os";
 import { join } from "path";
-import { pathToFileURL } from "url";
+import { pathToFileURL, fileURLToPath } from "url";
 
 const WHERE = [process.env.ESBUILD, "esbuild", `${process.env.HOME}/tools/node_modules/esbuild`]
     .filter(Boolean)
@@ -273,4 +273,13 @@ check("nothing reached for the page, for fetch or for a userscript manager", tou
 await rm(out, { recursive: true, force: true });
 
 console.log(`\n${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+if (fail) process.exit(1);
+
+// A separate child keeps the provider-route fixtures isolated from the traps
+// above. The existing CI bare-core check covers both suites.
+const routeStatus = await new Promise(resolve => {
+    const child = spawn(process.execPath, [fileURLToPath(new URL("./provider-routes.mjs", import.meta.url))], { stdio: "inherit" });
+    child.on("error", () => resolve(1));
+    child.on("exit", code => resolve(code ?? 1));
+});
+process.exit(routeStatus);

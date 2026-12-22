@@ -23,6 +23,10 @@ when `release` moves.
 
 ### Fixed
 
+- **Changing an API address or backup provider starts a fresh translation.**
+  A cached answer from the previous route can no longer be reused by mistake.
+  The token and daily limits remembered for one Other endpoint do not block
+  requests to a different endpoint.
 - **Edited messages no longer show an outdated translation.** The previous
   translation is hidden when the message text changes, and a short notice
   invites you to translate the new text. A response from an earlier request
