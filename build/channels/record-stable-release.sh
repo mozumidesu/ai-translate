@@ -12,8 +12,23 @@ release_plugin=$(jq -er .releaseCommit "$plan")
 SITE=https://builds.zolatau.com
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-curl -fsS --retry 2 --max-time 25 -H 'Cache-Control: no-cache' "$SITE/build.json" -o "$work/live.json"
-cmp "$work/live.json" "$site/build.json"
+# Cloudflare can briefly serve the previous manifest after a successful
+# deployment. Never record the wrong build, but allow a bounded propagation
+# window before treating the release record as failed.
+matched=0
+for delay in 0 2 4 8 16 30; do
+    if [ "$delay" -ne 0 ]; then sleep "$delay"; fi
+    if curl -fsS --max-time 15 -H 'Cache-Control: no-cache' "$SITE/build.json" -o "$work/live.json" \
+        && cmp -s "$work/live.json" "$site/build.json"; then
+        matched=1
+        break
+    fi
+    echo "Public stable manifest has not matched $release_build yet; waiting for propagation." >&2
+done
+if [ "$matched" -ne 1 ]; then
+    echo "Public stable manifest did not match $release_build after bounded retries; no GitHub release was recorded." >&2
+    exit 1
+fi
 release_clone="$work/release"
 git init -q "$release_clone"
 git -C "$release_clone" fetch -q --depth=1 "https://github.com/$GITHUB_REPOSITORY.git" "$release_plugin"
