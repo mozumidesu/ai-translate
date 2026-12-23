@@ -1701,13 +1701,15 @@ function answerKey(kind: Kind, routes: string, target: string, context: string, 
     ]);
 }
 
-/** The same identity the ordinary explanation cache uses, without asking a
+/** The identity the ordinary incoming cache uses, without asking a
  * provider or keeping a credential. The UI can avoid adopting a pending
  * answer after its model, destination, rules or context changed. */
-export function explanationIdentity(text: string, context: string) {
+function incomingIdentity(kind: "received" | "explain", text: string, context: string, mine: boolean) {
     const [first, ...rest] = readSlots();
-    return answerKey("explain", routesOf([first, ...rest.filter(isReady)]), config().receivedLanguage, context, false, text);
+    return answerKey(kind, routesOf([first, ...rest.filter(isReady)]), config().receivedLanguage, context, mine, text);
 }
+export const explanationIdentity = (text: string, context: string) => incomingIdentity("explain", text, context, false);
+export const translationIdentity = (text: string, context: string, mine = false) => incomingIdentity("received", text, context, mine);
 
 /**
  * For test/quality.mjs: three runs of one message are three questions only if

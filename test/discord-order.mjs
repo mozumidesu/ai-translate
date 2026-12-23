@@ -22,7 +22,7 @@ assert.ok(first >= 0 && last > first, "Discord message actions moved; update the
 const body = esbuild.transformSync(source.slice(first, last), { loader: "ts" }).code;
 const createHandlers = new Function(
     "translate", "translateBatch", "showUnderMessage", "notify", "UserStore",
-    "collectContext", "explanationIdentity", "isJustAName", "belowToTranslate", "shownTranslations", "wasCancelled", "MessageStore", "hideUnderMessage",
+    "collectContext", "explanationIdentity", "translationIdentity", "isJustAName", "belowToTranslate", "shownTranslations", "wasCancelled", "MessageStore", "hideUnderMessage",
     body + "\nreturn {translateMessage, explainMessage, translateBelow, sourceChanged, forgetTranslation, invalidateTranslation}"
 );
 
@@ -45,6 +45,7 @@ function harness(textById = { m: "old", n: "neighbour" }) {
         { getCurrentUser: () => ({ id: "reader" }) },
         () => identity.context,
         (content, context) => JSON.stringify([content, context, identity.model]),
+        (content, context, mine = false) => JSON.stringify([content, context, identity.model, mine]),
         () => false,
         (_channel, _id, alreadyShown) => Object.entries(textById).filter(([id]) => !alreadyShown(id)).map(([id, text]) => ({ id, text, author: "Other" })),
         shown,
@@ -454,6 +455,39 @@ for (const changed of ["model", "context"]) {
         assert.deepEqual(results, [["m", "current"]]);
     });
 }
+for (const changed of ["model", "context"]) {
+    await check("Translate uses a fresh route when " + changed + " has changed", async () => {
+        const { actions, pending, results, identity } = harness();
+        const first = actions.translateMessage(message("old"));
+        identity[changed] = "changed";
+        const second = actions.translateMessage(message("old"));
+        assert.equal(pending.length, 2);
+        pending[0].finish("obsolete"); await first;
+        pending[1].finish("current"); await second;
+        assert.deepEqual(results, [["m", "current"]]);
+    });
+}
+await check("a changed model makes Translate independent of a pending batch item", async () => {
+    const { actions, pending, results, identity } = harness();
+    const batch = actions.translateBelow(message("old"));
+    identity.model = "changed";
+    const single = actions.translateMessage(message("old"));
+    assert.deepEqual(pending.map(one=>one.kind), ["batch", "received"]);
+    pending[1].finish("current"); await single;
+    pending[0].finish("old-batch"); await batch;
+    assert.deepEqual(results, [["m", "current"], ["n", "old-batch:n"]]);
+});
+await check("a new-model batch does not skip an old-model pending single", async () => {
+    const { actions, pending, results, identity } = harness();
+    const single = actions.translateMessage(message("old"));
+    identity.model = "changed";
+    const batch = actions.translateBelow(message("old"));
+    assert.deepEqual(pending.map(one=>one.kind), ["received", "batch"]);
+    assert.deepEqual(pending[1].items.map(item=>item.id), ["m","n"]);
+    pending[0].finish("obsolete"); await single;
+    pending[1].finish("current"); await batch;
+    assert.deepEqual(results, [["m", "current:m"], ["n", "current:n"]]);
+});
 console.log("\n" + passed + " passed, 0 failed");
 
 // Exercise the actual accessory JSX before React effects run, too.

@@ -31,7 +31,7 @@ import { isChannelEnabled, toggleChannel } from "./core/chats";
 import { setUpKeys } from "./keystore";
 import { migrateSettings, settings } from "./settings";
 import { changedWords, keepCorrection, looksLikeOwnAttempt, Part, sameMessage, splitCorrection } from "./core/learn";
-import { belowToTranslate, CANCELLED, collectContext, explanationIdentity, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
+import { belowToTranslate, CANCELLED, collectContext, explanationIdentity, translationIdentity, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
 import { cancelUpdateCheck, scheduleUpdateCheck } from "./updater";
 
 const cl = classNameFactory("vc-aitrans-");
@@ -296,6 +296,7 @@ function getMessageContent(message: Message) {
 interface UnderMessageRequest {
     content: string;
     explanationIdentity?: string;
+    translationIdentity?: string;
     batch?: boolean;
     // An explicit click must still get an answer if the batch silently skips it.
     explicitSingle?: Message;
@@ -408,15 +409,7 @@ async function translateMessage(message: Message) {
     if (!content) return;
 
     const pending = `${message.id}:${content}`;
-    const existing = translatingMessages.get(pending);
-    if (existing) {
-        if (existing.batch) existing.explicitSingle = message;
-        latestTranslation.set(message.id, existing);
-        return;
-    }
-
-    const request = { content };
-    translatingMessages.set(pending, request);
+    const request: UnderMessageRequest = { content };
     latestTranslation.set(message.id, request);
     const isLatest = () => requestCurrent(message.channel_id, message.id, request);
 
@@ -430,7 +423,15 @@ async function translateMessage(message: Message) {
         const author = (message.author as any)?.globalName || message.author?.username;
         const mine = message.author?.id === UserStore.getCurrentUser()?.id;
         const context = collectContext(message.channel_id, message.id, author, { kind: "received", text: content, mine });
+        request.translationIdentity = translationIdentity(content, context, mine);
+        const existing = translatingMessages.get(pending);
+        if (existing && existing.translationIdentity === request.translationIdentity) {
+            if (existing.batch) existing.explicitSingle = message;
+            latestTranslation.set(message.id, existing);
+            return;
+        }
 
+        translatingMessages.set(pending, request);
         const result = await translate("received", content, context, mine);
         if (isLatest()) showUnderMessage(message.id, result, content);
     } catch (e) {
@@ -485,18 +486,20 @@ async function translateBelow(message: Message) {
     // Keep an individual request for the same text. If the message was
     // edited, the batch may take over on just that message's new snapshot.
     const items = belowToTranslate(channel, message.id, id => hasCurrentDisplay(channel, id))
-        .filter(({ id, text }) => {
-            if (latestTranslation.get(id)?.content === text) return false;
+        .map(item => ({ ...item, identity: translationIdentity(item.text, collectContext(channel, item.id, item.author, { kind: "received", text: item.text })) }))
+        .filter(({ id, text, identity }) => {
+            const latest = latestTranslation.get(id);
+            if (latest?.content === text && (latest.explanationIdentity !== undefined || latest.translationIdentity === identity)) return false;
             const pending = translatingMessages.get(`${id}:${text}`);
-            if (!pending) return true;
+            if (!pending || pending.translationIdentity !== identity) return true;
             latestTranslation.set(id, pending);
             return false;
         });
     if (!items.length) return;
 
     const requests = new Map<string, UnderMessageRequest>();
-    for (const { id, text } of items) {
-        const request = { content: text, batch: true };
+    for (const { id, text, identity } of items) {
+        const request = { content: text, batch: true, translationIdentity: identity };
         requests.set(id, request);
         translatingMessages.set(`${id}:${text}`, request);
         latestTranslation.set(id, request);
@@ -505,7 +508,7 @@ async function translateBelow(message: Message) {
 
     translatingBelow.add(channel);
     try {
-        await translateBatch(channel, items, (id, result) => {
+        await translateBatch(channel, items.map(({ identity, ...item }) => item), (id, result) => {
             const request = requests.get(id);
             if (!request) return;
             if (isCurrent(id, request)) showUnderMessage(id, result, request.content);

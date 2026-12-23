@@ -9,6 +9,10 @@ when `release` moves.
 
 ## Unreleased
 
+### Fixed
+
+- **A new translation uses the currently selected model and translation settings.** Pending answers are shared only if the message, route, rules and context still match.
+
 ## 0.3.2a
 
 Released on 23 December 2026.
