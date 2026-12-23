@@ -385,6 +385,61 @@ await check("absent content and snapshots is a no-op even with store loaded", as
     await Promise.resolve();
     assert.equal(shown.get("m").text,"translated");
 });
+await check("repeated Explain uses one request for the current snapshot", async () => {
+    const { actions, pending, results, shown } = harness();
+    const first = actions.explainMessage(message("old"));
+    const second = actions.explainMessage(message("old"));
+    assert.equal(pending.length, 1, "duplicate explanation");
+    await second;
+    pending[0].finish("explanation"); await first;
+    assert.deepEqual(results, [["m", "explanation"]]);
+    assert.equal(shown.get("m").explained, true);
+});
+await check("Explain → Translate → Explain adopts the pending explanation", async () => {
+    const { actions, pending, results } = harness();
+    const first = actions.explainMessage(message("old"));
+    const second = actions.translateMessage(message("old"));
+    await actions.explainMessage(message("old"));
+    assert.deepEqual(pending.map(one => one.kind), ["explain", "received"]);
+    pending[1].finish("translation"); await second;
+    pending[0].finish("explanation"); await first;
+    assert.deepEqual(results, [["m", "explanation"]]);
+});
+await check("an edit invalidates pending Explain even if the original text returns", async () => {
+    const { actions, pending, shown, store } = harness();
+    const first = actions.explainMessage(message("old"));
+    store.set("m", message("changed")); actions.sourceChanged({ message: message("changed") });
+    store.set("m", message("old")); actions.sourceChanged({ message: message("old") });
+    const newRead = actions.explainMessage(message("old"));
+    assert.equal(pending.length, 2);
+    pending[0].finish("obsolete"); await first;
+    assert.equal(shown.get("m")?.stale, true);
+    pending[1].finish("current"); await newRead;
+    assert.equal(shown.get("m").text, "current");
+});
+await check("a failed repeated Explain reports once and allows a retry", async () => {
+    const { actions, pending, errors, shown } = harness();
+    const first = actions.explainMessage(message("old"));
+    const second = actions.explainMessage(message("old"));
+    assert.equal(pending.length, 1);
+    await second;
+    pending[0].reject(new Error("failure")); await first;
+    assert.deepEqual(errors, ["failure"]);
+    const retry = actions.explainMessage(message("old"));
+    assert.equal(pending.length, 2);
+    pending[1].finish("retried"); await retry;
+    assert.equal(shown.get("m").text, "retried");
+});
+await check("deleted Explanation cannot be adopted by a later click", async () => {
+    const { actions, pending, results } = harness();
+    const first = actions.explainMessage(message("old"));
+    actions.forgetTranslation("m", true);
+    const second = actions.explainMessage(message("old"));
+    assert.equal(pending.length, 2);
+    pending[0].finish("obsolete"); await first;
+    pending[1].finish("current"); await second;
+    assert.deepEqual(results, [["m", "current"]]);
+});
 console.log("\n" + passed + " passed, 0 failed");
 
 // Exercise the actual accessory JSX before React effects run, too.

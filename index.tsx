@@ -300,8 +300,9 @@ interface UnderMessageRequest {
     explicitSingle?: Message;
 }
 
-// Only one request per message snapshot while the incoming translation is pending.
+// Only one request per message snapshot and operation while work is pending.
 const translatingMessages = new Map<string, UnderMessageRequest>();
+const explainingMessages = new Map<string, UnderMessageRequest>();
 // Single translations, explanations and batch items share the same result
 // slot under a message. Only the current request may write to that slot.
 const latestTranslation = new Map<string, UnderMessageRequest>();
@@ -314,8 +315,10 @@ function invalidateTranslation(id: string, content: string) {
     const changedRequest = !!current && current.content !== content;
     const changedShown = !!shown && shown.content !== content;
     if (changedRequest) latestTranslation.delete(id);
-    for (const [key, request] of translatingMessages) {
-        if (key.startsWith(id + ":") && request.content !== content) translatingMessages.delete(key);
+    for (const pending of [translatingMessages, explainingMessages]) {
+        for (const [key, request] of pending) {
+            if (key.startsWith(id + ":") && request.content !== content) pending.delete(key);
+        }
     }
     if (!content) {
         // With just an attachment left, there is nothing to retranslate.
@@ -330,8 +333,9 @@ const pendingEmptyEdits = new Map<string, object>();
 function forgetTranslation(id: string, removeDisplay = false) {
     pendingEmptyEdits.delete(id);
     latestTranslation.delete(id);
-    for (const key of translatingMessages.keys())
-        if (key.startsWith(id + ":")) translatingMessages.delete(key);
+    for (const pending of [translatingMessages, explainingMessages])
+        for (const key of pending.keys())
+            if (key.startsWith(id + ":")) pending.delete(key);
     // MessageLogger can retain the deleted message on screen. Keep a finished
     // result (the map is bounded); never accept a result still in flight.
     // Its mlDeleted event, unlike the usual event, removes the retained row.
@@ -393,7 +397,8 @@ function hasCurrentDisplay(channel: string, id: string) {
 
 function finishTranslation(id: string, request: UnderMessageRequest) {
     const pending = `${id}:${request.content}`;
-    if (translatingMessages.get(pending) === request) translatingMessages.delete(pending);
+    for (const requests of [translatingMessages, explainingMessages])
+        if (requests.get(pending) === request) requests.delete(pending);
     if (latestTranslation.get(id) === request) latestTranslation.delete(id);
 }
 
@@ -438,7 +443,15 @@ async function explainMessage(message: Message) {
     const content = getMessageContent(message);
     if (!content) return;
 
+    const pending = `${message.id}:${content}`;
+    const existing = explainingMessages.get(pending);
+    if (existing) {
+        latestTranslation.set(message.id, existing);
+        return;
+    }
+
     const request = { content };
+    explainingMessages.set(pending, request);
     latestTranslation.set(message.id, request);
     const isLatest = () => requestCurrent(message.channel_id, message.id, request);
     try {
