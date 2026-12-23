@@ -866,6 +866,8 @@ delete globalThis.VencordNative;
 
 globalThis.fetch = realFetch;
 
+await import("./settings-navigation.mjs");
+
 await rm(out, { recursive: true, force: true });
 
 console.log(`\n${pass} passed, ${fail} failed`);

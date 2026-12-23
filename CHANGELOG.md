@@ -23,6 +23,8 @@ when `release` moves.
 
 ### Fixed
 
+- **Appearance stays selected when the update status appears.** The navigation follows the last settings group rather than the changing height of the footer.
+
 - **Repeated AI Explain clicks no longer send the same pending request twice.** Translation and explanation stay separate, and an edited message or failed explanation can be requested again.
 
 - **An individual translation no longer duplicates the same message already in a running batch.** The current snapshot shares pending work; an edit or a completed/failed batch can still be translated again. If a batch skips an explicitly clicked message, that click still gets its own translation.

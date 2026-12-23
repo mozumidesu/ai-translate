@@ -126,8 +126,14 @@ export function SettingsPage() {
                 return;
             }
             lastJump.current = null;
-            const y = viewport.getBoundingClientRect().top + viewport.clientTop + 8;
-            const atEnd = viewport.scrollTop > 0 && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
+            const viewportTop = viewport.getBoundingClientRect().top + viewport.clientTop;
+            const y = viewportTop + 8;
+            // The updater and logs are a footer, not another settings section.
+            // Once the last settings group fits in the viewport, it stays
+            // current even if a status line makes that footer grow or shrink.
+            const last = heading(page, sections[sections.length - 1])?.parentElement?.getBoundingClientRect();
+            const settingsEndVisible = last && last.bottom > last.top && last.bottom <= viewportTop + viewport.clientHeight + 2;
+            const atEnd = viewport.scrollTop > 0 && (viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2 || !!settingsEndVisible);
             const tops = sections.map(key => heading(page, key)?.getBoundingClientRect().top ?? Infinity);
             setActive(sections[activeSection(tops, y, atEnd)] ?? "providers");
         }
