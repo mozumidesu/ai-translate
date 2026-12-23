@@ -9,17 +9,9 @@ when `release` moves.
 
 ## Unreleased
 
-### Changed
+## 0.3.2a
 
-- **The eye beside a saved key shows the whole key.** It used to show only a
-  key being typed, and a saved one stayed behind its last four characters. In
-  the Discord app, where Discord's background process keeps the key, the eye
-  first opens a window of your system's own asking whether to show it, and the
-  key comes into the field only once you say yes there. Another plugin can open
-  that window but cannot answer it for you, so it still cannot read your keys
-  unseen. In a browser the eye shows the key at once: code on the page could
-  read it there anyway. The key goes back behind its last four characters when
-  you press the eye again or close the settings.
+Released on 23 December 2026.
 
 ### Fixed
 
@@ -52,6 +44,25 @@ when `release` moves.
   invites you to translate the new text. A response from an earlier request
   cannot overwrite the notice. This also applies to explanations and batch
   translations.
+
+## 0.3.1a
+
+Released on 22 December 2026.
+
+### Changed
+
+- **The eye beside a saved key shows the whole key.** It used to show only a
+  key being typed, and a saved one stayed behind its last four characters. In
+  the Discord app, where Discord's background process keeps the key, the eye
+  first opens a window of your system's own asking whether to show it, and the
+  key comes into the field only once you say yes there. Another plugin can open
+  that window but cannot answer it for you, so it still cannot read your keys
+  unseen. In a browser the eye shows the key at once: code on the page could
+  read it there anyway. The key goes back behind its last four characters when
+  you press the eye again or close the settings.
+
+### Fixed
+
 - **A translation keeps an obligation.** "I'll have to wait" could come back
   into Russian as a plain "я подожду", which only says what will happen, and
   "придётся" go out as a plain "I'll". Both are now told to stay an
