@@ -295,6 +295,9 @@ function getMessageContent(message: Message) {
 
 interface UnderMessageRequest {
     content: string;
+    batch?: boolean;
+    // An explicit click must still get an answer if the batch silently skips it.
+    explicitSingle?: Message;
 }
 
 // Only one request per message snapshot while the incoming translation is pending.
@@ -389,6 +392,8 @@ function hasCurrentDisplay(channel: string, id: string) {
 }
 
 function finishTranslation(id: string, request: UnderMessageRequest) {
+    const pending = `${id}:${request.content}`;
+    if (translatingMessages.get(pending) === request) translatingMessages.delete(pending);
     if (latestTranslation.get(id) === request) latestTranslation.delete(id);
 }
 
@@ -399,6 +404,7 @@ async function translateMessage(message: Message) {
     const pending = `${message.id}:${content}`;
     const existing = translatingMessages.get(pending);
     if (existing) {
+        if (existing.batch) existing.explicitSingle = message;
         latestTranslation.set(message.id, existing);
         return;
     }
@@ -424,7 +430,6 @@ async function translateMessage(message: Message) {
     } catch (e) {
         if (isLatest()) notify(e, "failure");
     } finally {
-        if (translatingMessages.get(pending) === request) translatingMessages.delete(pending);
         finishTranslation(message.id, request);
     }
 }
@@ -466,13 +471,20 @@ async function translateBelow(message: Message) {
     // Keep an individual request for the same text. If the message was
     // edited, the batch may take over on just that message's new snapshot.
     const items = belowToTranslate(channel, message.id, id => hasCurrentDisplay(channel, id))
-        .filter(({ id, text }) => latestTranslation.get(id)?.content !== text);
+        .filter(({ id, text }) => {
+            if (latestTranslation.get(id)?.content === text) return false;
+            const pending = translatingMessages.get(`${id}:${text}`);
+            if (!pending) return true;
+            latestTranslation.set(id, pending);
+            return false;
+        });
     if (!items.length) return;
 
     const requests = new Map<string, UnderMessageRequest>();
     for (const { id, text } of items) {
-        const request = { content: text };
+        const request = { content: text, batch: true };
         requests.set(id, request);
+        translatingMessages.set(`${id}:${text}`, request);
         latestTranslation.set(id, request);
     }
     const isCurrent = (id: string, request: UnderMessageRequest) => requestCurrent(channel, id, request);
@@ -481,10 +493,21 @@ async function translateBelow(message: Message) {
     try {
         await translateBatch(channel, items, (id, result) => {
             const request = requests.get(id);
-            if (!request || !isCurrent(id, request)) return;
-            showUnderMessage(id, result, request.content);
+            if (!request) return;
+            if (isCurrent(id, request)) showUnderMessage(id, result, request.content);
             finishTranslation(id, request);
         });
+        // A successful batch can omit a message already in the reading language.
+        // Ordinary batch items stay omitted. An explicit single click that joined
+        // that item must behave as a single translation, once, if still current.
+        const fallback: Message[] = [];
+        for (const [id, request] of requests) {
+            if (!request.explicitSingle || !isCurrent(id, request)) continue;
+            const clicked = currentMessage(channel, id) ?? request.explicitSingle;
+            finishTranslation(id, request);
+            fallback.push(clicked);
+        }
+        await Promise.all(fallback.map(translateMessage));
     } catch (e) {
         if (!wasCancelled(e) && items.some(({ id }) => {
             const request = requests.get(id);

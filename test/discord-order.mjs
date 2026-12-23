@@ -31,14 +31,14 @@ function harness(textById = { m: "old", n: "neighbour" }) {
     const pending = [];
     const errors = [];
     const shown = new Map(), store = new Map();
-    const request = (kind, deliver, items) => new Promise((resolve, reject) => {
-        pending.push({ kind, items, finish: value => resolve(deliver(value)), reject });
+    const request = (kind, deliver, items, emit) => new Promise((resolve, reject) => {
+        pending.push({ kind, items, emit, finish: value => resolve(deliver(value)), complete: () => resolve(), reject });
     });
     const actions = createHandlers(
         kind => request(kind, text => ({ text })),
         (_channel, items, emit) => request("batch", text => {
             for (const { id } of items) emit(id, { text: text + ":" + id });
-        }, items),
+        }, items, emit),
         (id, result, content) => { shown.set(id, { ...result, content }); results.push([id, result.text]); },
         error => errors.push(error.message),
         { getCurrentUser: () => ({ id: "reader" }) },
@@ -88,6 +88,97 @@ await check("A → B → A reuses the pending answer to the last click", async (
     pending[0].finish("A");
     await a;
     assert.deepEqual(results, [["m", "A"]]);
+});
+await check("clicking one incoming message during a batch reuses its pending result", async () => {
+    const { actions, pending, results } = harness();
+    const batch = actions.translateBelow(message("old"));
+    const single = actions.translateMessage(message("old"));
+    assert.equal(pending.length, 1, "duplicate individual provider work");
+    await single;
+    pending[0].finish("batch"); await batch;
+    assert.deepEqual(results, [["m", "batch:m"], ["n", "batch:n"]]);
+});
+await check("explaining and then selecting translation again reuses the pending batch", async () => {
+    const { actions, pending, results } = harness();
+    const batch = actions.translateBelow(message("old"));
+    const explain = actions.explainMessage(message("old"));
+    const incoming = actions.translateMessage(message("old"));
+    assert.equal(pending.length, 2);
+    await incoming;
+    pending[1].finish("explanation"); await explain;
+    pending[0].finish("batch"); await batch;
+    assert.deepEqual(results, [["m", "batch:m"], ["n", "batch:n"]]);
+});
+await check("a failed batch releases an individual retry for the same text", async () => {
+    const { actions, pending, errors, results } = harness();
+    const batch = actions.translateBelow(message("old"));
+    await actions.translateMessage(message("old"));
+    pending[0].reject(new Error("unavailable")); await batch;
+    assert.deepEqual(errors, ["unavailable"]);
+    const retry = actions.translateMessage(message("old"));
+    assert.equal(pending.length, 2);
+    pending[1].finish("retry"); await retry;
+    assert.deepEqual(results, [["m", "retry"]]);
+});
+await check("a completed batch item releases its pending entry before other items finish", async () => {
+    const { actions, pending, results } = harness();
+    const batch = actions.translateBelow(message("old"));
+    const explain = actions.explainMessage(message("old"));
+    pending[0].emit("m", { text: "early batch" });
+    const incoming = actions.translateMessage(message("old"));
+    assert.equal(pending.length, 3, "finished batch item was retained as pending");
+    pending[2].finish("fresh"); await incoming;
+    pending[1].finish("explanation"); await explain;
+    // The artificial batch emits m a second time on finish; its old request is no longer current.
+    pending[0].finish("batch"); await batch;
+    assert.deepEqual(results, [["m", "fresh"], ["n", "batch:n"]]);
+});
+await check("a batch adopts a same-text single pending before a different latest click", async () => {
+    const { actions, pending, results } = harness();
+    const a = actions.translateMessage(message("old"));
+    const b = actions.explainMessage(message("edited"));
+    const batch = actions.translateBelow(message("old"));
+    assert.deepEqual(pending[2].items.map(({ id }) => id), ["n"]);
+    pending[1].finish("obsolete explain"); await b;
+    pending[0].finish("reused"); await a;
+    pending[2].finish("batch"); await batch;
+    assert.deepEqual(results, [["m", "reused"], ["n", "batch:n"]]);
+});
+await check("explicit click on silently skipped batch item gets one single translation", async () => {
+    const { actions, pending, results } = harness();
+    const batch = actions.translateBelow(message("old"));
+    await actions.translateMessage(message("old"));
+    await actions.translateMessage(message("old"));
+    assert.equal(pending.length, 1);
+    pending[0].emit("n", { text: "batch:n" }); pending[0].complete();
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(pending.length, 2, "explicit click lost on batch skip");
+    pending[1].finish("single"); await batch;
+    assert.deepEqual(results, [["n", "batch:n"], ["m", "single"]]);
+});
+await check("skipped batch item without explicit click does not create an individual request", async () => {
+    const { actions, pending, results } = harness();
+    const batch = actions.translateBelow(message("old"));
+    pending[0].emit("n", { text: "batch:n" }); pending[0].complete(); await batch;
+    assert.equal(pending.length, 1);
+    assert.deepEqual(results, [["n", "batch:n"]]);
+});
+await check("an explicit skipped click superseded by explanation does not fall back", async () => {
+    const { actions, pending, results } = harness();
+    const batch = actions.translateBelow(message("old")); await actions.translateMessage(message("old"));
+    const explain = actions.explainMessage(message("old"));
+    pending[0].emit("n", { text: "batch:n" }); pending[0].complete(); await batch;
+    assert.equal(pending.length, 2); pending[1].finish("explain"); await explain;
+    assert.deepEqual(results, [["n", "batch:n"], ["m", "explain"]]);
+});
+await check("a deleted or edited skipped clicked item does not fall back", async () => {
+    for (const edit of [false,true]) {
+        const { actions, pending, results } = harness();
+        const batch=actions.translateBelow(message("old"));await actions.translateMessage(message("old"));
+        if(edit) actions.sourceChanged({message:message("changed")}); else actions.forgetTranslation("m",true);
+        pending[0].emit("n", {text:"batch:n"});pending[0].complete();await batch;
+        assert.equal(pending.length,1);assert.deepEqual(results.filter(x=>x[0]==="m" && x[1]),[]);
+    }
 });
 await check("a batch preserves an individual request for the same text", async () => {
     const { actions, pending, results } = harness();

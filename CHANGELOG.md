@@ -23,6 +23,8 @@ when `release` moves.
 
 ### Fixed
 
+- **An individual translation no longer duplicates the same message already in a running batch.** The current snapshot shares pending work; an edit or a completed/failed batch can still be translated again. If a batch skips an explicitly clicked message, that click still gets its own translation.
+
 - **Incoming messages keep their own writer’s gender.** The translation prompt distinguishes the author from the reader, and an ambiguous bracketed ending is no longer silently changed to the reader’s gender. If the model still gives alternatives, they are kept rather than inventing the author’s gender.
 
 - **A backup that reached its daily limit is skipped until that limit refills.**
