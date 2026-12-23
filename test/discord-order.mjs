@@ -22,12 +22,13 @@ assert.ok(first >= 0 && last > first, "Discord message actions moved; update the
 const body = esbuild.transformSync(source.slice(first, last), { loader: "ts" }).code;
 const createHandlers = new Function(
     "translate", "translateBatch", "showUnderMessage", "notify", "UserStore",
-    "collectContext", "isJustAName", "belowToTranslate", "shownTranslations", "wasCancelled", "MessageStore", "hideUnderMessage",
+    "collectContext", "explanationIdentity", "isJustAName", "belowToTranslate", "shownTranslations", "wasCancelled", "MessageStore", "hideUnderMessage",
     body + "\nreturn {translateMessage, explainMessage, translateBelow, sourceChanged, forgetTranslation, invalidateTranslation}"
 );
 
 function harness(textById = { m: "old", n: "neighbour" }) {
     const results = [];
+    const identity = { model: "fixture-model", context: "" };
     const pending = [];
     const errors = [];
     const shown = new Map(), store = new Map();
@@ -42,14 +43,15 @@ function harness(textById = { m: "old", n: "neighbour" }) {
         (id, result, content) => { shown.set(id, { ...result, content }); results.push([id, result.text]); },
         error => errors.push(error.message),
         { getCurrentUser: () => ({ id: "reader" }) },
-        () => "",
+        () => identity.context,
+        (content, context) => JSON.stringify([content, context, identity.model]),
         () => false,
         (_channel, _id, alreadyShown) => Object.entries(textById).filter(([id]) => !alreadyShown(id)).map(([id, text]) => ({ id, text, author: "Other" })),
         shown,
         error => error.name === "AbortError",
         { getMessage: (_channel, id) => store.get(id) }, id => shown.delete(id)
     );
-    return { actions, textById, results, pending, errors, shown, store };
+    return { actions, textById, results, pending, errors, shown, store, identity };
 }
 
 const message = content => ({ id: "m", channel_id: "chat", content, author: { id: "other", username: "Other" } });
@@ -440,6 +442,18 @@ await check("deleted Explanation cannot be adopted by a later click", async () =
     pending[1].finish("current"); await second;
     assert.deepEqual(results, [["m", "current"]]);
 });
+for (const changed of ["model", "context"]) {
+    await check("Explain does not adopt a pending result after changing " + changed, async () => {
+        const { actions, pending, results, identity } = harness();
+        const first = actions.explainMessage(message("old"));
+        identity[changed] = "changed";
+        const second = actions.explainMessage(message("old"));
+        assert.equal(pending.length, 2);
+        pending[0].finish("obsolete"); await first;
+        pending[1].finish("current"); await second;
+        assert.deepEqual(results, [["m", "current"]]);
+    });
+}
 console.log("\n" + passed + " passed, 0 failed");
 
 // Exercise the actual accessory JSX before React effects run, too.

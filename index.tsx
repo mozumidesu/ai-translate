@@ -31,7 +31,7 @@ import { isChannelEnabled, toggleChannel } from "./core/chats";
 import { setUpKeys } from "./keystore";
 import { migrateSettings, settings } from "./settings";
 import { changedWords, keepCorrection, looksLikeOwnAttempt, Part, sameMessage, splitCorrection } from "./core/learn";
-import { belowToTranslate, CANCELLED, collectContext, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
+import { belowToTranslate, CANCELLED, collectContext, explanationIdentity, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
 import { cancelUpdateCheck, scheduleUpdateCheck } from "./updater";
 
 const cl = classNameFactory("vc-aitrans-");
@@ -295,6 +295,7 @@ function getMessageContent(message: Message) {
 
 interface UnderMessageRequest {
     content: string;
+    explanationIdentity?: string;
     batch?: boolean;
     // An explicit click must still get an answer if the batch silently skips it.
     explicitSingle?: Message;
@@ -444,21 +445,21 @@ async function explainMessage(message: Message) {
     if (!content) return;
 
     const pending = `${message.id}:${content}`;
-    const existing = explainingMessages.get(pending);
-    if (existing) {
-        latestTranslation.set(message.id, existing);
-        return;
-    }
-
-    const request = { content };
-    explainingMessages.set(pending, request);
+    const request: UnderMessageRequest = { content };
     latestTranslation.set(message.id, request);
     const isLatest = () => requestCurrent(message.channel_id, message.id, request);
     try {
         const author = (message.author as any)?.globalName || message.author?.username;
         const mine = message.author?.id === UserStore.getCurrentUser()?.id;
         const context = collectContext(message.channel_id, message.id, author, { kind: "explain", text: content, mine });
+        request.explanationIdentity = explanationIdentity(content, context);
+        const existing = explainingMessages.get(pending);
+        if (existing && existing.explanationIdentity === request.explanationIdentity) {
+            latestTranslation.set(message.id, existing);
+            return;
+        }
 
+        explainingMessages.set(pending, request);
         const result = await translate("explain", content, context);
         if (isLatest()) showUnderMessage(message.id, { ...result, explained: true }, content);
     } catch (e) {

@@ -15,9 +15,9 @@ const compiler = process.env.ESBUILD;
 const esbuild = require(compiler ? (isAbsolute(compiler) ? compiler : resolve(root, compiler)) : 'esbuild');
 const out=await mkdtemp(join(tmpdir(),'ait-route-'));
 await esbuild.build({stdin:{contents:
-  'export {useHost} from "./core/host"; export {useNet} from "./core/net"; export {translate,translateBatch,forgetAnswers} from "./core/translate";',
+  'export {useHost} from "./core/host"; export {useNet} from "./core/net"; export {translate,translateBatch,forgetAnswers,explanationIdentity} from "./core/translate";',
   loader:'ts',resolveDir:root},bundle:true,format:'esm',platform:'neutral',outfile:join(out,'core.mjs'),logLevel:'error'});
-const {useHost,useNet,translate,translateBatch,forgetAnswers}=await import(pathToFileURL(join(out,'core.mjs')).href);
+const {useHost,useNet,translate,translateBatch,forgetAnswers,explanationIdentity}=await import(pathToFileURL(join(out,'core.mjs')).href);
 const settings={provider:'openai',openaiApiKey:'fake-key',openaiModel:'same-model',baseUrl:'https://first.invalid/v1',
   sentLanguage:'Russian',receivedLanguage:'Russian',locale:'en',glossary:'',extraInstructions:'',gender:'unset',
   formality:'match',useContext:false,fallbackProvider:'none'};
@@ -47,6 +47,32 @@ function clean(){forgetAnswers();seen.length=0;settings.baseUrl=first;delete set
 async function test(name,f){try{await f();pass++;console.log('PASS',name)}catch(e){fail++;console.log('FAIL',name,e.message)}}
 const setSlot=url=>settings.providerSlots=JSON.stringify([{id:'main',provider:'openai',keys:{openai:'fake-key'},models:{openai:'same-model'},baseUrls:{openai:url}}]);
 const until=async n=>{for(let i=0;gate.length<n&&i<100;i++)await new Promise(r=>setTimeout(r,5));assert.equal(gate.length,n)};
+await test("pending explanation identity changes with routes, wording and context, contains no keys",async()=>{
+ clean();
+ const text="a message with a pending explanation";
+ const before=explanationIdentity(text,"one conversation");
+ assert.equal(before,explanationIdentity(text,"one conversation"));
+ assert.ok(!before.includes("fake-key"));
+ settings.baseUrl=first+"/";
+ assert.equal(before,explanationIdentity(text,"one conversation"));
+ settings.baseUrl=second;
+ assert.notEqual(before,explanationIdentity(text,"one conversation"));
+ settings.baseUrl=first;
+ settings.openaiModel="different-model";
+ assert.notEqual(before,explanationIdentity(text,"one conversation"));
+ settings.openaiModel="same-model";
+ assert.notEqual(before,explanationIdentity(text,"another conversation"));
+ settings.extraInstructions="another instruction";
+ assert.notEqual(before,explanationIdentity(text,"one conversation"));
+ settings.extraInstructions="";
+ const backup={id:"backup",provider:"groq",keys:{groq:"fake-backup-key"},models:{groq:"another-model"}};
+ const primary={id:"main",provider:"openai",keys:{openai:"fake-key"},models:{openai:"same-model"},baseUrls:{openai:first}};
+ settings.providerSlots=JSON.stringify([primary,backup]);
+ const withBackup=explanationIdentity(text,"one conversation");
+ assert.notEqual(withBackup,before);assert.ok(!withBackup.includes("fake-backup-key"));
+ assert.equal(seen.length,0);
+ clean();
+});
 for(const kind of ['sent','received','explain','correct']){
  await test(kind+' same route repeats, switch makes new call',async()=>{
   clean();

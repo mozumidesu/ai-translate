@@ -1701,6 +1701,14 @@ function answerKey(kind: Kind, routes: string, target: string, context: string, 
     ]);
 }
 
+/** The same identity the ordinary explanation cache uses, without asking a
+ * provider or keeping a credential. The UI can avoid adopting a pending
+ * answer after its model, destination, rules or context changed. */
+export function explanationIdentity(text: string, context: string) {
+    const [first, ...rest] = readSlots();
+    return answerKey("explain", routesOf([first, ...rest.filter(isReady)]), config().receivedLanguage, context, false, text);
+}
+
 /**
  * For test/quality.mjs: three runs of one message are three questions only if
  * the second and third are not answered from here. Without this the corpus
