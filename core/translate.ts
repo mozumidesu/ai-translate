@@ -23,7 +23,7 @@ import { keepWritersCase, sameMessage } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
-import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, modelOf, readSlots, Slot, slotName } from "./slots";
+import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, modelOf, OTHER, readSlots, Slot, slotName } from "./slots";
 import { keysSettled } from "./vault";
 
 /** The key and the model belong to the provider in use, not to the plugin. */
@@ -917,7 +917,7 @@ function incomingPrompt(target: string, mine: boolean, batch = false) {
         // to use, so the model is told instead of guessing from a display name.
 mine && GENDER_RULES[config().gender]
             ? `- This message is the reader's own, written by them and translated by this plugin when they sent it. ${GENDER_RULES[config().gender].replace(/^- /, "")}`
-            : `- Where ${target} marks the speaker's gender (past tense, short adjectives), work it out from the writer's name and how they speak about themselves. If nothing tells you, choose wording that does not mark it.`,
+            : `- Where ${target} marks the speaker's gender (past tense, short adjectives), use explicit self-reference and conversation context about the writer, not a guess from their name. A gendered role describing the writer (e.g. "I am the older sister") is evidence for agreement throughout the writer's first-person clauses, unless the context says otherwise; a quoted or purely figurative role may not establish gender. Keep the writer (I), the person addressed (you), and anyone mentioned separate. Never apply the reader's gender to the writer. If the writer's gender is unclear, choose natural wording that does not mark it; do not invent gender or use bracketed alternative endings.`,
         "- Keep the writer's own capitals and ending. A message typed in lower case stays in lower case, and one that ends without a full stop does not gain one: you are making their writing understandable, not tidying it.",
         `- Write every word in ${target}'s own script.`,
         `- Keep these EXACTLY as they are: ${keepVerbatim(dialect())}.`,
@@ -1273,7 +1273,7 @@ const PRONOUN_I = /(^|[^\p{L}\p{N}/])i(?=$|[^\p{L}\p{N}'’./=]|\.(?!\p{L}))/gu;
 const CONTRACTED_I = /(^|[^\p{L}\p{N}/])i(?=['’](?:m|ve|ll|d|re)\b)/giu;
 const STARTS_WITH_I = /^I(?=$|[^\p{L}\p{N}.]|\.(?!\p{L}))/u;
 
-function postProcess(original: string, translated: string, target: string, kind: Kind) {
+function postProcess(original: string, translated: string, target: string, kind: Kind, mine = false) {
     let t = translated.trim();
     const source = original.trim();
 
@@ -1304,7 +1304,9 @@ function postProcess(original: string, translated: string, target: string, kind:
     if (!source.includes("\n") && t.includes("\n")) t = onOneLine(t, target);
 
     t = applyGlossary(t);
-    t = settleGender(t, target);
+    // The local setting belongs to the reader, not to the incoming author.
+    // Never force their bracketed endings to the reader's gender.
+    if (kind === "sent" || mine) t = settleGender(t, target);
 
     // The writer's own message goes out looking the way they typed it: no dash
     // where they typed none, and otherwise the dash they typed, spaced the way
@@ -1674,19 +1676,37 @@ function remember(key: string, result: TranslationResult) {
     cache.set(key, result);
 }
 
+/** Only Other has a user-selected API address; normalize it as requests do. */
+const endpointOf = (slot: Slot) => slot.provider === OTHER ? baseUrlOf(slot).replace(/\/+$/, "") : "";
+
+/** A provider change within a slot must not inherit another endpoint's quota. */
+const accountOf = (slot: Slot) => JSON.stringify([slot.id, slot.provider, endpointOf(slot)]);
+
+/** Ready providers in the order actually used; no credentials in the cache key. */
+const routesOf = (slots: Slot[]) => JSON.stringify(slots.map(slot => [slot.provider, modelOf(slot), endpointOf(slot)]));
+
 /**
  * Every setting that can change the wording belongs in the key, or a cached
  * answer from before the change would be served. So does the chat the host is
  * in: its name is in the prompt and its dialect in the answer. A correction's
  * reason is written in the language the person reads.
  */
-function answerKey(kind: Kind, first: Slot, model: string, target: string, context: string, mine: boolean, typed: string) {
+function answerKey(kind: Kind, routes: string, target: string, context: string, mine: boolean, typed: string) {
     const { extraInstructions, formality } = config();
-    return [
-        kind, appName(), dialect().name, first.provider, model, target, extraInstructions,
+    // Fields can themselves contain separators: keep their boundaries.
+    return JSON.stringify([
+        kind, appName(), dialect().name, routes, target, extraInstructions,
         formality, config().gender, config().glossary, context, mine,
         kind === "correct" ? config().receivedLanguage : "", typed
-    ].join("|");
+    ]);
+}
+
+/** The same identity the ordinary explanation cache uses, without asking a
+ * provider or keeping a credential. The UI can avoid adopting a pending
+ * answer after its model, destination, rules or context changed. */
+export function explanationIdentity(text: string, context: string) {
+    const [first, ...rest] = readSlots();
+    return answerKey("explain", routesOf([first, ...rest.filter(isReady)]), config().receivedLanguage, context, false, text);
 }
 
 /**
@@ -2009,7 +2029,7 @@ const PACE_UNKNOWN: Pace = { base: 1000, perChar: 1.5 };
 const paces = new Map<string, Pace>();
 
 /** Learnt by the slot and started from its provider: a slot made on the settings page has an id of its own. */
-const paceOf = (slot: Slot) => paces.get(slot.id) ?? PACE_START[slot.provider] ?? PACE_UNKNOWN;
+const paceOf = (slot: Slot) => paces.get(accountOf(slot)) ?? PACE_START[slot.provider] ?? PACE_UNKNOWN;
 
 function notePace(slot: Slot, chars: number, ms: number) {
     const pace = { ...paceOf(slot) };
@@ -2018,7 +2038,7 @@ function notePace(slot: Slot, chars: number, ms: number) {
     if (chars < 400) pace.base += (Math.max(0, ms - pace.perChar * chars) - pace.base) / 2;
     else pace.perChar += (Math.max(0, (ms - pace.base) / chars) - pace.perChar) / 2;
 
-    paces.set(slot.id, pace);
+    paces.set(accountOf(slot), pace);
 }
 
 const expectedMs = (slot: Slot, chars: number) => paceOf(slot).base + paceOf(slot).perChar * chars;
@@ -2040,12 +2060,14 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
 
     // A backup with no key or no model would only fail slower than not asking.
     const backups = slots.slice(1).filter(isReady);
+    const routes = routesOf([first, ...backups]);
+    const firstAccount = accountOf(first);
 
     /** One request to one slot. Returns the raw answer, errors included. */
     const callProvider = async (slot: Slot, system: string, roomy = false): Promise<Answer> => {
         if (signal?.aborted) throw new Error(CANCELLED);
 
-        const id = slot.id;
+        const id = accountOf(slot);
         // Empty where a vault holds the key: its answers come back with the key taken out.
         const key = keyOf(slot);
         const chosen = modelOf(slot);
@@ -2078,12 +2100,15 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
             if (limit.scope === "day") dayBlocks.set(`${id}|${chosen}`, Date.now() + (limit.waitMs ?? 10 * 60_000));
         }
 
-        const admitted = status === 429 ? Number(data.match(/Requested (\d+)/)?.[1]) : NaN;
+        // RPD/RPM refusals count requests, not prompt tokens. Treat the
+        // Requested field as a token estimate only when the refusal says so.
+        const tokenLimit = /\bTP[DM]\b|\btokens? per (?:day|minute)\b|"type"\s*:\s*"tokens"/i.test(data);
+        const requestLimit = /\bRP[DM]\b|\brequests? per (?:day|minute)\b|"type"\s*:\s*"requests"/i.test(data);
+        const admitted = status === 429 && tokenLimit && !requestLimit ? Number(data.match(/Requested (\d+)/)?.[1]) : NaN;
         if (admitted > 0) admittedPerChar.set(`${id}|${kind}`, admitted / chars);
 
-        // A daily limit is spent in tokens, not in requests, and the cached
-        // ones are the part the provider does not count. A log without them
-        // cannot say where the day went.
+        // Report prompt and cached tokens separately. Providers can limit
+        // both requests and tokens; only the token quota benefits from caching.
         const spent = billed
             ? `, ${billed} prompt tokens${cached === undefined ? "" : `, ${cached} from cache`}`
             : "";
@@ -2095,7 +2120,10 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
             status === 200 ? undefined : data
         );
 
-        return { slot: id, provider: slot.provider, model: chosen, status, data, retryMs };
+        // The request may have finished after the person gave up. Account for
+        // actual provider usage, but never retry or remember that late answer.
+        if (signal?.aborted) throw new Error(CANCELLED);
+        return { slot: slot.id, provider: slot.provider, model: chosen, status, data, retryMs };
     };
 
     // However many requests a message takes, it is held back for half a
@@ -2120,7 +2148,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
     const raw = async (system: string, roomy = false, why = ""): Promise<string> => {
         if (why) record("info", kind, `asking again: ${why}`);
 
-        const cost = (slot: Slot) => estimateTokens(`${slot.id}|${kind}`, system.length + text.length);
+        const cost = (slot: Slot) => estimateTokens(`${accountOf(slot)}|${kind}`, system.length + text.length);
 
         // Each backup is asked at most once a message, however many ways the
         // first one can fail.
@@ -2129,7 +2157,8 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         /** The next backup that has not been asked yet, until one answers. */
         const askBackups = async () => {
             for (const slot of backups) {
-                if (tried.has(slot.id)) continue;
+                // A daily refusal blocks this route in the reserve list too.
+                if (tried.has(slot.id) || dayBlockedFor(accountOf(slot), modelOf(slot)) > 0) continue;
                 tried.add(slot.id);
 
                 const second = await callProvider(slot, system, roomy);
@@ -2143,7 +2172,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         // before the first slot, its wait included.
         const soonerBackup = (wait: number) => backups.find(slot =>
             !tried.has(slot.id)
-            && waitFor(slot.id, modelOf(slot), cost(slot)) === 0
+            && waitFor(accountOf(slot), modelOf(slot), cost(slot)) === 0
             && (waited + wait > patience
                 || expectedMs(slot, text.length) < wait + expectedMs(first, text.length)));
 
@@ -2153,7 +2182,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
 
         // Known to be short of tokens for this one: hand it over at once, or
         // wait for the budget, whichever ends sooner.
-        const wait = waitFor(first.id, model, cost(first));
+        const wait = waitFor(firstAccount, model, cost(first));
         const sooner = wait > 0 ? soonerBackup(wait) : undefined;
         if (sooner) {
             tried.add(sooner.id);
@@ -2163,14 +2192,14 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
 
         // Used up for the day: the backups if there are any, and otherwise the
         // answer the provider would give, without asking it for it again.
-        const blocked = dayBlockedFor(first.id, model);
+        const blocked = dayBlockedFor(firstAccount, model);
         if (!answer && blocked > 0) {
             answer = await askBackups();
             if (!answer) throw fail("error.dailyLimit", { provider: firstName, model, wait: humanWait(blocked) });
         }
 
         if (!answer) {
-            await waitOut(firstName, waitFor(first.id, model, cost(first)));
+            await waitOut(firstName, waitFor(firstAccount, model, cost(first)));
             answer = await callProvider(first, system, roomy);
 
             // Refused for its budget after all: the estimate was off, or nothing
@@ -2178,7 +2207,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
             // A daily limit is not waited out: the day block makes that wait
             // endless, and the backup takes over or the error says so.
             if (answer.status === 429) {
-                const again = Math.max(readLimit(answer.data, answer.retryMs).waitMs ?? 0, waitFor(first.id, model, cost(first)));
+                const again = Math.max(readLimit(answer.data, answer.retryMs).waitMs ?? 0, waitFor(firstAccount, model, cost(first)));
                 if (!soonerBackup(again) && await waitOut(firstName, again))
                     answer = await callProvider(first, system, roomy);
             }
@@ -2201,12 +2230,12 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         if (firstRefused) {
             const why = [first.provider, model, firstRefused.status,
                 firstRefused.status === 429 ? readLimit(firstRefused.data).scope : ""].join("|");
-            const said = passedOver.get(first.id) ?? new Set<string>();
+            const said = passedOver.get(firstAccount) ?? new Set<string>();
             if (!said.has(why)) {
-                passedOver.set(first.id, said.add(why));
+                passedOver.set(firstAccount, said.add(why));
                 notify(refusal(firstRefused, firstName), "message");
             }
-        } else if (answer.slot === first.id && answer.status === 200) passedOver.delete(first.id);
+        } else if (answer.slot === first.id && answer.status === 200) passedOver.delete(firstAccount);
 
         const { status, data, provider: usedProvider, slot: usedSlot } = answer;
         if (status !== 200) throw refusal(answer, slotName(slots.find(slot => slot.id === usedSlot) ?? first));
@@ -2228,7 +2257,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         return out;
     };
 
-    return { first, model, raw };
+    return { first, model, routes, raw };
 }
 
 export function translate(kind: Kind, typed: string, context = "", mine = false, signal?: AbortSignal): Promise<TranslationResult> {
@@ -2237,20 +2266,33 @@ export function translate(kind: Kind, typed: string, context = "", mine = false,
 
 /** One translation that may wait this long, all waits together, for a provider's budget. */
 async function translateWaiting(kind: Kind, typed: string, context: string, mine: boolean, signal: AbortSignal | undefined, patience: number): Promise<TranslationResult> {
+    if (signal?.aborted) throw new Error(CANCELLED);
     // Code, and whatever the writer fenced off with backslashes, never reaches
     // the model as words: it travels as numbered placeholders and is put back
     // verbatim at the end. Everything below works on the text with placeholders.
-    const kept = kind === "explain" || kind === "correct" ? undefined : keepPieces(typed, kind === "sent", glossaryKeeps());
-    const text = kept?.masked ?? typed;
+    const mask = () => kind === "explain" || kind === "correct" ? undefined : keepPieces(typed, kind === "sent", glossaryKeeps());
+    let kept = mask();
+    let text = kept?.masked ?? typed;
 
     // Nothing left once the kept parts are out — "\ok\", a bare code block.
     if (kept?.pieces.length && isNotWorthTranslating(kept.bare(text)))
         return { text: kept.restore(text) ?? typed };
 
+    const glossaryBefore = config().glossary;
+    const dialectBefore = dialect();
     // The first is the one asked; the rest are behind it, in their own order.
     await keysSettled();
+    if (signal?.aborted) throw new Error(CANCELLED);
+    // The glossary can change during key setup. Use the same rules for masking,
+    // the prompt and the cache identity, without delaying a local-only message.
+    if (glossaryBefore !== config().glossary || dialectBefore !== dialect()) {
+        kept = mask();
+        text = kept?.masked ?? typed;
+        if (kept?.pieces.length && isNotWorthTranslating(kept.bare(text)))
+            return { text: kept.restore(text) ?? typed };
+    }
     const asking = askerFor(kind, text, signal, patience);
-    const { first, model } = asking;
+    const { routes } = asking;
 
     // An explanation is read, not sent, so it comes in the reading language.
     // A correction is written in the language the person is writing in, which
@@ -2258,7 +2300,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     const target = kind === "sent" || kind === "correct" ? config().sentLanguage : config().receivedLanguage;
     /** How much of an answer is in the target's alphabet, the names the message already had left out. */
     const shareOf = (answer: string) => scriptShare(answer, target, text);
-    const cacheKey = answerKey(kind, first, model, target, context, mine, typed);
+    const cacheKey = answerKey(kind, routes, target, context, mine, typed);
     const hit = cache.get(cacheKey);
     if (hit !== undefined) return hit;
 
@@ -2298,7 +2340,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
             if (inTarget || kind === "sent") sourceLanguage = undefined;
         }
 
-        return { text: postProcess(text, out, target, kind), sourceLanguage, inTarget };
+        return { text: postProcess(text, out, target, kind, mine), sourceLanguage, inTarget };
     };
 
     let result: TranslationResult & { inTarget?: boolean; } = await ask(basePrompt);
@@ -2566,11 +2608,11 @@ function readBatchItem(item: Pending, part: string, target: string): Translation
  * stops the rest and is thrown, as a single translation's would be.
  */
 export async function translateBatch(channelId: string, items: BatchItem[], show: (id: string, result: TranslationResult) => void, signal?: AbortSignal): Promise<void> {
+    // Which provider route a single translation would be cached under; and no key, no batch.
+    await keysSettled();
     const target = config().receivedLanguage;
     const glossary = glossaryKeeps();
-    // Which slot and model a single translation would be cached under; and no key, no batch.
-    await keysSettled();
-    const { first, model } = askerFor("received", "", signal);
+    const { routes } = askerFor("received", "", signal);
 
     const pending: Pending[] = [];
     /** Messages that go on their own: a request of their own costs less than spoiling a batch. */
@@ -2585,7 +2627,7 @@ export async function translateBatch(channelId: string, items: BatchItem[], show
 
         // What a single translation of it would be handed, so the answer is found again by it.
         const context = collectContext(channelId, item.id, item.author, { kind: "received", text: item.text });
-        const key = answerKey("received", first, model, target, context, false, item.text);
+        const key = answerKey("received", routes, target, context, false, item.text);
         const hit = cache.get(key);
         if (hit) {
             show(item.id, hit);
@@ -2617,7 +2659,14 @@ export async function translateBatch(channelId: string, items: BatchItem[], show
             // Every message in a batch is someone else's.
             + readerLine(channelId, true);
 
-        const answer = await askerFor("received", text, signal, BATCH_WAIT_MS).raw(system);
+        const asking = askerFor("received", text, signal, BATCH_WAIT_MS);
+        // A later chunk may use settings changed since its first cache lookup.
+        // Do not record an answer under that older identity.
+        const cacheable = new Set(batch.filter(item => item.key === answerKey(
+            "received", asking.routes, target,
+            collectContext(channelId, item.id, item.author, { kind: "received", text: item.text }), false, item.text
+        )));
+        const answer = await asking.raw(system);
         const parts = splitBatch(answer, batch.length);
 
         const missing: Pending[] = [];
@@ -2630,7 +2679,7 @@ export async function translateBatch(channelId: string, items: BatchItem[], show
             if (result === undefined) return void unsure.push(item);
             if (result === null) return;
 
-            remember(item.key, result);
+            if (cacheable.has(item)) remember(item.key, result);
             show(item.id, result);
         });
 

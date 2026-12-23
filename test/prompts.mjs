@@ -237,6 +237,9 @@ absent("and that rule is kept away from here", IN, "Never add a dash");
 // which is the whole gate in two lines.
 
 absent("and English is not told to, having nothing to mark", OUT, "both endings in brackets");
+check("incoming speaker and recipient gender are separate", IN, "Never apply the reader's gender to the writer");
+check("self-reference and the conversation outrank guesses", IN, "explicit self-reference and conversation context");
+check("uncertain gender should use natural unmarked wording", IN, "do not invent gender or use bracketed alternative endings");
 check("the writer's own capitals are kept", IN, "typed in lower case stays in lower case");
 
 // AI Explain is told the same thing: a message that asks something is still a
@@ -1087,11 +1090,16 @@ useHost(host);
 // Asking the model not to write "помог(ла)" was read twice and ignored twice,
 // so this is settled after the answer comes back rather than before it goes.
 settings.gender = "female";
-await behaves("a hedged ending takes the writer's own", translated("received", "thanks for helping me", "[en] спасибо, что помог(ла) мне"), "спасибо, что помогла мне");
-await behaves("and a dash inside the brackets goes with it", translated("received", "glad to hear it", "[en] рад(-а) слышать"), "рада слышать");
+await behaves("incoming bracketed addressee is not mechanically guessed", translated("received", "thanks for helping me", "[en] спасибо, что помог(ла) мне"), "спасибо, что помог(ла) мне");
+await behaves("incoming speaker is not assigned the reader's feminine gender", translated("received", "glad to hear it", "[en] рад(-а) слышать"), "рад(-а) слышать");
 
 settings.gender = "male";
-await behaves("the other way for the other gender", translated("received", "thanks for helping me", "[en] спасибо, что помог(ла) мне"), "спасибо, что помог мне");
+await behaves("incoming speaker is not assigned the reader's masculine gender", translated("received", "I was a tired student", "[en] я был(а) уставшей студенткой"), "Я был(а) уставшей студенткой");
+await behaves("a resolved female speaker remains female", translated("received", "I was the only daughter who studied here", "[en] я была единственной дочерью, которая здесь училась"), "Я была единственной дочерью, которая здесь училась");
+await behaves("two people can have different genders in the same incoming sentence", translated("received", "I was tired but you were ready", "[en] я устал(а), но ты был(а) готов(а)"), "Я устал(а), но ты был(а) готов(а)");
+settings.gender = "female";
+answers = ["[en] рад(-а) слышать"]; await behaves("reader's own translated message keeps known speaker gender", translate("received", "happy to hear it", "", true).then(r=>r.text), "рада слышать");
+settings.gender = "male";
 
 settings.gender = "unset";
 await behaves("nothing is guessed when the gender is not known", translated("received", "thanks for helping me", "[en] спасибо, что помог(ла) мне"), "спасибо, что помог(ла) мне");
@@ -1325,7 +1333,7 @@ settings.gender = "female";
 settings.receivedLanguage = "Japanese";
 await behaves("nor is a reading in a Japanese answer", tried("received", "I am free today", "[en] 今日(きょう)は暇"), "今日(きょう)は暇");
 settings.receivedLanguage = "Spanish";
-await behaves("while a real ending is still settled in a Latin alphabet", tried("received", "i am tired", "[en] estoy cansad(a)"), "estoy cansada");
+await behaves("an incoming speaker is also not reshaped in Spanish", tried("received", "i am tired", "[en] estoy cansad(a)"), "estoy cansad(a)");
 settings.receivedLanguage = "Russian";
 settings.gender = "unset";
 
@@ -1807,6 +1815,13 @@ useHost(host);
 settings.gender = "unset";
 check("in a one-to-one chat a batch says the reader's gender once, for all its messages", { name: "batch", text: DIRECT.system },
     "\n\nThis is a one-to-one chat, so \"you\" in the messages below is the reader, who is female.");
+useHost({ ...host, isDirect: () => true });
+settings.gender = "male";
+const genderBatch = await batched([["gender1", "i was a tired student", "Aster"], ["gender2", "i was ready to leave", "Rowan"]],
+    "=== 1 ===\n[en] я был(а) уставшей студенткой\n=== 2 ===\n[en] я был готов уйти");
+same("batch keeps each incoming speaker's agreement separate from the reader", genderBatch.shown, {gender1:["я был(а) уставшей студенткой","en"],gender2:["я был готов уйти","en"]});
+settings.gender = "unset";
+useHost(host);
 absent("and nothing of the single answer's format is left", BATCH, "For a Spanish message the whole answer looks like: [es]");
 same("the incoming prompt for one message is still the one it was", head(incoming).startsWith("Translate this Discord message into Russian."), true);
 

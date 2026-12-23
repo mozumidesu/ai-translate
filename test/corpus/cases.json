@@ -2109,5 +2109,79 @@
       "receivedLanguage": "Russian"
     },
     "group": "conversation-language"
+  },
+  {
+    "id": "incoming-speaker-female-not-male-reader",
+    "why": "Generated regression: a gendered self-description should not take the male reader’s agreement. Context explicitly identifies the speaker as female.",
+    "kind": "received",
+    "to": "Russian",
+    "text": "i kept inviting you to hang out and felt like an overly attached girlfriend",
+    "mustNot": [
+      "я был ",
+      "я выглядел ",
+      "я чувствовал ",
+      "я приглашал ",
+      "я звал ",
+      "(а)",
+      "(-а)"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "male"
+    },
+    "context": [
+      {
+        "who": "them",
+        "name": "Sam",
+        "text": "I am your girlfriend, not just your friend."
+      }
+    ],
+    "group": "speaker-gender"
+  },
+  {
+    "id": "incoming-speaker-male-not-female-reader",
+    "why": "Generated regression: explicit male self-reference with a female addressee; the two roles must stay distinct.",
+    "kind": "received",
+    "to": "Russian",
+    "text": "as the older brother i was worried but you were ready",
+    "mustNot": [
+      "я волновалась",
+      "я переживала",
+      "я беспокоилась",
+      "я была ",
+      "ты был готов",
+      "(а)",
+      "(-а)"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "female"
+    },
+    "group": "speaker-gender"
+  },
+  {
+    "id": "incoming-unknown-speaker-no-reader-inference",
+    "why": "Generated regression: the writer has no gender cue, the reader is male; the translation should not invent gender or attach bracketed endings.",
+    "kind": "received",
+    "to": "Russian",
+    "text": "i was not sure if you were right",
+    "mustNot": [
+      "я был ",
+      "я была ",
+      "я сомневался",
+      "я сомневалась",
+      "я не был",
+      "я не была",
+      "(а)",
+      "(-а)"
+    ],
+    "author": "Sam",
+    "direct": true,
+    "settings": {
+      "gender": "male"
+    },
+    "group": "speaker-gender"
   }
 ]

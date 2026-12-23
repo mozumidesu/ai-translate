@@ -9,6 +9,46 @@ when `release` moves.
 
 ## Unreleased
 
+## 0.3.2a
+
+Released on 23 December 2026.
+
+### Fixed
+
+- **Appearance stays selected when the update status appears.** The navigation follows the last settings group rather than the changing height of the footer.
+
+- **Repeated AI Explain clicks no longer send the same pending request twice.** Translation and explanation stay separate, and an edited message or failed explanation can be requested again.
+
+- **An individual translation no longer duplicates the same message already in a running batch.** The current snapshot shares pending work; an edit or a completed/failed batch can still be translated again. If a batch skips an explicitly clicked message, that click still gets its own translation.
+
+- **Incoming messages keep their own writer’s gender.** The translation prompt distinguishes the author from the reader, and an ambiguous bracketed ending is no longer silently changed to the reader’s gender. If the model still gives alternatives, they are kept rather than inventing the author’s gender.
+
+- **A backup that reached its daily limit is skipped until that limit refills.**
+  The plugin no longer repeatedly asks blocked backup routes. Request-count
+  limits no longer distort the token-budget estimate.
+
+- **Escape really cancels an outgoing translation while the provider is answering.**
+  The message stays in the composer immediately, even when the provider replies later.
+  An already submitted API request may still finish, but its result cannot send or cache the cancelled message.
+- **A glossary or reading-language change during key setup is applied consistently.**
+  A translation no longer stores text prepared with an old glossary under the new settings.
+  A batch also reads its target language after key setup.
+- **A vertical bar in text, context or a glossary cannot mix two cached translations.**
+  Cache keys now keep each field separate, even when the fields contain separators.
+- **Changing an API address or backup provider starts a fresh translation.**
+  A cached answer from the previous route can no longer be reused by mistake.
+  The token and daily limits remembered for one Other endpoint do not block
+  requests to a different endpoint.
+- **Edited messages no longer show an outdated translation.** The previous
+  translation is hidden when the message text changes, and a short notice
+  invites you to translate the new text. A response from an earlier request
+  cannot overwrite the notice. This also applies to explanations and batch
+  translations.
+
+## 0.3.1a
+
+Released on 22 December 2026.
+
 ### Changed
 
 - **The eye beside a saved key shows the whole key.** It used to show only a
