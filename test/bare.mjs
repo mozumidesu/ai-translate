@@ -279,7 +279,7 @@ if (fail) process.exit(1);
 // above. The existing CI bare-core check covers both suites.
 for (const [suite, ...args] of [
     ["./provider-routes.mjs"], ["./discord-cancel.mjs"], ["./discord-cancel.mjs", "--native"],
-    ["./key-init-settings.mjs"]
+    ["./key-init-settings.mjs"], ["./backup-quota.mjs"], ["./backup-quota.mjs", "--native"]
 ]) {
     const result = await new Promise(resolve => {
         const child = spawn(process.execPath, [fileURLToPath(new URL(suite, import.meta.url)), ...args], { stdio: "inherit" });

@@ -2092,12 +2092,15 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
             if (limit.scope === "day") dayBlocks.set(`${id}|${chosen}`, Date.now() + (limit.waitMs ?? 10 * 60_000));
         }
 
-        const admitted = status === 429 ? Number(data.match(/Requested (\d+)/)?.[1]) : NaN;
+        // RPD/RPM refusals count requests, not prompt tokens. Treat the
+        // Requested field as a token estimate only when the refusal says so.
+        const tokenLimit = /\bTP[DM]\b|\btokens? per (?:day|minute)\b|"type"\s*:\s*"tokens"/i.test(data);
+        const requestLimit = /\bRP[DM]\b|\brequests? per (?:day|minute)\b|"type"\s*:\s*"requests"/i.test(data);
+        const admitted = status === 429 && tokenLimit && !requestLimit ? Number(data.match(/Requested (\d+)/)?.[1]) : NaN;
         if (admitted > 0) admittedPerChar.set(`${id}|${kind}`, admitted / chars);
 
-        // A daily limit is spent in tokens, not in requests, and the cached
-        // ones are the part the provider does not count. A log without them
-        // cannot say where the day went.
+        // Report prompt and cached tokens separately. Providers can limit
+        // both requests and tokens; only the token quota benefits from caching.
         const spent = billed
             ? `, ${billed} prompt tokens${cached === undefined ? "" : `, ${cached} from cache`}`
             : "";
@@ -2146,7 +2149,8 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         /** The next backup that has not been asked yet, until one answers. */
         const askBackups = async () => {
             for (const slot of backups) {
-                if (tried.has(slot.id)) continue;
+                // A daily refusal blocks this route in the reserve list too.
+                if (tried.has(slot.id) || dayBlockedFor(accountOf(slot), modelOf(slot)) > 0) continue;
                 tried.add(slot.id);
 
                 const second = await callProvider(slot, system, roomy);
