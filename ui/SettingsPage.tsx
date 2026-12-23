@@ -80,6 +80,10 @@ export function SettingsPage() {
         const hosts = hostViewports(page);
         let frame: number | undefined;
         let sizeDirty = true;
+        // A footer update can move the physical end without moving the last
+        // settings group. Retain the position that was already reached, not
+        // every position where the last group happens to fit on screen.
+        let endAnchor: { viewport: HTMLElement; top: number } | undefined;
 
         function update() {
             frame = undefined;
@@ -120,20 +124,21 @@ export function SettingsPage() {
             sizeDirty = false;
             const viewport = page.hasAttribute("data-ait-native-scroll") ? hosts[0] : scroll;
             if (!viewport) return;
+            const viewportTop = viewport.getBoundingClientRect().top + viewport.clientTop;
+            const y = viewportTop + 8;
+            const last = heading(page, sections[sections.length - 1])?.parentElement?.getBoundingClientRect();
+            const settingsEndVisible = last && last.bottom > last.top && last.bottom <= viewportTop + viewport.clientHeight + 2;
+            const atPhysicalEnd = viewport.scrollTop > 0 && viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2;
+            if (endAnchor && (endAnchor.viewport !== viewport || viewport.scrollTop < endAnchor.top - 2 || !settingsEndVisible)) endAnchor = undefined;
+            if (atPhysicalEnd) endAnchor ??= { viewport, top: viewport.scrollTop };
+            const atEnd = atPhysicalEnd || !!endAnchor;
+
             const requested = lastJump.current;
             if (requested && (requested.frame !== undefined || Math.abs(viewport.scrollTop - requested.top) <= 1)) {
                 setActive(requested.id);
                 return;
             }
             lastJump.current = null;
-            const viewportTop = viewport.getBoundingClientRect().top + viewport.clientTop;
-            const y = viewportTop + 8;
-            // The updater and logs are a footer, not another settings section.
-            // Once the last settings group fits in the viewport, it stays
-            // current even if a status line makes that footer grow or shrink.
-            const last = heading(page, sections[sections.length - 1])?.parentElement?.getBoundingClientRect();
-            const settingsEndVisible = last && last.bottom > last.top && last.bottom <= viewportTop + viewport.clientHeight + 2;
-            const atEnd = viewport.scrollTop > 0 && (viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 2 || !!settingsEndVisible);
             const tops = sections.map(key => heading(page, key)?.getBoundingClientRect().top ?? Infinity);
             setActive(sections[activeSection(tops, y, atEnd)] ?? "providers");
         }
@@ -142,6 +147,7 @@ export function SettingsPage() {
         const fitSoon = () => { sizeDirty = true; readSoon(); };
         const windowResize = () => {
             cancelJump();
+            endAnchor = undefined;
             page.style.removeProperty("--vc-aitrans-settings-height");
             page.removeAttribute("data-ait-native-scroll");
             fitSoon();

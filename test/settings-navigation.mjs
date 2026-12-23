@@ -130,6 +130,13 @@ for(const native of [false,true]){
         const f=fixture(native,false);try{f.click("look",false);assert.equal(f.selected,"look");f.step();assert.ok(f.top>0&&f.top<f.end);assert.equal(f.selected,"look");f.flush();assert.equal(f.top,f.end);assert.equal(f.selected,"look");f.resizeFooter(28);assert.equal(f.selected,"look");}finally{f.close();}
     });
     check(label+" no-scroll viewport still starts with Providers",()=>{const f=fixture(native,true,1500);try{assert.equal(f.selected,"providers");f.resizeFooter(28);assert.equal(f.selected,"providers");}finally{f.close();}});
+    run("footer growth before pointerdown preserves the old bottom anchor",f=>{f.click("look");f.resizeFooter(28);f.footerClick();assert.equal(f.selected,"look");});
+    run("manual scroll within added footer retains Appearance",f=>{f.scroll(f.end);const oldEnd=f.end;f.resizeFooter(100);f.scroll(oldEnd+20);assert.equal(f.selected,"look");f.scroll(oldEnd);assert.equal(f.selected,"look");f.scroll(670);assert.equal(f.selected,"translation");});
+    for (const height of [640, 700]) {
+        check(label+" height "+height+" keeps Translation selectable on scroll and click",()=>{const f=fixture(native,true,height);try{f.scroll(650);assert.equal(f.selected,"translation");f.click("translation");assert.equal(f.selected,"translation");if(native)f.scroll(650);f.footerClick();assert.equal(f.selected,"translation");f.scroll(f.end);assert.equal(f.selected,"look");f.resizeFooter(28);assert.equal(f.selected,"look");}finally{f.close();}});
+    }
+    check(label+" height 900 keeps Behaviour selected before the end",()=>{const f=fixture(native,true,900);try{f.scroll(f.end-5);assert.equal(f.selected,"behaviour");f.scroll(f.end);assert.equal(f.selected,"look");f.resizeFooter(28);assert.equal(f.selected,"look");}finally{f.close();}});
+    check(label+" tall viewport does not select Appearance after a tiny scroll",()=>{const f=fixture(native,true,1250);try{f.scroll(1);assert.equal(f.selected,"providers");f.scroll(f.end);assert.equal(f.selected,"look");f.resizeFooter(28);assert.equal(f.selected,"look");}finally{f.close();}});
 }
 console.log(passed+" passed, "+failed+" failed");
 if(failed) throw new Error("Settings navigation regression");
