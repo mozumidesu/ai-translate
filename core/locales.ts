@@ -61,6 +61,8 @@ const en: Strings = {
 
     "showOriginal.name": "Show the original text under sent messages",
     "showOriginal.desc": "Adds a quiet line under your own messages with what you actually typed, visible only to you",
+    "showOriginal.discordPaused": "Temporarily paused until Discord can reliably link the original to the sent message. Your preference is saved.",
+    "learn.discordHistoryDesc": "Messages you write in the target alphabet still go as typed. Automatic corrections are saved in AI Learn history; manually requested corrections appear under the selected message. One request per message in chats where translation is on.",
 
     "explain.name": "Add AI Explain to the right-click menu",
     "explain.desc": "For a message that a translation alone does not make clear: chat shorthand, a regional word, an inside joke. It names the language, spells the abbreviations out and says what was meant",
@@ -286,6 +288,8 @@ const ru: Strings = {
 
     "showOriginal.name": "Показывать исходный текст под отправленными сообщениями",
     "showOriginal.desc": "Добавляет под вашими сообщениями неприметную строку с тем, что вы написали на самом деле. Видно только вам",
+    "showOriginal.discordPaused": "Временно недоступно: нужна надёжная привязка оригинала к отправленному сообщению. Ваш выбор сохранён.",
+    "learn.discordHistoryDesc": "Сообщения, которые вы пишете алфавитом целевого языка, отправляются как набрано. Автоматические исправления сохраняются в истории AI Learn, ручные отображаются под выбранным сообщением. Один запрос на сообщение в чатах с включённым переводом.",
 
     "explain.name": "Добавить «Объяснить» в меню по правому клику",
     "explain.desc": "Для сообщений, которые не спасает даже перевод: сокращения, региональные словечки, шутки для своих. Назовёт язык, расшифрует сокращения и скажет, что имелось в виду",
@@ -509,6 +513,8 @@ const uk: Strings = {
 
     "showOriginal.name": "Показувати вихідний текст під надісланими повідомленнями",
     "showOriginal.desc": "Додає під вашими повідомленнями непомітний рядок з тим, що ви написали насправді. Видно лише вам",
+    "showOriginal.discordPaused": "Тимчасово недоступно: потрібна надійна прив’язка оригіналу до надісланого повідомлення. Ваш вибір збережено.",
+    "learn.discordHistoryDesc": "Повідомлення, написані абеткою цільової мови, надсилаються як набрано. Автоматичні виправлення зберігаються в історії AI Learn, ручні показуються під вибраним повідомленням. Один запит на повідомлення в чатах з увімкненим перекладом.",
 
     "explain.name": "Додати «Пояснити» в меню за правим кліком",
     "explain.desc": "Для повідомлень, яким не допомагає навіть переклад: скорочення, регіональні слівця, жарти для своїх. Назве мову, розшифрує скорочення і скаже, що малося на увазі",
@@ -732,6 +738,8 @@ const ro: Strings = {
 
     "showOriginal.name": "Arată textul original sub mesajele trimise",
     "showOriginal.desc": "Adaugă sub mesajele tale un rând discret cu ce ai scris de fapt. Vizibil doar pentru tine",
+    "showOriginal.discordPaused": "Temporar indisponibil până când originalul poate fi asociat sigur cu mesajul trimis. Preferința ta este păstrată.",
+    "learn.discordHistoryDesc": "Mesajele scrise în alfabetul limbii țintă se trimit așa cum le-ai scris. Corecturile automate se păstrează în istoricul AI Learn; cele manuale apar sub mesajul ales. O cerere pe mesaj în conversațiile cu traducerea activată.",
 
     "explain.name": "Adaugă «Explică» în meniul de clic dreapta",
     "explain.desc": "Pentru mesajele pe care nici traducerea nu le lămurește: prescurtări, cuvinte regionale, glume interne. Îți spune în ce limbă e, desface prescurtările și zice ce s-a vrut spus",
@@ -946,6 +954,8 @@ const de: Strings = {
     "extra.desc": "Deine eigenen Regeln in normalen Worten, sie gelten beim Übersetzen deiner Nachrichten. Zum Beispiel: britisches Englisch, brasilianisches Portugiesisch, alles kleingeschrieben, Flüche nicht abschwächen",
     "showOriginal.name": "Originaltext unter gesendeten Nachrichten zeigen",
     "showOriginal.desc": "Fügt unter deinen Nachrichten eine unauffällige Zeile mit dem hinzu, was du tatsächlich geschrieben hast. Nur für dich sichtbar",
+    "showOriginal.discordPaused": "Vorübergehend pausiert, bis der Originaltext zuverlässig der gesendeten Nachricht zugeordnet werden kann. Deine Einstellung bleibt gespeichert.",
+    "learn.discordHistoryDesc": "Nachrichten im Alphabet der Zielsprache werden wie getippt gesendet. Automatische Korrekturen bleiben im AI-Learn-Verlauf; manuelle erscheinen unter der gewählten Nachricht. Eine Anfrage pro Nachricht in Chats mit aktivierter Übersetzung.",
     "explain.name": "„Erklären“ im Rechtsklick-Menü anzeigen",
     "explain.desc": "Für Nachrichten, bei denen auch die Übersetzung nicht weiterhilft: Abkürzungen, regionale Wörter, Insider-Witze. Nennt die Sprache, löst die Abkürzungen auf und sagt, was gemeint war",
     "learn.name": "AI Learn: verbessern, was ich selbst schreibe",
@@ -1154,6 +1164,8 @@ const es: Strings = {
     "extra.desc": "Tus propias reglas, en palabras normales, que se aplican al traducir tus mensajes. Por ejemplo: inglés británico, portugués de Brasil, todo en minúsculas, no suavizar las palabrotas",
     "showOriginal.name": "Mostrar el texto original bajo los mensajes enviados",
     "showOriginal.desc": "Añade bajo tus mensajes una línea discreta con lo que escribiste de verdad. Solo la ves tú",
+    "showOriginal.discordPaused": "Temporalmente en pausa hasta que el original se pueda asociar de forma fiable al mensaje enviado. Tu preferencia se conserva.",
+    "learn.discordHistoryDesc": "Los mensajes escritos en el alfabeto del idioma de destino se envían tal como los escribes. Las correcciones automáticas se guardan en el historial de AI Learn; las manuales aparecen bajo el mensaje elegido. Una solicitud por mensaje en los chats con traducción activada.",
     "explain.name": "Añadir «Explicar» al menú del clic derecho",
     "explain.desc": "Para mensajes que ni traducidos se entienden: abreviaturas, palabras regionales, bromas internas. Dice en qué idioma está, desarrolla las abreviaturas y explica qué se quiso decir",
     "learn.name": "AI Learn: corregir lo que escribo yo",
@@ -1362,6 +1374,8 @@ const fr: Strings = {
     "extra.desc": "Vos propres règles, en mots simples, appliquées à la traduction de vos messages. Par exemple : anglais britannique, portugais du Brésil, tout en minuscules, ne pas adoucir les jurons",
     "showOriginal.name": "Afficher le texte original sous les messages envoyés",
     "showOriginal.desc": "Ajoute sous vos messages une ligne discrète avec ce que vous avez réellement écrit. Visible de vous seul",
+    "showOriginal.discordPaused": "Temporairement suspendu jusqu’à ce que le texte original puisse être associé de façon fiable au message envoyé. Votre préférence est conservée.",
+    "learn.discordHistoryDesc": "Les messages écrits dans l’alphabet de la langue cible sont envoyés tels quels. Les corrections automatiques sont enregistrées dans l’historique AI Learn ; les corrections manuelles apparaissent sous le message choisi. Une requête par message dans les conversations où la traduction est activée.",
     "explain.name": "Ajouter « Expliquer » au menu du clic droit",
     "explain.desc": "Pour les messages que même la traduction n'éclaire pas : abréviations, mots régionaux, blagues internes. Indique la langue, développe les abréviations et dit ce qui était voulu",
     "learn.name": "AI Learn : corriger ce que j'écris moi-même",
@@ -1570,6 +1584,8 @@ const pt: Strings = {
     "extra.desc": "Suas próprias regras, em palavras comuns, aplicadas na tradução das suas mensagens. Por exemplo: inglês britânico, português do Brasil, tudo em minúsculas, não suavizar palavrões",
     "showOriginal.name": "Mostrar o texto original sob as mensagens enviadas",
     "showOriginal.desc": "Acrescenta sob suas mensagens uma linha discreta com o que você escreveu de verdade. Visível só para você",
+    "showOriginal.discordPaused": "Temporariamente pausado até que o texto original possa ser associado com segurança à mensagem enviada. Sua preferência é mantida.",
+    "learn.discordHistoryDesc": "Mensagens escritas no alfabeto do idioma de destino são enviadas como foram digitadas. As correções automáticas ficam no histórico do AI Learn; as manuais aparecem abaixo da mensagem escolhida. Uma solicitação por mensagem nas conversas com tradução ativada.",
     "explain.name": "Adicionar «Explicar» ao menu do botão direito",
     "explain.desc": "Para mensagens que nem traduzidas ficam claras: abreviações, palavras regionais, piadas internas. Diz em que idioma está, abre as abreviações e explica o que se quis dizer",
     "learn.name": "AI Learn: corrigir o que eu mesmo escrevo",
@@ -1778,6 +1794,8 @@ const ja: Strings = {
     "extra.desc": "自分のメッセージを翻訳するときに使われる、普通の言葉で書いた自分のルール。例: イギリス英語、ブラジルのポルトガル語、すべて小文字、悪態を和らげない",
     "showOriginal.name": "送信したメッセージの下に原文を表示",
     "showOriginal.desc": "自分のメッセージの下に、実際に入力した文章を控えめな行で表示します。自分にだけ見えます",
+    "showOriginal.discordPaused": "送信済みメッセージと原文を確実に関連付けられるまで一時停止しています。設定は保存されます。",
+    "learn.discordHistoryDesc": "翻訳先言語の文字で書いたメッセージは入力したまま送信されます。自動添削は AI Learn の履歴に保存され、手動で依頼した添削は選択したメッセージの下に表示されます。翻訳が有効なチャットで1メッセージにつき1リクエストです。",
     "explain.name": "右クリックメニューに「説明する」を追加",
     "explain.desc": "翻訳しても分からないメッセージのために。略語、地域独特の言い回し、内輪のネタなど。言語を示し、略語を展開し、何が言いたかったかを伝えます",
     "learn.name": "AI Learn: 自分で書いた文を直してもらう",
@@ -1986,6 +2004,8 @@ const zh: Strings = {
     "extra.desc": "用普通话语写下你自己的规则，翻译你的消息时会用上。例如：英式英语、巴西葡萄牙语、全部小写、不弱化脏话",
     "showOriginal.name": "在已发送消息下方显示原文",
     "showOriginal.desc": "在你的消息下方加一行不显眼的原文，只有你能看到",
+    "showOriginal.discordPaused": "暂时停用，直到原文可以可靠地与已发送消息关联。你的偏好已保留。",
+    "learn.discordHistoryDesc": "使用目标语言文字书写的消息仍按原样发送。自动纠错保存在 AI Learn 历史记录中，手动请求的纠错显示在所选消息下方。仅在启用翻译的聊天中每条消息请求一次。",
     "explain.name": "在右键菜单中加入「解释」",
     "explain.desc": "用于翻译之后仍看不懂的消息：缩写、地区用词、圈内梗。会说明是哪种语言、还原缩写并解释想表达什么",
     "learn.name": "AI Learn：改我自己写的句子",
@@ -2202,6 +2222,8 @@ const th: Strings = {
     "extra.desc": "กฎของคุณเองด้วยภาษาธรรมดา ใช้เมื่อแปลข้อความของคุณ เช่น ภาษาอังกฤษแบบบริติช ภาษาโปรตุเกสแบบบราซิล เขียนตัวพิมพ์เล็กทั้งหมด ไม่ลดความแรงของคำหยาบ",
     "showOriginal.name": "แสดงข้อความต้นฉบับใต้ข้อความที่ส่ง",
     "showOriginal.desc": "เพิ่มบรรทัดจาง ๆ ใต้ข้อความของคุณพร้อมสิ่งที่คุณพิมพ์จริง เห็นได้เฉพาะคุณ",
+    "showOriginal.discordPaused": "หยุดชั่วคราวจนกว่าจะเชื่อมโยงข้อความต้นฉบับกับข้อความที่ส่งได้อย่างน่าเชื่อถือ การตั้งค่าของคุณยังถูกบันทึกไว้",
+    "learn.discordHistoryDesc": "ข้อความที่เขียนด้วยอักษรของภาษาปลายทางยังส่งตามที่พิมพ์ การแก้ไขอัตโนมัติจะบันทึกในประวัติ AI Learn ส่วนการแก้ไขที่ขอด้วยตนเองจะแสดงใต้ข้อความที่เลือก หนึ่งคำขอต่อข้อความในแชทที่เปิดการแปล",
     "glossary.name": "ข้อยกเว้นการแปล",
     "glossary.desc": "คำและวลีคั่นด้วยจุลภาคที่จะไม่ถูกแปลเลย เช่น ชื่อ ชื่อเล่น ศัพท์ในเกม เครื่องหมายเท่ากับใช้แทนที่คำหนึ่งด้วยอีกคำ: ถ้าเขียน rights = permissions คำทางซ้ายจะไม่โผล่มาทั้งในข้อความและในคำแปล ชื่อของคนในบทสนทนาจะถูกป้องกันโดยอัตโนมัติ",
     "explain.name": "เพิ่ม «อธิบาย» ในเมนูคลิกขวา",
@@ -2410,6 +2432,8 @@ const vi: Strings = {
     "extra.desc": "Các quy tắc của riêng bạn, viết bằng lời thường, được dùng khi dịch tin nhắn của bạn. Ví dụ: tiếng Anh kiểu Anh, tiếng Bồ Đào Nha Brazil, viết thường toàn bộ, không làm nhẹ từ chửi thề",
     "showOriginal.name": "Hiện văn bản gốc dưới tin nhắn đã gửi",
     "showOriginal.desc": "Thêm một dòng mờ dưới tin nhắn của bạn với nội dung bạn thực sự đã gõ. Chỉ bạn nhìn thấy",
+    "showOriginal.discordPaused": "Tạm dừng cho đến khi có thể liên kết chính xác văn bản gốc với tin nhắn đã gửi. Tùy chọn của bạn vẫn được lưu.",
+    "learn.discordHistoryDesc": "Tin nhắn viết bằng bảng chữ cái của ngôn ngữ đích vẫn được gửi nguyên văn. Các sửa lỗi tự động được lưu trong lịch sử AI Learn; sửa lỗi thủ công xuất hiện dưới tin nhắn đã chọn. Một yêu cầu mỗi tin nhắn trong các cuộc trò chuyện bật dịch.",
     "glossary.name": "Ngoại lệ khi dịch",
     "glossary.desc": "Các từ và cụm từ cách nhau bằng dấu phẩy, không bao giờ được dịch: tên, biệt danh, thuật ngữ trong game. Dấu bằng thay một từ bằng từ khác: với rights = permissions, từ bên trái không xuất hiện trong tin nhắn lẫn trong bản dịch. Tên của những người trong cuộc trò chuyện được bảo vệ tự động",
     "explain.name": "Thêm «Giải thích» vào menu chuột phải",
@@ -2618,6 +2642,8 @@ const tr: Strings = {
     "extra.desc": "Mesajlarınız çevrilirken uygulanan, sade bir dille yazılmış kendi kurallarınız. Örneğin: İngiliz İngilizcesi, Brezilya Portekizcesi, her şey küçük harfle, küfürleri yumuşatmamak",
     "showOriginal.name": "Gönderilen mesajların altında özgün metni göster",
     "showOriginal.desc": "Mesajlarınızın altına gerçekte yazdığınız metni içeren silik bir satır ekler. Yalnızca siz görürsünüz",
+    "showOriginal.discordPaused": "Özgün metin gönderilen mesajla güvenilir biçimde eşleştirilene kadar geçici olarak duraklatıldı. Tercihiniz saklanır.",
+    "learn.discordHistoryDesc": "Hedef dilin alfabesiyle yazılan mesajlar yazıldığı gibi gönderilir. Otomatik düzeltmeler AI Learn geçmişinde saklanır; elle istenen düzeltmeler seçilen mesajın altında görünür. Çeviri açık sohbetlerde mesaj başına bir istek.",
     "glossary.name": "Çeviri istisnaları",
     "glossary.desc": "Virgülle ayrılmış, asla çevrilmeyecek sözcük ve ifadeler: adlar, takma adlar, oyun terimleri. Eşittir işareti bir sözcüğü başkasıyla değiştirir: rights = permissions yazarsanız soldaki sözcük ne mesajda ne de çeviride görünür. Sohbetteki kişilerin adları kendiliğinden korunur",
     "explain.name": "Sağ tık menüsüne «Açıkla» ekle",
@@ -2827,6 +2853,8 @@ const id: Strings = {
 
     "showOriginal.name": "Tampilkan teks asli di bawah pesan terkirim",
     "showOriginal.desc": "Menambahkan baris samar di bawah pesan Anda berisi apa yang sebenarnya Anda ketik, hanya terlihat oleh Anda",
+    "showOriginal.discordPaused": "Dijeda sementara hingga teks asli dapat dikaitkan secara andal dengan pesan terkirim. Preferensi Anda tetap tersimpan.",
+    "learn.discordHistoryDesc": "Pesan yang ditulis dalam alfabet bahasa tujuan tetap dikirim apa adanya. Koreksi otomatis disimpan dalam riwayat AI Learn; koreksi manual tampil di bawah pesan yang dipilih. Satu permintaan per pesan di obrolan dengan terjemahan aktif.",
 
     "explain.name": "Tambahkan “Jelaskan” ke menu klik kanan",
     "explain.desc": "Untuk pesan yang tetap tidak jelas meski sudah diterjemahkan: singkatan obrolan, kata daerah, lelucon internal. Menyebut bahasanya, menguraikan singkatan, dan menjelaskan maksudnya",
@@ -3050,6 +3078,8 @@ const ar: Strings = {
 
     "showOriginal.name": "إظهار النص الأصلي تحت الرسائل المرسلة",
     "showOriginal.desc": "يضيف سطرًا خافتًا تحت رسائلك بما كتبته فعلًا، ولا يراه أحد غيرك",
+    "showOriginal.discordPaused": "متوقف مؤقتًا حتى يمكن ربط النص الأصلي بالرسالة المرسلة بشكل موثوق. تم الاحتفاظ بتفضيلك.",
+    "learn.discordHistoryDesc": "تُرسل الرسائل المكتوبة بأبجدية اللغة المستهدفة كما كُتبت. تُحفظ التصحيحات التلقائية في سجل AI Learn، وتظهر التصحيحات المطلوبة يدويًا أسفل الرسالة المحددة. طلب واحد لكل رسالة في المحادثات التي فُعّلت فيها الترجمة.",
 
     "explain.name": "إضافة «اشرح» إلى قائمة النقر بالزر الأيمن",
     "explain.desc": "للرسائل التي لا تكفي الترجمة وحدها لفهمها: اختصارات الدردشة، أو كلمة محلية، أو نكتة خاصة. يذكر اللغة ويفك الاختصارات ويوضح المقصود",
@@ -3273,6 +3303,8 @@ const ko: Strings = {
 
     "showOriginal.name": "보낸 메시지 아래에 원문 보기",
     "showOriginal.desc": "내가 실제로 입력한 문장을 내 메시지 아래에 조용히 남깁니다. 나만 볼 수 있습니다",
+    "showOriginal.discordPaused": "원문을 보낸 메시지에 확실히 연결할 수 있을 때까지 일시 중지되었습니다. 설정은 저장됩니다.",
+    "learn.discordHistoryDesc": "대상 언어의 문자로 쓴 메시지는 입력한 그대로 전송됩니다. 자동 교정은 AI Learn 기록에 저장되고 수동으로 요청한 교정은 선택한 메시지 아래에 표시됩니다. 번역이 켜진 채팅에서 메시지당 한 번 요청합니다.",
 
     "explain.name": "오른쪽 클릭 메뉴에 AI Explain 추가",
     "explain.desc": "번역만으로는 이해되지 않는 메시지를 위한 기능입니다. 채팅 줄임말, 지역 표현, 그들만의 농담 등. 어떤 언어인지 알려주고, 줄임말을 풀어 쓰고, 무슨 뜻이었는지 설명합니다",

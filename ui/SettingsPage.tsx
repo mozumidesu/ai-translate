@@ -271,8 +271,9 @@ export function SettingsPage() {
             className="vc-aitrans-setting-switch"
             title={def.displayName}
             description={def.description}
-            value={values[key] ?? def.default}
-            onChange={checked => write(key, checked)}
+            value={key === "showOriginal" ? false : values[key] ?? def.default}
+            disabled={key === "showOriginal"}
+            onChange={checked => { if (key !== "showOriginal") write(key, checked); }}
             hideBorder
         />;
     }

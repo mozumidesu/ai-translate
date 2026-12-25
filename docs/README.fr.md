@@ -69,10 +69,7 @@ exactement comme vous l'avez tapé, sans les barres ; une barre oblique inverse
 en début de ligne garde la ligne entière. Le code entre accents graves n'est
 jamais traduit.
 
-Sous vos messages envoyés, l'original peut rester, visible de vous seul, pour
-que vous voyiez ce qui est réellement parti ; celui-là est désactivé tant que
-vous ne l'activez pas. L'interface parle 16 langues et suit celle de Discord
-tant que vous ne dites pas le contraire.
+AI Learn conserve les corrections automatiques dans son historique ; celles que vous demandez manuellement apparaissent sous le message choisi. L’affichage du texte original sous les messages envoyés est temporairement suspendu jusqu’à ce qu’il puisse être associé de façon fiable au bon message. Votre préférence est conservée. L’interface parle 16 langues et suit celle de Discord tant que vous ne dites pas le contraire.
 
 ## Fournisseurs
 

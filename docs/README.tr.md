@@ -64,10 +64,7 @@ ifadeyi iki ters eğik çizgi arasına alın, `\carpe diem\`, tam yazdığınız
 gider, ters çizgiler olmadan; satır başındaki bir ters eğik çizgi o satırın
 tamamını korur. Ters tırnak içindeki kod hiçbir zaman çevrilmez.
 
-Gönderdiğiniz mesajların altında özgün hâli kalabilir, yalnızca sizin
-görebileceğiniz şekilde, böylece gerçekte ne gittiğini görürsünüz; bu, siz
-açana kadar kapalıdır. Arayüz 16 dil konuşur ve siz başka bir şey söylemedikçe
-Discord'un dilini izler.
+AI Learn otomatik düzeltmeleri öğrenme geçmişine kaydeder; elle istenen düzeltmeler seçilen mesajın altında görünür. Gönderilen mesajların altında özgün metni gösterme özelliği, metin doğru mesajla güvenilir biçimde eşleştirilene kadar geçici olarak duraklatılmıştır. Kayıtlı tercihiniz korunur. Arayüz 16 dil konuşur ve siz başka bir şey söylemedikçe Discord’un dilini izler.
 
 ## Sağlayıcılar
 

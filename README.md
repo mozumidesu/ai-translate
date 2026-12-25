@@ -65,10 +65,11 @@ two backslashes, `\carpe diem\`, and it goes out exactly as you typed it, with
 the backslashes taken off; a backslash at the start of a line keeps that whole
 line. Code in backticks is never translated.
 
-Your own sent messages can keep the original underneath them, visible only to
-you, so you can see what actually went out; that one is off until you switch it
-on. The interface speaks 16 languages and follows Discord's own unless you tell
-it otherwise.
+AI Learn keeps automatic corrections in its learning history; corrections you
+request by hand appear under the selected message. Showing the original text
+under sent messages is temporarily paused until Discord can reliably link a
+result to the correct message. Your saved preference is preserved. The interface
+speaks 16 languages and follows Discord's own unless you tell it otherwise.
 
 ## Providers
 

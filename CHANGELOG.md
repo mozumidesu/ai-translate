@@ -11,6 +11,8 @@ when `release` moves.
 
 ### Fixed
 
+- **AI Learn corrections requested by hand now follow the selected message and its preceding conversation.** Automatic corrections remain in learning history. Until Discord can reliably identify the sent message, automatic corrections and original text are not attached to message rows by matching text alone. The saved Show Original preference remains intact but the Discord switch is temporarily inactive.
+
 - **A new translation uses the currently selected model and translation settings.** Pending answers are shared only if the message, route, rules and context still match.
 
 ## 0.3.2a

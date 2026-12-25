@@ -57,8 +57,8 @@ try {
   reset();let ready;core.settlingKeys(new Promise(r=>ready=r));const m={content:prompt};const req=handler("chat",m);escape();const immediate=await promiseState(req);ready();const completed=await req;
   assert.deepEqual(completed,{cancel:true});assert.equal(calls,0);assert.deepEqual(immediate,{cancel:true});assert.equal(m.content,prompt);
  });
- await check("ordinary send is translated and remembered",async()=>{
-  reset();const m={content:prompt};const req=handler("chat",m);await until(1);pending.shift()(answer());assert.equal(await req,undefined);assert.equal(m.content,"привет, как дела?");assert.equal(originals.length,1);assert.deepEqual(notes,[]);
+ await check("ordinary send is translated without an unverified original cache",async()=>{
+  reset();const m={content:prompt};const req=handler("chat",m);await until(1);pending.shift()(answer());assert.equal(await req,undefined);assert.equal(m.content,"привет, как дела?");assert.equal(originals.length,0);assert.deepEqual(notes,[]);
  });
  await check("Escape does not cache a late answer for a retry",async()=>{
   reset();const m={content:prompt};const req=handler("chat",m);await until(1);escape();pending.shift()(answer());await req;await new Promise(r=>setImmediate(r));
@@ -73,7 +73,7 @@ try {
   const retry={content:prompt};const again=handler("chat",retry);await until(2);
   pending[1](answer("новый ответ?"));assert.equal(await again,undefined);
   pending[0](answer());await new Promise(r=>setImmediate(r));
-  assert.equal(old.content,prompt);assert.equal(retry.content,"новый ответ?");assert.deepEqual(originals,[[prompt,"новый ответ?"]]);
+  assert.equal(old.content,prompt);assert.equal(retry.content,"новый ответ?");assert.equal(originals.length,0);
  });
  await check("already cancelled core calls, even local-only, cannot be mistaken for success",async()=>{
   reset();const stop=new AbortController();stop.abort();

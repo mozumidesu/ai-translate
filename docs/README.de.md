@@ -67,10 +67,7 @@ oder eine Wendung zwischen zwei Backslashes, `\carpe diem\`, und sie geht genau
 so raus, wie du sie getippt hast, ohne die Backslashes; ein Backslash am
 Zeilenanfang behält die ganze Zeile. Code in Backticks wird nie übersetzt.
 
-Unter deinen gesendeten Nachrichten kann das Original stehen bleiben, nur für
-dich sichtbar, damit du siehst, was tatsächlich rausging; das ist aus, bis du es
-einschaltest. Die Oberfläche spricht 16 Sprachen und folgt der von Discord,
-solange du nichts anderes sagst.
+AI Learn speichert automatische Korrekturen im Lernverlauf; manuell angeforderte Korrekturen erscheinen unter der gewählten Nachricht. Die Anzeige des Originaltexts unter gesendeten Nachrichten ist vorübergehend pausiert, bis er zuverlässig der richtigen Nachricht zugeordnet werden kann. Deine gespeicherte Einstellung bleibt erhalten. Die Oberfläche spricht 16 Sprachen und folgt der von Discord, solange du nichts anderes sagst.
 
 ## Anbieter
 

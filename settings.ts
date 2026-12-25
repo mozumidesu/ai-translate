@@ -120,7 +120,7 @@ export const settings = definePluginSettings({
         hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("learn.name"); },
-        get description() { return t("learn.desc"); },
+        get description() { return t("learn.discordHistoryDesc"); },
         default: false
     },
     learnHistory: {
@@ -220,7 +220,7 @@ export const settings = definePluginSettings({
         hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("showOriginal.name"); },
-        get description() { return t("showOriginal.desc"); },
+        get description() { return t("showOriginal.discordPaused"); },
         default: false
     },
 

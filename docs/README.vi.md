@@ -63,9 +63,7 @@ cụm giữa hai dấu gạch chéo ngược, `\carpe diem\`, và nó đi ra đ�
 không còn dấu gạch chéo; một dấu gạch chéo ngược ở đầu dòng sẽ giữ nguyên cả
 dòng đó. Mã trong dấu huyền ngược thì không bao giờ được dịch.
 
-Dưới những tin nhắn bạn đã gửi có thể giữ lại bản gốc, chỉ mình bạn thấy, để bạn
-biết thực sự cái gì đã đi ra; cái đó tắt cho đến khi bạn bật. Giao diện nói được
-16 thứ tiếng và đi theo ngôn ngữ của Discord chừng nào bạn chưa chọn khác.
+AI Learn lưu các sửa lỗi tự động trong lịch sử học tập; sửa lỗi được yêu cầu thủ công hiển thị dưới tin nhắn đã chọn. Tính năng hiển thị văn bản gốc dưới tin nhắn đã gửi tạm dừng cho đến khi có thể liên kết chính xác với tin nhắn phù hợp. Tùy chọn đã lưu vẫn được giữ nguyên. Giao diện hỗ trợ 16 thứ tiếng và đi theo ngôn ngữ của Discord chừng nào bạn chưa chọn khác.
 
 ## Nhà cung cấp
 

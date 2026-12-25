@@ -16,7 +16,7 @@
 
 import { Bridge } from "./bridge";
 import type { Dialect } from "./dialect";
-import { appName, config, dialect, isDirect, meId, notice, recent } from "./host";
+import { appName, config, dialect, isDirect, meId, notice, recent, type Said } from "./host";
 import { keepPieces } from "./keep";
 import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, UNLISTED, writtenIn } from "./languages";
 import { keepWritersCase, sameMessage } from "./learn";
@@ -461,8 +461,8 @@ export function isJustAName(text: string, channelId: string) {
 }
 
 /** The words of a message that are someone's name spelled another way than they write it. */
-function namesIn(text: string, channelId: string) {
-    const others = [...new Set(recent(channelId).map(m => m.authorName))]
+function namesIn(text: string, history: readonly Said[]) {
+    const others = [...new Set(history.map(m => m.authorName))]
         .flatMap(name => (name ? [spellingsOf(name).another] : []))
         .filter((pattern): pattern is RegExp => !!pattern);
     if (!others.length) return [];
@@ -1483,6 +1483,8 @@ export interface ContextFor {
     kind?: Kind;
     text?: string;
     mine?: boolean;
+    /** Explicit manual correction must never borrow a later or unanchored chat tail. */
+    strictAnchor?: boolean;
 }
 
 /**
@@ -1559,22 +1561,37 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
 
     let conversation = "";
 
-    if (config().useContext) {
-        const me = meId();
+    // Only the explicit manual-correction caller opts in. Keep every other
+    // operation's original context and name-hint semantics unchanged.
+    const strict = about.strictAnchor === true;
+    const history = strict ? recent(channelId) : undefined;
+    const anchorIndex = history?.findIndex(m => m.id === beforeId) ?? -1;
+    const anchorAt = anchorIndex >= 0 ? history![anchorIndex].at : undefined;
+    const anchored = typeof anchorAt === "number" && Number.isFinite(anchorAt) && anchorAt > 0;
+    const nameHistory = strict ? anchored
+        ? history!.slice(0, anchorIndex + 1).filter(m => m.at === undefined || m.at <= anchorAt!) : [] : undefined;
 
-        let said = recent(channelId);
-        // The message being read is the moment the context is measured from;
-        // one being written is being written now.
-        let now: number | undefined = Date.now();
-        if (beforeId) {
-            const index = said.findIndex(m => m.id === beforeId);
-            now = index >= 0 ? said[index].at : undefined;
-            if (index > 0) said = said.slice(0, index);
-            else if (index === 0) said = [];
+    if (config().useContext && (!strict || anchored)) {
+        const me = meId();
+        let said: Said[];
+        let now: number | undefined;
+        if (strict) {
+            now = anchorAt;
+            // Source provides a name hint, but not a line of context.
+            said = nameHistory!.slice(0, -1);
+        } else {
+            said = recent(channelId);
+            now = Date.now();
+            if (beforeId) {
+                const index = said.findIndex(m => m.id === beforeId);
+                now = index >= 0 ? said[index].at : undefined;
+                if (index > 0) said = said.slice(0, index);
+                else if (index === 0) said = [];
+            }
         }
 
         // Who is who, so a mention becomes a name rather than a number. Built
-        // from the whole history, not the shown part: the person mentioned may
+        // from the whole preceding history, not the shown part: the person mentioned may
         // have spoken earlier than the lines that are handed over.
         const names = new Map<string, string>();
         if (me) names.set(me, "Me");
@@ -1621,7 +1638,7 @@ export function collectContext(channelId: string, beforeId?: string, author?: st
 
     // Someone's name spelled another way than they write it is said outright, since
     // nothing tells a model that "Hoshechka" is a pet form of "H☆SHI".
-    for (const word of namesIn(about.text ?? "", channelId)) protectedWords.add(word);
+    for (const word of namesIn(about.text ?? "", nameHistory ?? recent(channelId))) protectedWords.add(word);
 
     const names = protectedWords.size
         ? "\n\nThese are names of people, not words. Never translate them or any affectionate"

@@ -23,7 +23,7 @@ import { Message } from "@vencord/discord-types";
 import { ChannelStore, Menu, MessageStore, Parser, useEffect, useState, UserStore } from "@webpack/common";
 
 import { SettingsHeader } from "./ui/Feedback";
-import { keepPieces, literalBackslashes } from "./core/keep";
+import { keepPieces } from "./core/keep";
 import { LANGUAGES } from "./core/languages";
 import { currentLocale, shapeLanguageName, t } from "./core/locales";
 import { openAiTranslateModal } from "./ui/modal";
@@ -120,65 +120,13 @@ function showUnderMessage(id: string, result: Omit<Shown, "content">, content: s
     tellAccessories(id);
 }
 
-/** Translated text -> what was typed, so the original can be shown back under the sent message. */
-const sentOriginals = new Map<string, string>();
-
-function rememberOriginal(original: string, translated: string) {
-    if (sentOriginals.size > 100) sentOriginals.clear();
-    sentOriginals.set(translated, original);
-}
-
-/**
- * AI Learn: sent text -> how a native speaker would have written it, word by
- * word with what changed marked, and why. Keyed by the text because the message
- * has no id yet when the correction is asked for: it has only just been sent.
- *
- * No parts means there was nothing to correct, which is only ever kept for a
- * correction somebody asked for by hand: unasked, a message that is already
- * right says nothing at all.
- */
+/** AI Learn results displayed only for explicit, message-ID-backed requests. */
 interface Fixed {
     parts: Part[];
     why: string;
 }
 
-const corrections = new Map<string, Fixed>();
-
-/** Told when a correction lands, since which message it belongs to is known by text. */
 const correctionListeners = new Set<() => void>();
-
-function rememberCorrection(sent: string, fixed: Fixed) {
-    if (corrections.size > 100) corrections.clear();
-    corrections.set(sent, fixed);
-    for (const tell of correctionListeners) tell();
-}
-
-/**
- * Discord's message box carries a quote on by itself: inside one, every new
- * line arrives with "> " already on it. The writer typed the marker once, so
- * the echo of what they wrote shows it once.
- *
- * What comes back here is also the raw text Discord hands over, where an
- * @name has already become <@1474833983115231355>. The echo goes through
- * Parser for that reason, the same way the translation above it does. Parser
- * drops a backslash in front of a mark, so those are put back first: the
- * echo is what was typed, \markers\ included.
- */
-function asTyped(original: string) {
-    let quoting = false;
-
-    return original.split("\n").map(line => {
-        const marker = line.match(/^\s*>{1,3}\s?/)?.[0];
-        if (!marker) {
-            quoting = false;
-            return line;
-        }
-
-        const shown = quoting ? line.slice(marker.length) : line;
-        quoting = true;
-        return shown;
-    }).join("\n");
-}
 
 function TranslationAccessory({ message }: { message: Message; }) {
     const [, redraw] = useState(0);
@@ -209,8 +157,7 @@ function TranslationAccessory({ message }: { message: Message; }) {
         };
     }, [message.id]);
 
-    // A correction arrives after the message is already on screen, and it is
-    // found by text rather than by id, so the accessory is told to look again.
+    // A manual correction may arrive after the accessory is already on screen.
     const [, lookAgain] = useState(0);
     useEffect(() => {
         const tell = () => lookAgain(n => n + 1);
@@ -219,12 +166,11 @@ function TranslationAccessory({ message }: { message: Message; }) {
     }, []);
 
     const isOwn = message.author?.id === UserStore.getCurrentUser()?.id;
-    const original = isOwn && settings.store.showOriginal
-        ? sentOriginals.get(message.content)
-        : undefined;
-    const corrected = isOwn ? corrections.get(message.content) : undefined;
+    // The pre-send hook has no verified message ID. Never attach an original
+    // or automatic correction to a message just because the texts match.
+    const corrected = isOwn ? manualCorrection(message) : undefined;
 
-    if (!translation && !original && !corrected) return null;
+    if (!translation && !corrected) return null;
 
     return (
         <span className={cl("accessory")}>
@@ -257,7 +203,7 @@ function TranslationAccessory({ message }: { message: Message; }) {
                             {!!corrected.why && <span className={cl("note")}>{corrected.why}</span>}
                         </>
                         : <>{t("message.fine")}</>
-                    : <>{t("message.youWrote")} {Parser.parse(literalBackslashes(asTyped(original!)))}</>}
+                    : null}
         </span>
     );
 }
@@ -293,6 +239,41 @@ function getMessageContent(message: Message) {
     return message.content || message.messageSnapshots?.[0]?.message.content || "";
 }
 
+interface ManualCorrectionTarget {
+    id: string;
+    channel: string;
+    content: string;
+}
+
+const requestedCorrections = new Map<string, ManualCorrectionTarget>();
+const manualCorrections = new Map<string, ManualCorrectionTarget & { fixed: Fixed }>();
+
+function manualCorrection(message: Message) {
+    const shown = manualCorrections.get(message.id);
+    // As before, only the user's typed text has an AI Learn accessory.
+    return shown && shown.channel === message.channel_id && shown.content === message.content ? shown.fixed : undefined;
+}
+
+function invalidateManualCorrection(id: string, content: string) {
+    if (requestedCorrections.get(id)?.content !== content) requestedCorrections.delete(id);
+    if (manualCorrections.get(id)?.content !== content && manualCorrections.delete(id)) {
+        for (const tell of correctionListeners) tell();
+    }
+}
+
+function manualCurrent(target: ManualCorrectionTarget) {
+    if (requestedCorrections.get(target.id) !== target) return false;
+    const now = currentMessage(target.channel, target.id);
+    return !now || getMessageContent(now) === target.content;
+}
+
+function rememberManualCorrection(target: ManualCorrectionTarget, fixed: Fixed) {
+    manualCorrections.delete(target.id);
+    if (manualCorrections.size >= 100) manualCorrections.delete(manualCorrections.keys().next().value!);
+    manualCorrections.set(target.id, { ...target, fixed });
+    for (const tell of correctionListeners) tell();
+}
+
 interface UnderMessageRequest {
     content: string;
     explanationIdentity?: string;
@@ -312,6 +293,7 @@ const latestTranslation = new Map<string, UnderMessageRequest>();
 // Discord may omit text from an embed-only update. Do not equate an
 // absent store entry (e.g. off screen) with deletion.
 function invalidateTranslation(id: string, content: string) {
+    invalidateManualCorrection(id, content);
     const current = latestTranslation.get(id);
     const shown = shownTranslations.get(id);
     const changedRequest = !!current && current.content !== content;
@@ -333,6 +315,8 @@ function invalidateTranslation(id: string, content: string) {
 const pendingEmptyEdits = new Map<string, object>();
 
 function forgetTranslation(id: string, removeDisplay = false) {
+    requestedCorrections.delete(id);
+    if (manualCorrections.delete(id)) for (const tell of correctionListeners) tell();
     pendingEmptyEdits.delete(id);
     latestTranslation.delete(id);
     for (const pending of [translatingMessages, explainingMessages])
@@ -588,7 +572,7 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { m
                 label={t("message.correct")}
                 icon={CorrectIcon}
                 leadingAccessory={{ type: "icon", icon: CorrectIcon }}
-                action={() => askForCorrection(message.channel_id, getMessageContent(message), true)}
+                action={() => askForCorrection(message.channel_id, getMessageContent(message), true, message)}
             />
         );
 
@@ -608,22 +592,32 @@ const inFlight = new Set<string>();
  * the whole difference between the two: silence is an answer only when the
  * question was never put.
  */
-async function askForCorrection(channelId: string, sent: string, asked = false) {
+async function askForCorrection(channelId: string, sent: string, asked = false, message?: Message) {
+    const target = message && { id: message.id, channel: channelId, content: sent };
+    if (target) {
+        requestedCorrections.delete(target.id);
+        if (requestedCorrections.size >= 100) requestedCorrections.delete(requestedCorrections.keys().next().value!);
+        requestedCorrections.set(target.id, target);
+    }
+    const isCurrent = () => !target || manualCurrent(target);
+    const remember = (fixed: Fixed) => { if (target) rememberManualCorrection(target, fixed); };
     try {
-        const { text } = await translate("correct", sent, collectContext(channelId, undefined, undefined, { kind: "correct", text: sent }));
-        if (!text) return;
+        const { text } = await translate("correct", sent, collectContext(channelId, target?.id, undefined, { kind: "correct", text: sent, strictAnchor: !!target }));
+        if (!text || !isCurrent()) return;
 
         const { native, why } = splitCorrection(text);
 
         if (sameMessage(sent, native)) {
-            if (asked) rememberCorrection(sent, { parts: [], why: "" });
+            if (asked) remember({ parts: [], why: "" });
             return;
         }
 
-        rememberCorrection(sent, { parts: changedWords(sent, native), why });
+        if (target) remember({ parts: changedWords(sent, native), why });
         keepCorrection({ typed: sent, native, why, at: Date.now() });
     } catch (e) {
-        if (asked) notify(e, "failure");
+        if (asked && isCurrent()) notify(e, "failure");
+    } finally {
+        if (target && requestedCorrections.get(target.id) === target) requestedCorrections.delete(target.id);
     }
 }
 
@@ -651,7 +645,7 @@ async function translateOutgoing(channelId: string, message: MessageObject) {
 
         // AI Learn: this is the writer having a go at the language themselves,
         // not a message to translate. It goes as typed and the chat box waits
-        // on nothing; the correction catches up with it under the message.
+        // on nothing; the automatic correction is kept in AI Learn history.
         // Script decides it here, for free, and where two languages share an
         // alphabet it cannot, which is said plainly in core/learn.ts.
         if (settings.store.aiLearn && looksLikeOwnAttempt(original, scriptShare(original, settings.store.sentLanguage))) {
@@ -689,7 +683,6 @@ async function translateOutgoing(channelId: string, message: MessageObject) {
             document.removeEventListener("keydown", onKey, true);
             inFlight.delete(sending);
         }
-        rememberOriginal(original, message.content);
     } catch (e) {
         // Given up on: the message stays in the chat box exactly as typed, and
         // a word says so, because an untouched box says nothing by itself.
@@ -738,6 +731,17 @@ export default definePlugin({
 
     stop() {
         cancelUpdateCheck();
+        // Flux handlers are absent while the plugin is disabled. Neither a
+        // pending result nor an in-memory manual correction can be trusted
+        // across that gap; the already saved learning history stays intact.
+        // An empty-text Flux event can have deferred source validation.
+        // Never allow an event from the previous activation to run after restart.
+        pendingEmptyEdits.clear();
+        requestedCorrections.clear();
+        if (manualCorrections.size) {
+            manualCorrections.clear();
+            for (const tell of correctionListeners) tell();
+        }
     },
 
     flux: {

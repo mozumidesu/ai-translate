@@ -64,10 +64,7 @@ dengan dua garis miring terbalik, `\carpe diem\`, dan ia terkirim persis seperti
 yang Anda ketik, tanpa garis miringnya; garis miring terbalik di awal baris
 menjaga seluruh baris itu. Kode di dalam backtick tidak pernah diterjemahkan.
 
-Di bawah pesan yang Anda kirim bisa tertinggal teks aslinya, hanya terlihat oleh
-Anda, supaya Anda tahu apa yang benar-benar terkirim; yang itu mati sampai Anda
-menyalakannya. Antarmukanya berbicara dalam 16 bahasa dan mengikuti bahasa
-Discord selama Anda tidak menentukan lain.
+AI Learn menyimpan koreksi otomatis di riwayat belajar; koreksi yang Anda minta secara manual tampil di bawah pesan yang dipilih. Tampilan teks asli di bawah pesan terkirim dijeda sementara hingga dapat dikaitkan secara andal dengan pesan yang benar. Preferensi Anda tetap tersimpan. Antarmukanya berbicara dalam 16 bahasa dan mengikuti bahasa Discord selama Anda tidak menentukan lain.
 
 ## Penyedia
 

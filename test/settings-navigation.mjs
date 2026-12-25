@@ -80,7 +80,7 @@ function fixture(native, reduced = true, height = 540) {
         Fragment: "fragment",
         createElement(type, props, ...children) { return {type,props:props ?? {},children}; }
     };
-    const fakeSettings = { use: () => ({}), store: {}, def: new Proxy({}, {get: () => ({default:"",displayName:"",description:"",options:[]})}) };
+    const fakeSettings = { use: () => ({showOriginal:true, aiLearn:true}), store: {showOriginal:true, aiLearn:true}, def: new Proxy({}, {get: (_,key) => ({default:"",displayName:key,description:key+".description",options:[]})}) };
     class Observer { constructor(fn) { resizeCallbacks.push(fn); } observe() {} disconnect() {} }
     const fakeWindow = Object.assign(eventTarget(), {matchMedia: () => ({matches:reduced})});
     const mod = {exports:{}};
@@ -101,7 +101,9 @@ function fixture(native, reduced = true, height = 540) {
         return find(node.children,id);
     }
     return {
-        get selected(){return selected;}, get top(){return scrollTop;}, get end(){return scrollHeight-visible;},
+        get selected(){return selected;},
+        get stored(){return fakeSettings.store;},
+        switchProps(key){function findSwitch(node){if(Array.isArray(node))return node.map(findSwitch).find(Boolean);if(!node||typeof node!=="object")return;if(node.props?.title===key&&typeof node.props?.onChange==="function")return node.props;return findSwitch(node.children);}return findSwitch(tree);}, get top(){return scrollTop;}, get end(){return scrollHeight-visible;},
         scroll(top) {viewport.emit("wheel");viewport.scrollTo({top});flush();},
         resizeFooter(delta){scrollHeight+=delta;scrollTop=Math.min(scrollTop,scrollHeight-visible);for(const cb of resizeCallbacks)cb();flush();},
         click(id, finish=true){find(tree,id).props.onClick();if(finish)flush();},
@@ -119,6 +121,8 @@ for(const native of [false,true]){
     const label=native?"native modal":"inner pane";
     const run=(name,body)=>check(label+" "+name,()=>{const f=fixture(native);try{body(f);}finally{f.close();}});
     run("initial section is Providers",f=>assert.equal(f.selected,"providers"));
+    run("Show Original is paused without losing the saved preference",f=>{const props=f.switchProps("showOriginal");assert.equal(props.disabled,true);assert.equal(props.value,false);props.onChange(false);assert.equal(f.stored.showOriginal,true);});
+    run("AI Learn remains enabled and editable",f=>{const props=f.switchProps("aiLearn");assert.equal(props.disabled,false);assert.equal(props.value,true);props.onChange(false);assert.equal(f.stored.aiLearn,false);});
     run("footer update status retains Appearance",f=>{f.scroll(f.end);assert.equal(f.selected,"look");f.footerClick();f.resizeFooter(28);assert.equal(f.selected,"look");});
     run("wrapped status text retains Appearance",f=>{f.scroll(f.end);f.resizeFooter(100);assert.equal(f.selected,"look");});
     run("clearing status retains Appearance",f=>{f.scroll(f.end);f.resizeFooter(28);f.resizeFooter(-28);assert.equal(f.selected,"look");});

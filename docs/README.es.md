@@ -65,9 +65,7 @@ la escribiste, sin las barras; una barra invertida al principio de una línea
 conserva la línea entera. El código entre comillas invertidas no se traduce
 nunca.
 
-Debajo de tus mensajes enviados puede quedar el original, visible solo para ti,
-para que veas qué salió en realidad; eso está apagado hasta que lo enciendas. La
-interfaz habla 16 idiomas y sigue el de Discord mientras no le digas otra cosa.
+AI Learn guarda las correcciones automáticas en su historial; las que solicitas manualmente aparecen bajo el mensaje elegido. La visualización del texto original bajo los mensajes enviados está temporalmente en pausa hasta que pueda asociarse de forma fiable al mensaje correcto. Tu preferencia guardada se conserva. La interfaz habla 16 idiomas y sigue el de Discord mientras no le digas otra cosa.
 
 ## Proveedores
 

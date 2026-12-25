@@ -66,9 +66,7 @@ se vorbește celuilalt formal sau nu.
 fără bare; o bară oblică inversă la începutul rândului păstrează tot rândul.
 Codul dintre accente grave nu se traduce niciodată.
 
-Sub mesajele tale trimise poate rămâne originalul, vizibil doar pentru tine, ca
-să vezi ce a plecat de fapt; acela e oprit până îl pornești tu. Interfața
-vorbește 16 limbi și o urmează pe cea a Discordului cât timp nu îi spui altceva.
+AI Learn păstrează corecturile automate în istoricul de învățare; cele cerute manual apar sub mesajul ales. Afișarea textului original sub mesajele trimise este suspendată temporar până când acesta poate fi asociat sigur cu mesajul corect. Preferința salvată rămâne neschimbată. Interfața vorbește 16 limbi și o urmează pe cea a Discordului cât timp nu îi spui altceva.
 
 ## Furnizori
 

@@ -66,6 +66,20 @@ jobs:
       - name: Whether delayed Discord answers leave newer translations in place
         run: ESBUILD=node_modules/esbuild node test/discord-order.mjs
 
+      - name: Whether AI Learn results belong to the selected Discord message
+        run: node test/safe-display.mjs
+
+      - name: Whether explicit manual corrections use only their own context
+        run: node test/manual-context.mjs
+
+      - name: Whether Escape holds the outgoing message
+        run: |
+          ESBUILD=node_modules/esbuild node test/discord-cancel.mjs
+          ESBUILD=node_modules/esbuild node test/discord-cancel.mjs --native
+
+      - name: Whether edited Discord rows suppress stale translations
+        run: ESBUILD=node_modules/esbuild node test/discord-edit-render.mjs
+
       - name: Whether the Windows install command still does what it says
         run: node test/installer.mjs
 

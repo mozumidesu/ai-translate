@@ -65,10 +65,7 @@ expressão entre duas barras invertidas, `\carpe diem\`, e ela sai exatamente
 como você digitou, sem as barras; uma barra invertida no começo da linha guarda
 a linha inteira. Código entre crases nunca é traduzido.
 
-Embaixo das suas mensagens enviadas pode ficar o original, visível só para você,
-para que você veja o que saiu de verdade; esse fica desligado até você ligar. A
-interface fala 16 idiomas e segue o do Discord enquanto você não disser outra
-coisa.
+O AI Learn guarda as correções automáticas no histórico de aprendizagem; as solicitadas manualmente aparecem abaixo da mensagem escolhida. A exibição do texto original sob as mensagens enviadas está temporariamente pausada até que possa ser associada de forma confiável à mensagem correta. Sua preferência salva é mantida. A interface fala 16 idiomas e segue o do Discord enquanto você não disser outra coisa.
 
 ## Provedores
 
