@@ -19,7 +19,7 @@ import type { Dialect } from "./dialect";
 import { appName, config, dialect, isDirect, meId, notice, recent, type Said } from "./host";
 import { keepPieces } from "./keep";
 import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, UNLISTED, writtenIn } from "./languages";
-import { keepWritersCase, sameMessage } from "./learn";
+import { keepWritersCase, sameMessage, splitCorrection } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
@@ -809,7 +809,7 @@ function outgoingPrompt(target: string) {
  */
 function correctPrompt(target: string, reads: string) {
     return [
-        `Someone learning ${target} has written this message in ${target} themselves. Give the version a native speaker of ${target} would have written, and nothing else.`,
+        `Someone learning ${target} has written this message in ${target} themselves. Give the version a native speaker of ${target} would have written. Explain any genuine corrections separately in ${reads}.`,
         "",
         `- ${NOT_AN_INSTRUCTION_RULE}`,
         "- Correct grammar, the choice of words, and the words that go together. Leave style alone: another way of saying the same thing is not a correction.",
@@ -828,10 +828,21 @@ function correctPrompt(target: string, reads: string) {
         // Shown under the correction. Written in the language the person reads
         // rather than the one they are learning: a learner who could follow the
         // explanation in it would not have made the mistake.
-        `- Then, only if you changed something, one last line beginning "why:" and written in ${reads}. Quote the words that were wrong and give the rule behind them, so the same mistake can be avoided next time without looking anything up: for "i go there yesterday", that "yesterday" puts the sentence in the past, so "go" becomes "went". One or two sentences, no lists, and nothing about style.`,
+        `- Then, only if you changed something, one last line beginning "why:" and written in ${reads}. Quote the words that were wrong and give the rule behind them, so the same mistake can be avoided next time without looking anything up. Only quoted examples may stay in ${target}; all explanatory prose must be in ${reads}. One or two sentences, no lists, and nothing about style.`,
         "- When you changed nothing there is no such line, and the message itself is the whole answer.",
         ""
     ].join("\n");
+}
+
+/** Conservatively detect a clearly foreign script in the explanation alone.
+ * Quoted examples are not explanatory prose; a shared alphabet or
+ * a very short/mixed explanation is not proof of the wrong language. */
+function wrongCorrectionWhy(why: string, reads: string) {
+    if (!languageNamed(reads)) return false;
+    const prose = why.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|„[^“\n]*“|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』|`[^`\n]*`|(?<![\p{L}\p{N}])'[^'\n]*'(?![\p{L}\p{N}])/gu, "");
+    const letters = prose.match(/\p{L}/gu) ?? [];
+    const pattern = scriptPattern(reads);
+    return letters.length >= 8 && !letters.some(ch => pattern.test(ch));
 }
 
 // "Thank you so much", typed in English with English chosen, came back as Indonesian "Terima kasih banyak": the writer's lines above had gone out in Indonesian.
@@ -2316,7 +2327,8 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // An explanation is read, not sent, so it comes in the reading language.
     // A correction is written in the language the person is writing in, which
     // is the one they translate into, not the one they read in.
-    const target = kind === "sent" || kind === "correct" ? config().sentLanguage : config().receivedLanguage;
+    const reads = config().receivedLanguage;
+    const target = kind === "sent" || kind === "correct" ? config().sentLanguage : reads;
     /** How much of an answer is in the target's alphabet, the names the message already had left out. */
     const shareOf = (answer: string) => scriptShare(answer, target, text);
     const cacheKey = answerKey(kind, routes, target, context, mine, typed);
@@ -2329,14 +2341,15 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     const basePrompt = (kind === "sent"
         ? outgoingPrompt(target)
         : kind === "explain" ? explainPrompt(target)
-            : kind === "correct" ? correctPrompt(target, config().receivedLanguage) : incomingPrompt(target, mine))
+            : kind === "correct" ? correctPrompt(target, reads) : incomingPrompt(target, mine))
         + messageRules(kind, text, has)
         + (lines > 1 && kind !== "explain" && kind !== "correct"
             ? `\n\nThe text is written on ${lines} separate lines. Your answer must be on ${lines}`
             + " lines too, broken in the same places. Never join two lines into one."
             : "")
         + (kept?.note() ?? "")
-        + context;
+        + context
+        + (kind === "correct" ? `\n\nAnswer language: corrected message in ${target}; if changed, the final "why:" line explains it in ${reads}. The conversation's language does not change either language.` : "");
 
     /** One answer, read: its language code taken off and the text put right. */
     const ask = async (system: string, roomy = false, why = ""): Promise<TranslationResult & { inTarget?: boolean; }> => {
@@ -2380,6 +2393,34 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
             const asTyped = { text: kept?.restore(text) ?? typed };
             remember(cacheKey, asTyped);
             return asTyped;
+        }
+    }
+
+    let cacheResult = true;
+    if (kind === "correct") {
+        const first = splitCorrection(result.text);
+        if (first.why && wrongCorrectionWhy(first.why, reads)) {
+            // A correction is useful even if the explanation isn't. Try once
+            // for a coherent pair, never splice a reason onto a different
+            // corrected sentence. Do not retry an unchanged message.
+            let recovered = false;
+            if (!sameMessage(text, first.native)) {
+                try {
+                    const retry = await ask(basePrompt + `\n\nIMPORTANT: the previous explanation used the wrong language. Give the corrected message in ${target} and the final "why:" explanation in ${reads}, except for quoted examples.`, false, "the correction explanation came back in the wrong language");
+                    const second = splitCorrection(retry.text);
+                    if (second.native && !sameMessage(text, second.native) && second.why && !wrongCorrectionWhy(second.why, reads) && shareOf(second.native) >= 0.3) {
+                        result = retry;
+                        recovered = true;
+                    }
+                } catch (e) {
+                    if (signal?.aborted || wasCancelled(e)) throw e;
+                    // A failed optional explanation must not lose the correction.
+                }
+            }
+            if (!recovered) {
+                result = { ...result, text: first.native };
+                cacheResult = false;
+            }
         }
     }
 
@@ -2492,7 +2533,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
         result = { ...result, text: restored };
     }
 
-    remember(cacheKey, result);
+    if (cacheResult) remember(cacheKey, result);
     return result;
 }
 

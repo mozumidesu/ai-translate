@@ -72,6 +72,9 @@ jobs:
       - name: Whether explicit manual corrections use only their own context
         run: node test/manual-context.mjs
 
+      - name: Whether AI Learn explanations use the reading language
+        run: node test/learn-language.mjs
+
       - name: Whether Escape holds the outgoing message
         run: |
           ESBUILD=node_modules/esbuild node test/discord-cancel.mjs

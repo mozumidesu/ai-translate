@@ -1387,6 +1387,10 @@ check("the reason comes in the language the person reads", CORRECT, 'one last li
 // saying what to do instead, which teaches nobody anything.
 check("and it quotes the words rather than naming the fault", CORRECT, "Quote the words that were wrong and give the rule behind them");
 check("and a message with nothing wrong gets no reason", CORRECT, "When you changed nothing there is no such line");
+check("a correction requires two separate languages", CORRECT, 'Only quoted examples may stay in English; all explanatory prose must be in Russian');
+check("the final language instruction separates them", CORRECT, 'Answer language: corrected message in English; if changed, the final "why:" line explains it in Russian');
+absent("the English-only explanation example no longer biases why", CORRECT, 'that "yesterday" puts the sentence in the past');
+
 absent("none of the translation rules come with it", CORRECT, "Never add a dash");
 absent("and nor does the answer format", CORRECT, "square-bracketed ISO 639-1 code");
 
@@ -1462,9 +1466,12 @@ learn("and a line that only looks like one is not the reason",
     splitCorrection("why: this is the message itself\nand this is its second line"),
     { native: "why: this is the message itself\nand this is its second line", why: "" });
 // A one-line message is put back on one line when it is translated, never when it is corrected.
+settings.receivedLanguage = "English";
 learn("a correction of a one-line message keeps its reason on a line of its own",
     splitCorrection(await translated("correct", "i go there yesterday", "i went there yesterday\nwhy: yesterday puts it in the past")),
     { native: "i went there yesterday", why: "yesterday puts it in the past" });
+
+settings.receivedLanguage = "Russian";
 
 // "well-known" written with U+2011 is two words to the comparison, so a message
 // with nothing wrong in it came back as a correction of the one word it had right.
@@ -1497,6 +1504,7 @@ learn("a Turkish İ leaves the marks on the words that changed",
     ["İstanbul", "çok", "güzel", "*bir", "*şehir"]);
 learn("and its capital alone is no correction", sameMessage("istanbul çok güzel bir şehir", "İstanbul çok güzel bir şehir"), true);
 
+settings.receivedLanguage = "English";
 // The prompt says a raised "i" is no correction and gpt-oss-120b raised it anyway:
 // "i has been waiting" came back "I have been waiting". The grammar is right and
 // the capital is the fault, so the writer's case is put back in code, on the
@@ -1530,6 +1538,7 @@ learn("and a raised letter is no correction to show",
         await translated("correct", "i have the keys with me", "I have the keys with me")).native),
     true);
 settings.sentLanguage = "Russian";
+settings.receivedLanguage = "Russian";
 learn("a Russian correction where nothing was raised is left as it is",
     await translated("correct", "я вчера ходить в кино", "я вчера ходил в кино\nwhy: \"вчера\" ставит предложение в прошедшее время"),
     "я вчера ходил в кино\nwhy: \"вчера\" ставит предложение в прошедшее время");
@@ -1540,10 +1549,12 @@ learn("while a Russian first letter that was raised goes back down",
     await translated("correct", "мы вчера ходить в театр", "Мы вчера ходили в театр\nwhy: \"ходить\" стоит в прошедшем времени"),
     "мы вчера ходили в театр\nwhy: \"ходить\" стоит в прошедшем времени");
 settings.sentLanguage = "German";
+settings.receivedLanguage = "German";
 learn("German keeps the capitals of its nouns, which can be the correction itself",
     await translated("correct", "ich habe einen hund und eine katze", "Ich habe einen Hund und eine Katze\nwhy: Nomen werden großgeschrieben"),
     "Ich habe einen Hund und eine Katze\nwhy: Nomen werden großgeschrieben");
 settings.sentLanguage = "English";
+settings.receivedLanguage = "Russian";
 
 // --- the providers, in order
 
