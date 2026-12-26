@@ -19,7 +19,7 @@ import type { Dialect } from "./dialect";
 import { appName, config, dialect, isDirect, meId, notice, recent, type Said } from "./host";
 import { keepPieces } from "./keep";
 import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, UNLISTED, writtenIn } from "./languages";
-import { keepWritersCase, sameMessage, splitCorrection } from "./learn";
+import { keepWritersCase, sameMessage, splitCorrection, wordsOf } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
@@ -834,15 +834,48 @@ function correctPrompt(target: string, reads: string) {
     ].join("\n");
 }
 
+// A single script in the language table is not proof of the writing system
+// of an explanation in a language with multiple established orthographies.
+// Allow additional plausible scripts for AI Learn alone, while still catching
+// an explanation written entirely in an unrelated alphabet. Latin is accepted
+// for transliteration; no general language identification is claimed here.
+const EXTRA_REASON_SCRIPTS: Readonly<Record<string, RegExp>> = {
+    sr: /\p{Script=Latin}/u,
+    bs: /\p{Script=Cyrillic}/u,
+    az: /[\p{Script=Cyrillic}\p{Script=Arabic}]/u,
+    kk: /[\p{Script=Latin}\p{Script=Arabic}]/u,
+    uz: /[\p{Script=Cyrillic}\p{Script=Arabic}]/u,
+    mn: /[\p{Script=Mongolian}\p{Script=Latin}]/u,
+    ms: /\p{Script=Arabic}/u,
+};
+
+/** An arrow-only note can be nothing but examples copied from the original
+ * and corrected messages, not prose in a foreign language. Each side must
+ * match consecutive words of its own message, not merely contain an arrow. */
+function copiedCorrectionExamples(why: string, original: string, native: string) {
+    if (!/→|->|⇒|=>/.test(why)) return false;
+    const normalized = (text: string) => wordsOf(text).map(word => word.toLowerCase()).join(" ");
+    const before = ` ${normalized(original)} `, after = ` ${normalized(native)} `;
+    const pairs = why.split(/[;；]/).filter(pair => pair.trim());
+    return pairs.length > 0 && pairs.every(pair => {
+        const sides = pair.split(/→|->|⇒|=>/);
+        if (sides.length !== 2) return false;
+        const left = normalized(sides[0]), right = normalized(sides[1]);
+        return !!left && !!right && before.includes(` ${left} `) && after.includes(` ${right} `);
+    });
+}
+
 /** Conservatively detect a clearly foreign script in the explanation alone.
  * Quoted examples are not explanatory prose; a shared alphabet or
  * a very short/mixed explanation is not proof of the wrong language. */
-function wrongCorrectionWhy(why: string, reads: string) {
-    if (!languageNamed(reads)) return false;
+function wrongCorrectionWhy(why: string, reads: string, original: string, native: string) {
+    const language = languageNamed(reads);
+    if (!language || copiedCorrectionExamples(why, original, native)) return false;
     const prose = why.replace(/"[^"\n]*"|“[^”\n]*”|«[^»\n]*»|„[^“\n]*“|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』|`[^`\n]*`|(?<![\p{L}\p{N}])'[^'\n]*'(?![\p{L}\p{N}])/gu, "");
     const letters = prose.match(/\p{L}/gu) ?? [];
     const pattern = scriptPattern(reads);
-    return letters.length >= 8 && !letters.some(ch => pattern.test(ch));
+    const extra = EXTRA_REASON_SCRIPTS[language.code];
+    return letters.length >= 8 && !letters.some(ch => pattern.test(ch) || extra?.test(ch));
 }
 
 // "Thank you so much", typed in English with English chosen, came back as Indonesian "Terima kasih banyak": the writer's lines above had gone out in Indonesian.
@@ -2399,7 +2432,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     let cacheResult = true;
     if (kind === "correct") {
         const first = splitCorrection(result.text);
-        if (first.why && wrongCorrectionWhy(first.why, reads)) {
+        if (first.why && wrongCorrectionWhy(first.why, reads, text, first.native)) {
             // A correction is useful even if the explanation isn't. Try once
             // for a coherent pair, never splice a reason onto a different
             // corrected sentence. Do not retry an unchanged message.
@@ -2408,7 +2441,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
                 try {
                     const retry = await ask(basePrompt + `\n\nIMPORTANT: the previous explanation used the wrong language. Give the corrected message in ${target} and the final "why:" explanation in ${reads}, except for quoted examples.`, false, "the correction explanation came back in the wrong language");
                     const second = splitCorrection(retry.text);
-                    if (second.native && !sameMessage(text, second.native) && second.why && !wrongCorrectionWhy(second.why, reads) && shareOf(second.native) >= 0.3) {
+                    if (second.native && !sameMessage(text, second.native) && second.why && !wrongCorrectionWhy(second.why, reads, text, second.native) && shareOf(second.native) >= 0.3) {
                         result = retry;
                         recovered = true;
                     }
