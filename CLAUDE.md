@@ -98,6 +98,7 @@ which has it as a submodule pinned to a commit, uses it unchanged and speaks the
 | `vencord-host.ts` | Answers `core/host.ts` with Vencord's settings, message store, user, channels and toasts, reading `Settings.plugins["AI Translate"]` directly |
 | `native.ts` | Electron's main process: provider requests, which CORS blocks in the renderer, and installing updates, all through a session of its own on Chromium's network stack, so they take Discord's proxy and route. Also the API keys, encrypted with `safeStorage` in Discord's data folder, and handed back only to the eye, once the person said yes in the system's own window (`showAiTranslateKey`) |
 | `keystore.ts` | Picks the vault at start, the main process's or, in a browser, a database of its own, and moves the keys the settings still hold into it |
+| `sent-link.ts` | Show Original's one link from a send to its message: the object the pre-send listener changed, the same object reaching `MessageActions.sendMessage`, and the id in that call's own answer. Never by text, order or time; anything unproven shows nothing, and Logs says why |
 | `settings.ts` | The settings page and its migrations |
 | `updater.ts` | When a copy on a disk looks for an update, and which channel it follows |
 | `ui/modal.tsx` | The panel behind a left click on the button |

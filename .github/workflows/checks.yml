@@ -83,6 +83,12 @@ jobs:
       - name: Whether edited Discord rows suppress stale translations
         run: ESBUILD=node_modules/esbuild node test/discord-edit-render.mjs
 
+      - name: Whether Show Original shows only what was typed for that very message
+        run: ESBUILD=node_modules/esbuild node test/show-original.mjs
+
+      - name: Whether the settings page keeps its sections and its paused switch
+        run: ESBUILD=node_modules/esbuild node test/settings-navigation.mjs
+
       - name: Whether the Windows install command still does what it says
         run: node test/installer.mjs
 

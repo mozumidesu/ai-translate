@@ -20,15 +20,16 @@ import { MessageObject } from "@api/MessageEvents";
 import { classNameFactory } from "@utils/css";
 import definePlugin, { IconComponent } from "@utils/types";
 import { Message } from "@vencord/discord-types";
-import { ChannelStore, Menu, MessageStore, Parser, useEffect, useState, UserStore } from "@webpack/common";
+import { ChannelStore, Menu, MessageActions, MessageStore, Parser, useEffect, useState, UserStore } from "@webpack/common";
 
 import { SettingsHeader } from "./ui/Feedback";
-import { keepPieces } from "./core/keep";
+import { keepPieces, literalBackslashes } from "./core/keep";
 import { LANGUAGES } from "./core/languages";
 import { currentLocale, shapeLanguageName, t } from "./core/locales";
 import { openAiTranslateModal } from "./ui/modal";
 import { isChannelEnabled, toggleChannel } from "./core/chats";
 import { setUpKeys } from "./keystore";
+import { expectSend, forgetSent, onLinkChange, originalOf, sentEdited, unwatchSends, watchSends } from "./sent-link";
 import { migrateSettings, settings } from "./settings";
 import { changedWords, keepCorrection, looksLikeOwnAttempt, Part, sameMessage, splitCorrection } from "./core/learn";
 import { belowToTranslate, CANCELLED, collectContext, explanationIdentity, translationIdentity, isJustAName, isNotWorthTranslating, notify, scriptShare, translate, translateBatch, TranslationResult, wasCancelled } from "./core/translate";
@@ -128,6 +129,33 @@ interface Fixed {
 
 const correctionListeners = new Set<() => void>();
 
+/**
+ * Discord's message box carries a quote on by itself: inside one, every new
+ * line arrives with "> " already on it. The writer typed the marker once, so
+ * the echo of what they wrote shows it once.
+ *
+ * What comes back here is also the raw text Discord hands over, where an
+ * @name has already become <@1474833983115231355>. The echo goes through
+ * Parser for that reason, the same way the translation above it does. Parser
+ * drops a backslash in front of a mark, so those are put back first: the
+ * echo is what was typed, \markers\ included.
+ */
+function asTyped(original: string) {
+    let quoting = false;
+
+    return original.split("\n").map(line => {
+        const marker = line.match(/^\s*>{1,3}\s?/)?.[0];
+        if (!marker) {
+            quoting = false;
+            return line;
+        }
+
+        const shown = quoting ? line.slice(marker.length) : line;
+        quoting = true;
+        return shown;
+    }).join("\n");
+}
+
 function TranslationAccessory({ message }: { message: Message; }) {
     const [, redraw] = useState(0);
     // Read by the current message id, not the previous recycled accessory.
@@ -165,12 +193,17 @@ function TranslationAccessory({ message }: { message: Message; }) {
         return () => void correctionListeners.delete(tell);
     }, []);
 
-    const isOwn = message.author?.id === UserStore.getCurrentUser()?.id;
-    // The pre-send hook has no verified message ID. Never attach an original
-    // or automatic correction to a message just because the texts match.
+    // The link to a sent message can arrive after the message is on screen.
+    const [, relink] = useState(0);
+    useEffect(() => onLinkChange(message.id, () => relink(n => n + 1)), [message.id]);
+
+    const me = UserStore.getCurrentUser()?.id;
+    const isOwn = message.author?.id === me;
+    // Only what sent-link.ts tied to this message's id; never matched by text.
+    const original = isOwn && settings.store.showOriginal ? originalOf(message, me) : undefined;
     const corrected = isOwn ? manualCorrection(message) : undefined;
 
-    if (!translation && !corrected) return null;
+    if (!translation && !corrected && !original) return null;
 
     return (
         <span className={cl("accessory")}>
@@ -203,7 +236,7 @@ function TranslationAccessory({ message }: { message: Message; }) {
                             {!!corrected.why && <span className={cl("note")}>{corrected.why}</span>}
                         </>
                         : <>{t("message.fine")}</>
-                    : null}
+                    : <>{t("message.youWrote")} {Parser.parse(literalBackslashes(asTyped(original!)))}</>}
         </span>
     );
 }
@@ -629,7 +662,7 @@ async function askForCorrection(channelId: string, sent: string, asked = false, 
  * anywhere in here, outside the try, would send it untranslated whatever the
  * "if the translation fails" setting says.
  */
-async function translateOutgoing(channelId: string, message: MessageObject) {
+async function translateOutgoing(channelId: string, message: MessageObject, options?: unknown) {
     const original = message.content;
     const sending = channelId + "\n" + original;
 
@@ -678,6 +711,12 @@ async function translateOutgoing(channelId: string, message: MessageObject) {
             // but giving up must release the composer and hold the message now.
             const asking = translate("sent", original, collectContext(channelId, undefined, undefined, { kind: "sent", text: original }), false, giveUp.signal);
             message.content = (await Promise.race([asking, cancelled])).text;
+            // Show Original may never hold back or change a send.
+            try {
+                const userId = UserStore.getCurrentUser()?.id;
+                if (settings.store.showOriginal && userId && message.content !== original)
+                    expectSend(message, options, { channelId, userId, original, sent: message.content });
+            } catch { }
         } finally {
             giveUp.signal.onabort = null;
             document.removeEventListener("keydown", onKey, true);
@@ -727,10 +766,13 @@ export default definePlugin({
         migrateSettings();
         void setUpKeys();
         scheduleUpdateCheck();
+        // Show Original links nothing unless this works; sent-link.ts logs why not.
+        watchSends(MessageActions, () => UserStore.getCurrentUser()?.id);
     },
 
     stop() {
         cancelUpdateCheck();
+        unwatchSends();
         // Flux handlers are absent while the plugin is disabled. Neither a
         // pending result nor an in-memory manual correction can be trusted
         // across that gap; the already saved learning history stays intact.
@@ -745,11 +787,18 @@ export default definePlugin({
     },
 
     flux: {
-        MESSAGE_UPDATE: sourceChanged,
-        MESSAGE_DELETE: ({ id, mlDeleted }) => { if (typeof id === "string") forgetTranslation(id, mlDeleted === true); },
+        MESSAGE_UPDATE: event => { sentEdited(event?.message); sourceChanged(event); },
+        MESSAGE_DELETE: ({ id, mlDeleted }) => {
+            if (typeof id !== "string") return;
+            forgetSent(id);
+            forgetTranslation(id, mlDeleted === true);
+        },
         MESSAGE_DELETE_BULK: ({ ids, mlDeleted }) => {
             if (Array.isArray(ids)) for (const id of ids)
-                if (typeof id === "string") forgetTranslation(id, mlDeleted === true);
+                if (typeof id === "string") {
+                    forgetSent(id);
+                    forgetTranslation(id, mlDeleted === true);
+                }
         }
     },
 
@@ -776,7 +825,7 @@ export default definePlugin({
         }
     },
 
-    onBeforeMessageSend: (channelId: string, message: MessageObject) => translateOutgoing(channelId, message)
+    onBeforeMessageSend: (channelId: string, message: MessageObject, options: unknown) => translateOutgoing(channelId, message, options)
 
     // No onBeforeMessageEdit, on purpose: an edit goes out exactly as typed, \markers\
     // and all, even where auto-translation is on, since editing is how a translation is put right.

@@ -11,13 +11,15 @@ when `release` moves.
 
 ### Fixed
 
+- **Show Original works again in Discord, under the message a send really created.** The line is tied to that message by the id Discord's own send returns, never by matching text, so two messages that came out the same keep their own originals. When the link cannot be confirmed, as with attachments, a resend or another plugin changing the text, no line is shown; an edit or a delete takes it away.
+
 - **Other never silently redirects a translation or model-list request to a different saved server.** If another window changed the server, the old window must use matching provider settings; a configured backup can still be used.
 
 - **AI Learn avoids needless explanation retries for languages with multiple established writing systems and notes made only of examples copied from the original and correction.** Settings also clarify that an explanation may occasionally need a second request.
 
 - **AI Learn uses the incoming-message language to explain corrections, while the corrected text stays in the outgoing-message language.** A clearly wrong-alphabet explanation is requested once more; a correction stays available even if its explanation cannot be recovered.
 
-- **AI Learn corrections requested by hand now follow the selected message and its preceding conversation.** Automatic corrections remain in learning history. Until Discord can reliably identify the sent message, automatic corrections and original text are not attached to message rows by matching text alone. The saved Show Original preference remains intact but the Discord switch is temporarily inactive.
+- **AI Learn corrections requested by hand now follow the selected message and its preceding conversation.** Automatic corrections remain in learning history. Until Discord can reliably identify the sent message, automatic corrections are not attached to message rows by matching text alone.
 
 - **Browser key-store changes use an atomic transaction.** A failed transaction reports an error without automatically repeating the write.
 

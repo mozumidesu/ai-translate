@@ -16,6 +16,7 @@ import { definePluginSettings, Settings } from "@api/Settings";
 import { OptionType } from "@utils/types";
 
 import { LOCALES, t } from "./core/locales";
+import { sendsWatched } from "./sent-link";
 import { SettingsPage } from "./ui/SettingsPage";
 
 
@@ -220,7 +221,7 @@ export const settings = definePluginSettings({
         hidden: true, // rendered by SettingsPage
         type: OptionType.BOOLEAN,
         get displayName() { return t("showOriginal.name"); },
-        get description() { return t("showOriginal.discordPaused"); },
+        get description() { return t(sendsWatched() ? "showOriginal.desc" : "showOriginal.discordPaused"); },
         default: false
     },
 

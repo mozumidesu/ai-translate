@@ -7,6 +7,7 @@ import { FormSwitch } from "@components/FormSwitch";
 import { React, Select, TextInput, useEffect, useRef, useState } from "@webpack/common";
 
 import { isRightToLeft, t } from "../core/locales";
+import { sendsWatched } from "../sent-link";
 import { settings } from "../settings";
 import { KeepHelp } from "./KeepHelp";
 import { LearnPanel } from "./LearnPanel";
@@ -267,13 +268,15 @@ export function SettingsPage() {
 
     function toggle(key: typeof toggleKeys[number]) {
         const def = settings.def[key];
+        // Show Original stays paused, its saved choice kept, while no send can be linked to its message.
+        const paused = key === "showOriginal" && !sendsWatched();
         return <FormSwitch
             className="vc-aitrans-setting-switch"
             title={def.displayName}
             description={def.description}
-            value={key === "showOriginal" ? false : values[key] ?? def.default}
-            disabled={key === "showOriginal"}
-            onChange={checked => { if (key !== "showOriginal") write(key, checked); }}
+            value={paused ? false : values[key] ?? def.default}
+            disabled={paused}
+            onChange={checked => { if (!paused) write(key, checked); }}
             hideBorder
         />;
     }

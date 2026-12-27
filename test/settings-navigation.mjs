@@ -18,9 +18,9 @@ assert.ok(first >= 0);
 const { code } = esbuild.transformSync(source.slice(first), { loader: "tsx", format: "cjs" });
 const factory = new Function("module", "exports", "React", "useEffect", "useRef", "useState", "settings", "t",
     "localizeHeadings", "isRightToLeft", "FormSwitch", "Select", "TextInput", "KeepHelp", "LearnPanel", "Providers", "LogsPanel",
-    "ResizeObserver", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "window", code);
+    "ResizeObserver", "requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle", "window", "sendsWatched", code);
 
-function fixture(native, reduced = true, height = 540) {
+function fixture(native, reduced = true, height = 540, watched = false) {
     let scrollTop = 0, scrollHeight = 1390, visible = height, selected = "providers", frameId = 0;
     let time = performance.now();
     const frameQueue = new Map(), effects = [], resizeCallbacks = [], attrs = new Set(native ? ["data-ait-native-scroll"] : []);
@@ -88,7 +88,7 @@ function fixture(native, reduced = true, height = 540) {
     factory(mod,mod.exports,React,fn=>effects.push(fn),()=>refs.shift(),()=>[selected,v=>{selected=v}],fakeSettings,k=>k,
         ()=>{},()=>false,noop,noop,noop,noop,noop,noop,noop,Observer,
         fn=>{const id=++frameId;frameQueue.set(id,fn);return id;},id=>frameQueue.delete(id),
-        node=>({overflowY: node === scrollingHost ? "auto" : "visible"}),fakeWindow);
+        node=>({overflowY: node === scrollingHost ? "auto" : "visible"}),fakeWindow,()=>watched);
     const tree = mod.exports.SettingsPage();
     const cleanups = effects.map(fn=>fn());
     function step() { const tasks = [...frameQueue.values()]; frameQueue.clear(); time += 20; for (const fn of tasks) fn(time); }
@@ -122,6 +122,7 @@ for(const native of [false,true]){
     const run=(name,body)=>check(label+" "+name,()=>{const f=fixture(native);try{body(f);}finally{f.close();}});
     run("initial section is Providers",f=>assert.equal(f.selected,"providers"));
     run("Show Original is paused without losing the saved preference",f=>{const props=f.switchProps("showOriginal");assert.equal(props.disabled,true);assert.equal(props.value,false);props.onChange(false);assert.equal(f.stored.showOriginal,true);});
+    check(label+" Show Original is editable and shows the saved choice once sends are watched",()=>{const f=fixture(native,true,540,true);try{const props=f.switchProps("showOriginal");assert.equal(props.disabled,false);assert.equal(props.value,true);props.onChange(false);assert.equal(f.stored.showOriginal,false);}finally{f.close();}});
     run("AI Learn remains enabled and editable",f=>{const props=f.switchProps("aiLearn");assert.equal(props.disabled,false);assert.equal(props.value,true);props.onChange(false);assert.equal(f.stored.aiLearn,false);});
     run("footer update status retains Appearance",f=>{f.scroll(f.end);assert.equal(f.selected,"look");f.footerClick();f.resizeFooter(28);assert.equal(f.selected,"look");});
     run("wrapped status text retains Appearance",f=>{f.scroll(f.end);f.resizeFooter(100);assert.equal(f.selected,"look");});
