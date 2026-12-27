@@ -23,8 +23,8 @@ import { keepWritersCase, sameMessage, splitCorrection, wordsOf } from "./learn"
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
-import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, modelOf, OTHER, readSlots, Slot, slotName } from "./slots";
-import { keysSettled, SAVED_ROUTE_CHANGED } from "./vault";
+import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, keyRef, keyRevision, modelOf, OTHER, readSlots, Slot, slotName } from "./slots";
+import { credentialTag, KEY_CHANGED, keysSettled, refreshKeys, SAVED_ROUTE_CHANGED, vaultIn, type Vault } from "./vault";
 
 /** The key and the model belong to the provider in use, not to the plugin. */
 
@@ -1741,7 +1741,7 @@ function remember(key: string, result: TranslationResult) {
 const endpointOf = (slot: Slot) => slot.provider === OTHER ? baseUrlOf(slot).replace(/\/+$/, "") : "";
 
 /** A provider change within a slot must not inherit another endpoint's quota. */
-const accountOf = (slot: Slot) => JSON.stringify([slot.id, slot.provider, endpointOf(slot)]);
+const accountOf = (slot: Slot, credential?: string) => JSON.stringify([slot.id, slot.provider, endpointOf(slot), credential ?? ""]);
 
 /** Ready providers in the order actually used; no credentials in the cache key. */
 const routesOf = (slots: Slot[]) => JSON.stringify(slots.map(slot => [slot.provider, modelOf(slot), endpointOf(slot)]));
@@ -1823,6 +1823,7 @@ interface Answer {
 /** What a person is told about an answer that is not a translation. */
 function refusal({ status, data, model, provider, retryMs }: Answer, name: string): Error {
     if (status === -1 && data === SAVED_ROUTE_CHANGED) return fail("error.noKey", { provider: name });
+    if (status === -1 && data === KEY_CHANGED) return fail("error.keyChanged", { provider: name });
     if (status === -1) return fail("error.network", { details: data });
     const verdict = keyVerdict(status, data);
     if (verdict === "bad") {
@@ -1939,6 +1940,8 @@ const MAX_WAIT_MS = 8_000;
 const BATCH_WAIT_MS = 60_000;
 
 interface Budget {
+    /** A new provider observation supersedes all earlier local reservations. */
+    epoch: symbol;
     limit: number;
     /** What was left at `at`; below zero while requests are on their way. */
     remaining: number;
@@ -1957,7 +1960,7 @@ function noteBudget(id: string, reported: TokenBudget | undefined) {
     // The provider gives the time until the budget is whole again, and it
     // fills back evenly. A full one says nothing about the pace: a minute's worth.
     const rate = remaining < limit && refillMs > 0 ? (limit - remaining) / refillMs : limit / 60_000;
-    budgets.set(id, { limit, remaining, rate, at: Date.now() });
+    budgets.set(id, { limit, remaining, rate, at: Date.now(), epoch: Symbol() });
 }
 
 const tokensFree = (budget: Budget) =>
@@ -2012,6 +2015,22 @@ const dayBlocks = new Map<string, number>();
 const dayBlockedFor = (account: string, model: string) =>
     Math.max(0, (dayBlocks.get(`${account}|${model}`) ?? 0) - Date.now());
 
+// Check only metadata, not the provider, when an old daily refusal would skip
+// the key holder. Coalesce concurrent checks and cap repeated blocked lookups.
+const blockedKeyChecks = new WeakMap<Vault, { at: number; pending?: Promise<void> }>();
+function refreshBlockedKeys(holder: Vault) {
+    const previous = blockedKeyChecks.get(holder);
+    if (previous?.pending) return previous.pending;
+    if (previous && Date.now() - previous.at < 1000) return Promise.resolve();
+    const next: { at: number; pending?: Promise<void> } = { at: Date.now() };
+    next.pending = refreshKeys().then(() => undefined, () => undefined).finally(() => {
+        next.pending = undefined;
+        next.at = Date.now();
+    });
+    blockedKeyChecks.set(holder, next);
+    return next.pending;
+}
+
 /** Prompt tokens the provider served from its cache, or nothing when it does not say. */
 function cachedTokens(data: string) {
     try {
@@ -2049,6 +2068,7 @@ function waitFor(id: string, model: string, cost: number) {
 function reserve(id: string, cost: number) {
     const budget = budgets.get(id);
     if (budget) budgets.set(id, { ...budget, remaining: tokensFree(budget) - cost, at: Date.now() });
+    return budget?.epoch;
 }
 
 /**
@@ -2093,19 +2113,19 @@ const PACE_UNKNOWN: Pace = { base: 1000, perChar: 1.5 };
 const paces = new Map<string, Pace>();
 
 /** Learnt by the slot and started from its provider: a slot made on the settings page has an id of its own. */
-const paceOf = (slot: Slot) => paces.get(accountOf(slot)) ?? PACE_START[slot.provider] ?? PACE_UNKNOWN;
+const paceOf = (slot: Slot, id: string) => paces.get(id) ?? PACE_START[slot.provider] ?? PACE_UNKNOWN;
 
-function notePace(slot: Slot, chars: number, ms: number) {
-    const pace = { ...paceOf(slot) };
+function notePace(slot: Slot, id: string, chars: number, ms: number) {
+    const pace = { ...paceOf(slot, id) };
 
     // A short message shows the fixed part, a long one what each character adds.
     if (chars < 400) pace.base += (Math.max(0, ms - pace.perChar * chars) - pace.base) / 2;
     else pace.perChar += (Math.max(0, (ms - pace.base) / chars) - pace.perChar) / 2;
 
-    paces.set(accountOf(slot), pace);
+    paces.set(id, pace);
 }
 
-const expectedMs = (slot: Slot, chars: number) => paceOf(slot).base + paceOf(slot).perChar * chars;
+const expectedMs = (slot: Slot, id: string, chars: number) => paceOf(slot, id).base + paceOf(slot, id).perChar * chars;
 
 /**
  * The slots one message, or one batch of them, is asked of, and the waits it
@@ -2125,32 +2145,75 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
     // A backup with no key or no model would only fail slower than not asking.
     const backups = slots.slice(1).filter(isReady);
     const routes = routesOf([first, ...backups]);
-    const firstAccount = accountOf(first);
+    const holder = vaultIn();
+    let checkedBlockedKeys = false;
+    // These are the credentials for this request, not the settings at the time
+    // an asynchronous provider response happens to arrive. Keep vault references
+    // bound to their revision at the key holder, even across a wait or IPC.
+    const credentials = new Map([first, ...backups].map(slot => {
+        const payload = keyPayload(slot);
+        const revision = keyRevision(slot);
+        return [slot, { payload, revision }] as const;
+    }));
+    let accounts: Promise<Map<Slot, string>> | undefined;
+    const quotaAccounts = () => accounts ??= Promise.all([...credentials].map(async ([slot, { payload, revision }]) =>
+        [slot, accountOf(slot, "apiKey" in payload ? await credentialTag(payload.apiKey, keyRef(slot)) : revision)] as const
+    )).then(entries => new Map(entries));
+
+    // The new credential is usable only under the original operation's
+    // exact slot position, provider, model and endpoint. Keep the old quota.
+    const rebindCredential = (slot: Slot, ids: Map<Slot, string>) => {
+        if (!holder || vaultIn() !== holder) return false;
+        const live = readSlots()[slots.findIndex(one => one.id === slot.id)];
+        const before = credentials.get(slot)!;
+        const revision = keyRevision(slot);
+        if (!("keyRef" in before.payload) || !before.revision || !live
+            || live.id !== slot.id || live.provider !== slot.provider || modelOf(live) !== modelOf(slot)
+            || endpointOf(live) !== endpointOf(slot) || !hasKey(slot)
+            || !revision || revision === before.revision) return false;
+        credentials.set(slot, { payload: before.payload, revision });
+        ids.set(slot, accountOf(slot, revision));
+        return true;
+    };
+    // Across the entire operation, not once per fallback slot.
+    let retriedKey = false;
 
     /** One request to one slot. Returns the raw answer, errors included. */
-    const callProvider = async (slot: Slot, system: string, roomy = false): Promise<Answer> => {
+    const callProvider = async (slot: Slot, id: string, system: string, roomy = false): Promise<Answer> => {
         if (signal?.aborted) throw new Error(CANCELLED);
 
-        const id = accountOf(slot);
+        const { payload, revision } = credentials.get(slot)!;
         // Empty where a vault holds the key: its answers come back with the key taken out.
         const key = keyOf(slot);
         const chosen = modelOf(slot);
         const chars = system.length + text.length;
 
-        reserve(id, estimateTokens(`${id}|${kind}`, chars));
+        const cost = estimateTokens(`${id}|${kind}`, chars);
+        const reservation = reserve(id, cost);
         const started = Date.now();
 
-        const { status, data: answered, budget, retryMs, route } = await Bridge.makeAiTranslateRequest(JSON.stringify({
-            provider: slot.provider, ...keyPayload(slot), model: chosen, baseUrl: baseUrlOf(slot),
+        const { status, data: answered, budget, retryMs, route, notSent } = await Bridge.makeAiTranslateRequest(JSON.stringify({
+            provider: slot.provider, ...payload, ...(revision ? { keyRevision: revision } : {}), model: chosen, baseUrl: baseUrlOf(slot),
             thinkingLevel: THINKING, system, text, roomy
-        }));
+        }), signal);
         const data = withoutKey(answered, key);
+
+        // A missing or asynchronously revealed key can prevent transport.
+        // Only refund a request that genuinely never reached transport, and
+        // only if a newer provider observation has not superseded this reservation.
+        if (status === -1 && notSent) {
+            if (reservation && budgets.get(id)?.epoch === reservation) refund(id, cost);
+            if (signal?.aborted) throw new Error(CANCELLED);
+            // Refresh metadata after holder-confirmed no-send. The first
+            // failed attempt remains accounted under the old credential.
+            if (answered === KEY_CHANGED) await refreshKeys().catch(() => undefined);
+        }
 
         noteBudget(id, budget);
         let billed = 0;
         let cached: number | undefined;
         if (status === 200) {
-            notePace(slot, text.length, Date.now() - started);
+            notePace(slot, id, text.length, Date.now() - started);
             billed = promptTokens(data);
             if (billed) billedPerChar.set(`${id}|${kind}`, billed / chars);
             cached = cachedTokens(data);
@@ -2187,6 +2250,19 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         // The request may have finished after the person gave up. Account for
         // actual provider usage, but never retry or remember that late answer.
         if (signal?.aborted) throw new Error(CANCELLED);
+        // A holder-confirmed pre-transport failure is the only safe retry.
+        // Never replay an ambiguous send, a changed route, or a blocked quota.
+        if (status === -1 && notSent && answered === KEY_CHANGED && !retriedKey) {
+            retriedKey = true;
+            const ids = await quotaAccounts();
+            if (signal?.aborted) throw new Error(CANCELLED);
+            if (rebindCredential(slot, ids)) {
+                const next = ids.get(slot)!;
+                const nextCost = estimateTokens(`${next}|${kind}`, chars);
+                if (waitFor(next, chosen, nextCost) === 0)
+                    return callProvider(slot, next, system, roomy);
+            }
+        }
         return { slot: slot.id, provider: slot.provider, model: chosen, status, data, retryMs };
     };
 
@@ -2212,7 +2288,22 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
     const raw = async (system: string, roomy = false, why = ""): Promise<string> => {
         if (why) record("info", kind, `asking again: ${why}`);
 
-        const cost = (slot: Slot) => estimateTokens(`${accountOf(slot)}|${kind}`, system.length + text.length);
+        const ids = await quotaAccounts();
+        const blockedSlots = [first, ...backups].filter(slot => {
+            const { payload, revision } = credentials.get(slot)!;
+            return "keyRef" in payload && !!revision && dayBlockedFor(ids.get(slot)!, modelOf(slot)) > 0;
+        });
+        if (!checkedBlockedKeys && holder && vaultIn() === holder && blockedSlots.length) {
+            checkedBlockedKeys = true;
+            await refreshBlockedKeys(holder);
+            if (signal?.aborted) throw new Error(CANCELLED);
+            // Adopt only a changed, identifiable credential for the same
+            // configured route. The previous account's refusal stays intact.
+            for (const slot of blockedSlots) rebindCredential(slot, ids);
+        }
+        const account = (slot: Slot) => ids.get(slot)!;
+        const firstAccount = () => account(first);
+        const cost = (slot: Slot) => estimateTokens(`${account(slot)}|${kind}`, system.length + text.length);
 
         // Each backup is asked at most once a message, however many ways the
         // first one can fail.
@@ -2222,10 +2313,10 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         const askBackups = async () => {
             for (const slot of backups) {
                 // A daily refusal blocks this route in the reserve list too.
-                if (tried.has(slot.id) || dayBlockedFor(accountOf(slot), modelOf(slot)) > 0) continue;
+                if (tried.has(slot.id) || dayBlockedFor(account(slot), modelOf(slot)) > 0) continue;
                 tried.add(slot.id);
 
-                const second = await callProvider(slot, system, roomy);
+                const second = await callProvider(slot, account(slot), system, roomy);
                 if (second.status === 200) return second;
             }
 
@@ -2236,9 +2327,9 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         // before the first slot, its wait included.
         const soonerBackup = (wait: number) => backups.find(slot =>
             !tried.has(slot.id)
-            && waitFor(accountOf(slot), modelOf(slot), cost(slot)) === 0
+            && waitFor(account(slot), modelOf(slot), cost(slot)) === 0
             && (waited + wait > patience
-                || expectedMs(slot, text.length) < wait + expectedMs(first, text.length)));
+                || expectedMs(slot, account(slot), text.length) < wait + expectedMs(first, firstAccount(), text.length)));
 
         let answer: Answer | undefined;
         /** The first slot's own answer, where a backup answered in its place. */
@@ -2246,34 +2337,34 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
 
         // Known to be short of tokens for this one: hand it over at once, or
         // wait for the budget, whichever ends sooner.
-        const wait = waitFor(firstAccount, model, cost(first));
+        const wait = waitFor(firstAccount(), model, cost(first));
         const sooner = wait > 0 ? soonerBackup(wait) : undefined;
         if (sooner) {
             tried.add(sooner.id);
-            const second = await callProvider(sooner, system, roomy);
+            const second = await callProvider(sooner, account(sooner), system, roomy);
             if (second.status === 200) answer = second;
         }
 
         // Used up for the day: the backups if there are any, and otherwise the
         // answer the provider would give, without asking it for it again.
-        const blocked = dayBlockedFor(firstAccount, model);
+        const blocked = dayBlockedFor(firstAccount(), model);
         if (!answer && blocked > 0) {
             answer = await askBackups();
             if (!answer) throw fail("error.dailyLimit", { provider: firstName, model, wait: humanWait(blocked) });
         }
 
         if (!answer) {
-            await waitOut(firstName, waitFor(firstAccount, model, cost(first)));
-            answer = await callProvider(first, system, roomy);
+            await waitOut(firstName, waitFor(firstAccount(), model, cost(first)));
+            answer = await callProvider(first, firstAccount(), system, roomy);
 
             // Refused for its budget after all: the estimate was off, or nothing
             // was known yet. The refusal says how long; the same choice again.
             // A daily limit is not waited out: the day block makes that wait
             // endless, and the backup takes over or the error says so.
             if (answer.status === 429) {
-                const again = Math.max(readLimit(answer.data, answer.retryMs).waitMs ?? 0, waitFor(firstAccount, model, cost(first)));
+                const again = Math.max(readLimit(answer.data, answer.retryMs).waitMs ?? 0, waitFor(firstAccount(), model, cost(first)));
                 if (!soonerBackup(again) && await waitOut(firstName, again))
-                    answer = await callProvider(first, system, roomy);
+                    answer = await callProvider(first, firstAccount(), system, roomy);
             }
 
             // A provider can refuse for reasons that have nothing to do with the
@@ -2294,12 +2385,12 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
         if (firstRefused) {
             const why = [first.provider, model, firstRefused.status,
                 firstRefused.status === 429 ? readLimit(firstRefused.data).scope : ""].join("|");
-            const said = passedOver.get(firstAccount) ?? new Set<string>();
+            const said = passedOver.get(firstAccount()) ?? new Set<string>();
             if (!said.has(why)) {
-                passedOver.set(firstAccount, said.add(why));
+                passedOver.set(firstAccount(), said.add(why));
                 notify(refusal(firstRefused, firstName), "message");
             }
-        } else if (answer.slot === first.id && answer.status === 200) passedOver.delete(firstAccount);
+        } else if (answer.slot === first.id && answer.status === 200) passedOver.delete(firstAccount());
 
         const { status, data, provider: usedProvider, slot: usedSlot } = answer;
         if (status !== 200) throw refusal(answer, slotName(slots.find(slot => slot.id === usedSlot) ?? first));

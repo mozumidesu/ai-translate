@@ -14,7 +14,7 @@
 import { newestBuild, userscriptUrl } from "./builds";
 import { currentLocale } from "./locales";
 import { pickNet } from "./net";
-import { listModels, postFeedback, sendChat } from "./providers";
+import { listModels, postFeedback, sendChat, type Result } from "./providers";
 import { Vault, vaultIn, withSavedKey } from "./vault";
 import { VERSION } from "./version";
 
@@ -112,9 +112,23 @@ export function nativeVault(): Vault | undefined {
 const revealed = (ref: string) => vaultIn()?.reveal?.(ref);
 
 export const Bridge = {
-    makeAiTranslateRequest(payload: string) {
-        const native = desktop().makeAiTranslateRequest;
-        return native ? native(payload) : withSavedKey(payload, revealed, p => sendChat(pickNet(), p));
+    async makeAiTranslateRequest(payload: string, stop?: AbortSignal): Promise<Result> {
+        const { makeAiTranslateRequest: native, stopAiTranslateRetries } = desktop();
+        if (!native) return withSavedKey(payload, revealed, p => sendChat(pickNet(), p, stop));
+        // An older desktop process has no stop export; keep that path compatible.
+        if (!stop || !stopAiTranslateRetries || !globalThis.crypto?.randomUUID) return native(payload);
+        if (stop.aborted) return { status: -1, data: "cancelled before provider request", notSent: true };
+        const id = globalThis.crypto.randomUUID();
+        const cancel = () => {
+            // A failed IPC cancellation must not surface an unhandled rejection.
+            try { void stopAiTranslateRetries(id).catch(() => { }); } catch { }
+        };
+        stop.addEventListener("abort", cancel, { once: true });
+        try {
+            return await native(payload, id);
+        } finally {
+            stop.removeEventListener("abort", cancel);
+        }
     },
 
     listAiModels(payload: string) {

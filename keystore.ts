@@ -17,22 +17,53 @@ import * as DataStore from "@api/DataStore";
 import { nativeVault, onDesktop } from "./core/bridge";
 import { record } from "./core/log";
 import { moveKeysToVault } from "./core/slots";
-import { hintOf, KeyState, protection, refreshKeys, savable, settlingKeys, StoredKey, useVault, Vault } from "./core/vault";
+import { credentialTag, hintOf, KeyState, protection, refreshKeys, savable, settlingKeys, StoredKey, useVault, Vault } from "./core/vault";
 
 /** A database of its own, opened only in a browser: on the desktop there is nothing to put in it. */
 let store: DataStore.UseStore | undefined;
 const keyStore = () => (store ??= DataStore.createStore("AITranslateKeys", "keys"));
 const KEYS = "keys";
 
+const keyRecord = (all: Record<string, StoredKey> | undefined): Record<string, StoredKey> =>
+    all && typeof all === "object" ? all : {};
+
 async function stored(): Promise<Record<string, StoredKey>> {
-    const all = await DataStore.get<Record<string, StoredKey>>(KEYS, keyStore());
-    return all && typeof all === "object" ? all : {};
+    return keyRecord(await DataStore.get<Record<string, StoredKey>>(KEYS, keyStore()));
 }
 
-function stateOf(all: Record<string, StoredKey>): KeyState {
+/** The read and the write must share one IndexedDB transaction. A queue in
+ * this window cannot protect the same record from another browser tab.
+ * Keep hashing outside the transaction: IndexedDB's updater is synchronous. */
+async function changeStored(change: (all: Record<string, StoredKey>) => void): Promise<KeyState> {
+    let snapshot: Record<string, StoredKey> = {};
+    await keyStore()("readwrite", store => new Promise<void>((resolve, reject) => {
+        const tx = store.transaction;
+        // Observe the transaction before issuing the read. Vencord's update()
+        // only installs transaction handlers after get.onsuccess, leaving a
+        // read failure or early abort pending forever.
+        tx.addEventListener("complete", () => resolve(), { once: true });
+        tx.addEventListener("abort", () => reject(tx.error ?? new Error("key storage transaction aborted")), { once: true });
+        tx.addEventListener("error", () => reject(tx.error ?? new Error("key storage transaction failed")), { once: true });
+        const request = store.get(KEYS);
+        request.onsuccess = () => {
+            try {
+                snapshot = { ...keyRecord(request.result) };
+                change(snapshot);
+                store.put(snapshot, KEYS);
+            } catch (e) {
+                // Inactive/failed transactions may reject abort itself.
+                try { tx.abort(); } catch { }
+                reject(e);
+            }
+        };
+    }));
+    return stateOf(snapshot);
+}
+
+async function stateOf(all: Record<string, StoredKey>): Promise<KeyState> {
     const keys: KeyState["keys"] = {};
     for (const [ref, { provider, baseUrl, key }] of Object.entries(all))
-        keys[ref] = { provider, baseUrl, hint: hintOf(key) };
+        keys[ref] = { provider, baseUrl, hint: hintOf(key), credential: await credentialTag(key, ref) };
 
     return { keys, protection: "browser" };
 }
@@ -41,21 +72,18 @@ const browserVault: Vault = {
     list: async () => stateOf(await stored()),
 
     async save(ref, provider, key, baseUrl) {
-        const all = await stored();
         const saved = savable(ref, provider, key, baseUrl);
-        if (saved) {
-            all[ref] = saved;
-            await DataStore.set(KEYS, all, keyStore());
-        }
-        return stateOf(all);
+        if (!saved) return stateOf(await stored());
+        return changeStored(all => { all[ref] = saved; });
     },
 
     async forget(refs) {
-        const all = await stored();
-        const gone = refs.filter(ref => Object.prototype.hasOwnProperty.call(all, ref));
-        for (const ref of gone) delete all[ref];
-        if (gone.length) await DataStore.set(KEYS, all, keyStore());
-        return stateOf(all);
+        if (!refs.length) return stateOf(await stored());
+        return changeStored(all => {
+            for (const ref of refs) {
+                if (Object.prototype.hasOwnProperty.call(all, ref)) delete all[ref];
+            }
+        });
     },
 
     async reveal(ref) {

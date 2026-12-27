@@ -21,9 +21,9 @@ import { join } from "path";
 import { channelRoot } from "./core/builds";
 import { failureOf, Net, netOf } from "./core/net";
 import { tIn } from "./core/locales";
-import { listModels, postFeedback, sendChat } from "./core/providers";
+import { listModels, postFeedback, sendChat, type Result } from "./core/providers";
 import { providerName } from "./core/slots";
-import { hintOf, KeyState, Protection, savable, StoredKey, withSavedKey } from "./core/vault";
+import { credentialTag, hintOf, KeyState, Protection, savable, StoredKey, withSavedKey } from "./core/vault";
 import { VERSION } from "./core/version";
 
 type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
@@ -182,10 +182,10 @@ function writeKeys() {
 }
 
 /** What the renderer may know: each key's provider, address and last four characters. */
-function keyState(): KeyState {
+async function keyState(): Promise<KeyState> {
     const listed: KeyState["keys"] = {};
     for (const [ref, { provider, baseUrl, key }] of Object.entries(readKeys()))
-        listed[ref] = { provider, baseUrl, hint: hintOf(key) };
+        listed[ref] = { provider, baseUrl, hint: hintOf(key), credential: await credentialTag(key, ref) };
 
     return { keys: listed, protection: protection() };
 }
@@ -260,8 +260,33 @@ export async function showAiTranslateKey(event: IpcMainInvokeEvent, ref: string,
     }
 }
 
-export async function makeAiTranslateRequest(_: IpcMainInvokeEvent, payload: string) {
-    return withSavedKey(payload, savedKey, p => sendChat(net, p));
+// IDs are scoped to the invoking renderer, so one client's cancellation cannot
+// stop a request in another window. Only live requests are kept; unknown IDs
+// are harmless and the table is cleaned after each request settles.
+const requests = new Map<number, Map<string, AbortController>>();
+const isRequestId = (id: unknown): id is string => typeof id === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
+
+export async function makeAiTranslateRequest(event: IpcMainInvokeEvent, payload: string, id?: string): Promise<Result> {
+    const sender = event.sender?.id;
+    if (!isRequestId(id) || sender === undefined) return withSavedKey(payload, savedKey, p => sendChat(net, p));
+    const active = requests.get(sender) ?? new Map<string, AbortController>();
+    requests.set(sender, active);
+    // Never replace a live request's cancellation handle.
+    if (active.has(id)) return { status: -1, data: "duplicate request id" };
+    const stop = new AbortController();
+    active.set(id, stop);
+    try {
+        return await withSavedKey(payload, savedKey, p => sendChat(net, p, stop.signal));
+    } finally {
+        active.delete(id);
+        if (!active.size) requests.delete(sender);
+    }
+}
+
+/** Do not abort the current fetch: let its response account for provider usage. */
+export async function stopAiTranslateRetries(event: IpcMainInvokeEvent, id: string) {
+    const sender = event.sender?.id;
+    if (isRequestId(id) && sender !== undefined) requests.get(sender)?.get(id)?.abort();
 }
 
 /** Model ids a provider currently offers, so nobody has to type one by hand. */

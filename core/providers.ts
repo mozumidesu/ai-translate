@@ -93,11 +93,10 @@ export const notAnApiKey = (provider: string, status: number, data: string) =>
 const mayPassAgain = (status: number, data: string) =>
     status === 403 && !/api.?key|unauthori[sz]|invalid.?auth/i.test(data) && !REGION.test(data);
 
-async function againAfter403<R extends { status: number; data: string; }>(send: () => Promise<R>, first: R) {
+async function againAfter403<R extends { status: number; data: string; }>(send: () => Promise<R>, first: R, stop?: AbortSignal) {
     let result = first;
     for (const delay of [800, 2000]) {
-        if (!mayPassAgain(result.status, result.data)) break;
-        await sleep(delay);
+        if (!mayPassAgain(result.status, result.data) || !await retryPause(delay, stop) || stop?.aborted) break;
         result = await send();
     }
     return result;
@@ -205,6 +204,8 @@ export interface Result {
     retryMs?: number;
     /** Which way it went, when it failed and the host can tell. */
     route?: string;
+    /** The transport did not start because cancellation was already known. */
+    notSent?: true;
 }
 
 /** "14.43s", "1m26.4s", "500ms": the way these headers, and the refusals, write a duration. */
@@ -257,7 +258,18 @@ const isTransient = (result: Result) =>
     TRANSIENT_STATUSES.has(result.status)
     || (result.status === 429 && /"code"\s*:\s*"?1305\b/.test(result.data));
 
-const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+// Stop only new requests. A reply already in flight must still contribute its budget.
+const retryPause = (ms: number, stop?: AbortSignal) => new Promise<boolean>(resolve => {
+    if (stop?.aborted) return resolve(false);
+    const finish = (retry: boolean) => {
+        clearTimeout(timer);
+        stop?.removeEventListener("abort", cancel);
+        resolve(retry);
+    };
+    const cancel = () => finish(false);
+    const timer = setTimeout(() => finish(true), ms);
+    stop?.addEventListener("abort", cancel, { once: true });
+});
 
 /**
  * Newer models take only their own temperature and answer the plugin's 0.2
@@ -274,19 +286,19 @@ const withoutTemperature = (body: any) => {
     delete body.generationConfig?.temperature;
 };
 
-async function sendWithRetry(send: (payload: any) => Promise<Result>, body: any): Promise<Result> {
+async function sendWithRetry(send: (payload: any) => Promise<Result>, body: any, stop?: AbortSignal): Promise<Result> {
+    if (stop?.aborted) return { status: -1, data: "cancelled before provider request" };
     let result = await send(body);
 
     for (const delay of RETRY_DELAYS_MS) {
-        if (!isTransient(result)) break;
-        await sleep(delay);
+        if (!isTransient(result) || !await retryPause(delay, stop) || stop?.aborted) break;
         result = await send(body);
     }
 
     return result;
 }
 
-export async function sendChat(net: Net, payload: string): Promise<Result> {
+export async function sendChat(net: Net, payload: string, stop?: AbortSignal): Promise<Result> {
     const { provider, apiKey: typed, model, baseUrl, system, text, thinkingLevel, roomy }: Req = JSON.parse(payload);
     const apiKey = cleanKey(typed);
 
@@ -403,22 +415,24 @@ export async function sendChat(net: Net, payload: string): Promise<Result> {
         };
     };
 
-    let result = await againAfter403(() => send(body), await sendWithRetry(send, body));
+    // This marker is only set before the first transport, never before a retry.
+    if (stop?.aborted) return { status: -1, data: "cancelled before provider request", notSent: true };
+    let result = await againAfter403(() => send(body), await sendWithRetry(send, body, stop), stop);
 
     // Some models reject the reasoning settings outright.
-    if (result.status === 400 && /thinking|reasoning/i.test(result.data)) {
+    if (!stop?.aborted && result.status === 400 && /thinking|reasoning/i.test(result.data)) {
         delete body.generationConfig?.thinkingConfig;
         delete body.reasoning_effort;
         delete body.include_reasoning;
         delete body.thinking;
-        result = await sendWithRetry(send, body);
+        result = await sendWithRetry(send, body, stop);
     }
 
     // And newer ones the temperature, which they would rather choose themselves.
-    if (result.status === 400 && /temperature/i.test(result.data) && temperatureOf(body) !== undefined) {
+    if (!stop?.aborted && result.status === 400 && /temperature/i.test(result.data) && temperatureOf(body) !== undefined) {
         ownTemperature.add(sampled);
         withoutTemperature(body);
-        result = await sendWithRetry(send, body);
+        result = await sendWithRetry(send, body, stop);
     }
 
     return result;

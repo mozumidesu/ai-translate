@@ -101,6 +101,9 @@ export const keyRef = (slot: Slot) => `${slot.id}:${slot.provider}`;
 
 const savedFor = (slot: Slot) => knownKeys()[keyRef(slot)];
 
+/** The opaque, process-local tag known for a vault key, not its display hint. */
+export const keyRevision = (slot: Slot) => vaultIn() ? savedFor(slot)?.credential : undefined;
+
 /**
  * Whether the slot has a key for its provider. In a vault, Other's key counts
  * only for an address on the server it was saved with, since that is the only

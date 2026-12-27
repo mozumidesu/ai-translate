@@ -279,12 +279,20 @@ if (fail) process.exit(1);
 // above. The existing CI bare-core check covers both suites.
 for (const [suite, ...args] of [
     ["./provider-routes.mjs"], ["./discord-cancel.mjs"], ["./discord-cancel.mjs", "--native"],
-    ["./key-init-settings.mjs"], ["./backup-quota.mjs"], ["./backup-quota.mjs", "--native"]
+    ["./key-init-settings.mjs"], ["./backup-quota.mjs"], ["./backup-quota.mjs", "--native"],
+    ["./stop-retries.mjs"], ["./stop-refund.mjs"], ["./key-rotation.mjs"]
 ]) {
     const result = await new Promise(resolve => {
         const child = spawn(process.execPath, [fileURLToPath(new URL(suite, import.meta.url)), ...args], { stdio: "inherit" });
-        child.on("error", () => resolve(1));
-        child.on("exit", code => resolve(code ?? 1));
+        // A broken retry loop must fail CI with the suite name, not hang
+        // until the workflow-wide timeout. Other suites retain their timing.
+        const timer = suite === "./key-rotation.mjs" ? setTimeout(() => {
+            console.error(`FAIL ${suite}: exceeded 60 s`);
+            child.kill("SIGKILL");
+            resolve(1);
+        }, 60_000) : undefined;
+        child.on("error", () => { clearTimeout(timer); resolve(1); });
+        child.on("exit", code => { clearTimeout(timer); resolve(code ?? 1); });
     });
     if (result) process.exit(1);
 }

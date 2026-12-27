@@ -23,6 +23,8 @@ export interface KeyInfo {
     baseUrl: string;
     /** The key's last four characters, or nothing for one too short to spare them. */
     hint: string;
+    /** A process-local, opaque discriminator for quota bookkeeping, never the key. */
+    credential?: string;
 }
 
 export type KeyList = Record<string, KeyInfo>;
@@ -68,6 +70,11 @@ export interface Vault {
 let vault: Vault | undefined;
 let state: KeyState = { keys: {}, protection: "none" };
 let settled: Promise<unknown> = Promise.resolve();
+// A vault's metadata is now computed asynchronously. Apply reads and writes
+// in the order they were requested, so a late old list cannot restore an old
+// revision after a newer save. Switching vaults starts a separate queue.
+let vaultEpoch = 0;
+let stateQueue: Promise<unknown> = Promise.resolve();
 
 /**
  * The host's setting up of its vault, moving keys in included. A translation
@@ -83,6 +90,8 @@ export const keysSettled = () => settled;
 /** A host with somewhere better than the settings says so here; undefined puts the keys back in the slots. */
 export const useVault = (chosen: Vault | undefined) => {
     vault = chosen;
+    vaultEpoch++;
+    stateQueue = Promise.resolve();
     state = { keys: {}, protection: "none" };
 };
 
@@ -90,19 +99,27 @@ export const vaultIn = () => vault;
 export const knownKeys = () => state.keys;
 export const protection = () => state.protection;
 
-export async function refreshKeys() {
-    if (vault) state = await vault.list();
-    return state;
+async function updateKeyState(work: (selected: Vault) => Promise<KeyState>) {
+    const selected = vault;
+    const epoch = vaultEpoch;
+    if (!selected) return state;
+    const pending = stateQueue.then(async () => {
+        if (epoch !== vaultEpoch) return state;
+        const next = await work(selected);
+        if (epoch === vaultEpoch) state = next;
+        return state;
+    });
+    stateQueue = pending.catch(() => undefined);
+    return pending;
 }
 
-export async function saveKey(ref: string, provider: string, key: string, baseUrl: string) {
-    if (vault) state = await vault.save(ref, provider, key, baseUrl);
-    return state;
-}
+export const refreshKeys = () => updateKeyState(selected => selected.list());
+
+export const saveKey = (ref: string, provider: string, key: string, baseUrl: string) =>
+    updateKeyState(selected => selected.save(ref, provider, key, baseUrl));
 
 export async function forgetKeys(refs: string[]) {
-    if (vault && refs.length) state = await vault.forget(refs);
-    return state;
+    return refs.length ? updateKeyState(selected => selected.forget(refs)) : state;
 }
 
 /** A saved key to show in the field, if its holder will hand it over. */
@@ -110,6 +127,23 @@ export async function shownKey(ref: string): Promise<string | undefined> {
     if (!vault) return undefined;
     if (vault.show) return vault.show(ref);
     return (await vault.reveal?.(ref))?.key;
+}
+
+// Only the key holder computes this. A non-extractable, session-only HMAC key
+// makes the same credential recognizable without exposing a reusable hash.
+// Quotas are in memory too: no credential tag or HMAC key needs to be saved.
+let credentialSecret: Promise<CryptoKey> | undefined;
+export async function credentialTag(key: string, ref: string): Promise<string | undefined> {
+    if (!key) return undefined;
+    try {
+        const subtle = globalThis.crypto.subtle;
+        credentialSecret ??= subtle.generateKey({ name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+        const bytes = new Uint8Array(await subtle.sign("HMAC", await credentialSecret, new TextEncoder().encode(JSON.stringify([ref, key]))));
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    } catch {
+        // Older hosts without Web Crypto still retain the conservative slot quota.
+        return undefined;
+    }
 }
 
 /** Enough to tell two keys apart on screen, and no more. */
@@ -152,6 +186,8 @@ export function savable(ref: unknown, provider: unknown, key: unknown, baseUrl: 
 /** What a request that names a key nobody has answers, without going anywhere. */
 export const NO_SAVED_KEY = "no key is saved for this slot";
 export const SAVED_ROUTE_CHANGED = "saved API key belongs to a different server; refresh provider settings";
+/** The saved credential changed after the caller took its quota snapshot. */
+export const KEY_CHANGED = "saved API key changed before request";
 
 /**
  * Sends a request that names its key by reference, with the key put in. The
@@ -178,14 +214,17 @@ export async function withSavedKey<R extends { status: number; data: string; }>(
 
     const saved = await lookup(request.keyRef);
     // Shaped for both callers: a chat reads status and data, a model list its models too.
-    if (!saved) return { status: -1, data: NO_SAVED_KEY, models: [] } as unknown as R;
+    if (!saved) return { status: -1, data: NO_SAVED_KEY, models: [], notSent: true } as unknown as R;
 
-    const { keyRef: _, ...rest } = request;
+    const { keyRef: _, keyRevision: _revision, ...rest } = request;
     // The fresh vault might have been changed in another window since
     // the caller read its metadata. Never send translation text to a
     // different server than the Other route selected by the caller.
     if (saved.provider === "openai" && (rest.provider !== "openai" || !sameOrigin(saved.baseUrl, String(rest.baseUrl ?? ""))))
         return { status: -1, data: SAVED_ROUTE_CHANGED, models: [], notSent: true } as unknown as R;
+    // A changed route is never eligible for a credential-only retry.
+    if (typeof request.keyRevision === "string" && request.keyRevision !== await credentialTag(saved.key, request.keyRef))
+        return { status: -1, data: KEY_CHANGED, models: [], notSent: true } as unknown as R;
     const baseUrl = saved.provider === "openai" ? cleanAddress(rest.baseUrl) : saved.baseUrl;
 
     const answer = await send(JSON.stringify({ ...rest, provider: saved.provider, baseUrl, apiKey: saved.key }));

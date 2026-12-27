@@ -67,8 +67,9 @@ await esbuild.build({
             + `export { asText, clear } from "./core/log";\n`
             + `export { useNet } from "./core/net";\n`
             + `export { Bridge, nativeVault } from "./core/bridge";\n`
-            + `export { hasKey, keyHint, keyPayload, keyToShow, moveKeysToVault, pruneKeys, readSlots, storeKey, writeSlots } from "./core/slots";\n`
-            + `export { knownKeys, refreshKeys, useVault } from "./core/vault";\n`,
+            + `export { dropKey, hasKey, keyHint, keyPayload, keyToShow, moveKeysToVault, pruneKeys, readSlots, storeKey, writeSlots } from "./core/slots";\n`
+            + `export { knownKeys, refreshKeys, useVault, SAVED_ROUTE_CHANGED } from "./core/vault";\n`
+            + `export { setUpKeys } from "./keystore";\n`,
         resolveDir: plugin,
         loader: "ts"
     },
@@ -76,7 +77,64 @@ await esbuild.build({
     format: "esm",
     platform: "node",
     outfile: join(out, "core.mjs"),
-    logLevel: "error"
+    logLevel: "error",
+    plugins: [{
+        name: "test-datastore",
+        setup(build) {
+            build.onResolve({ filter: /^@api\/DataStore$/ }, () => ({ path: "datastore", namespace: "test" }));
+            build.onLoad({ filter: /.*/, namespace: "test" }, () => ({
+                contents: `
+                    const data = new Map();
+                    export const createStore = () => async (_mode, callback) => {
+                        const transaction = new EventTarget();
+                        let aborted = false;
+                        transaction.abort = () => {
+                            aborted = true;
+                            transaction.dispatchEvent(new Event("abort"));
+                        };
+                        const store = {
+                            transaction,
+                            get(key) {
+                                const request = {};
+                                queueMicrotask(() => {
+                                    if (aborted) return;
+                                    otherTabCommits(key);
+                                    request.result = structuredClone(data.get(key));
+                                    request.onsuccess?.();
+                                });
+                                return request;
+                            },
+                            put(value, key) {
+                                queueMicrotask(() => {
+                                    if (aborted) return;
+                                    data.set(key, structuredClone(value));
+                                    transaction.dispatchEvent(new Event("complete"));
+                                });
+                            }
+                        };
+                        return callback(store);
+                    };
+                    export const get = async key => structuredClone(data.get(key));
+                    // A fixture for another tab committing just before this
+                    // one acquires its next read/write transaction.
+                    const otherTabCommits = key => {
+                        const change = globalThis.beforeDataStoreWrite;
+                        if (!change) return;
+                        delete globalThis.beforeDataStoreWrite;
+                        data.set(key, structuredClone(change(structuredClone(data.get(key)))));
+                    };
+                    export const set = async (key, value) => {
+                        otherTabCommits(key);
+                        data.set(key, structuredClone(value));
+                    };
+                    export const update = async (key, updater) => {
+                        otherTabCommits(key);
+                        data.set(key, structuredClone(updater(structuredClone(data.get(key)))));
+                    };
+                `
+            }));
+        }
+    }]
 });
 
 await esbuild.build({
@@ -746,7 +804,16 @@ for (const sameKey of [true,false]) {
     await core.storeKey(a, routeKey);
     core.writeSlots([a]);
     check("stale route metadata ready "+id, core.hasKey(a));
+    const cachedRevision = core.knownKeys()[id+":openai"]?.credential;
+    check("stale route metadata has revision "+id, !!cachedRevision);
     await native.saveAiTranslateKey({}, id+":openai","openai",sameKey?routeKey:differentKey,routeC);
+    const held = await native.makeAiTranslateRequest({},JSON.stringify({
+        provider:"openai",keyRef:id+":openai",keyRevision:cachedRevision,
+        baseUrl:routeA,model:"qa-model",system:"fixture",text:"fixture"
+    }));
+    check("changed origin takes priority over credential-only retry "+id,
+        held.status===-1 && held.notSent===true && held.data===core.SAVED_ROUTE_CHANGED
+        && viaSession.length===0 && viaNode.length===0,held);
     sessionAnswers = completionAt;
     const failed = await core.translate("received","new stale native translation "+id).then(()=>false,()=>true);
     check("stale native renderer cannot send translation to another origin "+id, failed && viaSession.length===0 && viaNode.length===0, viaSession.map(x=>x.url));
@@ -777,6 +844,47 @@ for (const sameKey of [true,false]) {
     check("stale primary fails closed and uses exactly the configured backup",!!recovered && viaSession.length===1 && viaSession[0].url.startsWith("https://api.groq.com/"),viaSession.map(x=>x.url));
 }
 
+// --- credential rotation through the actual native vault and renderer bridge ---
+reset();
+core.clear();
+const rotationAddress = "https://rotation.invalid/v1";
+const rotationSlot = { id: "rotation", provider: "openai", keys: {}, models: { openai: "qa-model" }, baseUrls: { openai: rotationAddress } };
+const oldKey = "fixture-native-old-same-hint", newKey = "fixture-native-new-same-hint";
+const rotationRef = "rotation:openai";
+const dailyLimit = () => answer(429, JSON.stringify({ error: { message: "requests per day RPD. Please try again in 10m" } }));
+await core.storeKey(rotationSlot, oldKey);
+core.writeSlots([rotationSlot]);
+const firstRevision = core.knownKeys()[rotationRef]?.credential;
+check("native vault supplies an opaque nonempty revision, not the credential", !!firstRevision && firstRevision !== oldKey && !firstRevision.includes(oldKey.slice(-4)));
+let releaseOld;
+sessionAnswers = () => new Promise(resolve => { releaseOld = () => resolve(dailyLimit()); });
+const pendingOld = core.translate("received", "old saved credential remains pending").then(() => false, () => true);
+for (let i=0; i<100 && !releaseOld; i++) await new Promise(resolve => setTimeout(resolve,5));
+check("old saved credential was actually sent", typeof releaseOld === "function" && viaSession[0]?.init.headers.Authorization === "Bearer " + oldKey);
+if (releaseOld) {
+    await core.storeKey(rotationSlot, newKey);
+    const secondRevision = core.knownKeys()[rotationRef]?.credential;
+    check("different native keys with equal hints have unequal opaque revisions", !!secondRevision && firstRevision !== secondRevision && oldKey.slice(-4) === newKey.slice(-4));
+    sessionAnswers = url => completionAt(url);
+    const beforeLate = await core.translate("received", "rotated native credential before old refusal").catch(() => undefined);
+    check("replacement key is sent before old response", !!beforeLate?.text && viaSession.at(-1)?.init.headers.Authorization === "Bearer " + newKey);
+    releaseOld();
+    check("old daily refusal completes the old call only", await pendingOld);
+    const afterLate = await core.translate("received", "rotated native credential after old refusal").catch(() => undefined);
+    check("late 429 did not block replacement credential", !!afterLate?.text && viaSession.at(-1)?.init.headers.Authorization === "Bearer " + newKey && viaSession.length === 3);
+    const staleCount = viaSession.length;
+    const stale = await native.makeAiTranslateRequest({}, JSON.stringify({
+        provider: "openai", keyRef: rotationRef, keyRevision: firstRevision,
+        baseUrl: rotationAddress, model: "qa-model", system: "synthetic", text: "synthetic"
+    }));
+    check("a stale reference cannot dispatch with the replacement key", stale.status === -1 && viaSession.length === staleCount);
+    await core.storeKey(rotationSlot, " " + newKey + " ");
+    check("saving the exact same cleaned native key preserves its revision", core.knownKeys()[rotationRef]?.credential === secondRevision);
+    await core.storeKey(rotationSlot, oldKey);
+    check("returning to the previous native credential restores its same revision", core.knownKeys()[rotationRef]?.credential === firstRevision);
+    const oldBlocked = await core.translate("received", "return to old daily-blocked credential").then(() => false, () => true);
+    check("returning to the old credential keeps its known daily limit", oldBlocked && viaSession.length === staleCount);
+}
 
 // --- a browser: no main process, the key held on this side ---
 
@@ -796,9 +904,157 @@ check("in a browser the key is put in on this side, for its own provider only",
     browserSent?.url === "https://api.groq.com/openai/v1/models" && browserSent?.headers.Authorization === `Bearer ${GROQ}`, browserSent);
 check("and taken out of what comes back", noKeyIn(inBrowser), inBrowser);
 check("in a browser the eye shows the key at once", await core.keyToShow({ id: "a1", provider: "groq", keys: {}, models: {} }) === GROQ);
+// The shipped browser build's real keystore, with an in-memory DataStore fixture.
+core.useVault(undefined);
+core.writeSlots([{ id: "browser-rotation", provider: "openai", keys: {}, models: { openai: "qa-model" },
+    baseUrls: { openai: "https://browser-rotation.invalid/v1" } }]);
+await core.setUpKeys();
+const [browserSlot] = core.readSlots();
+const browserRef = "browser-rotation:openai";
+const browserA = "fixture-browser-old-same-hint", browserB = "fixture-browser-new-same-hint";
+await core.storeKey(browserSlot, browserA);
+const browserRevisionA = core.knownKeys()[browserRef]?.credential;
+let browserCalls = [];
+let releaseBrowser;
+const startedBrowser = new Promise(resolve => {
+    core.useNet(async req => {
+        browserCalls.push(req.headers.Authorization);
+        resolve();
+        return new Promise(r => { releaseBrowser = () => r({ status: 429, data: JSON.stringify({error:{message:"requests per day RPD; Please try again in 10m"}}), header: () => null }); });
+    });
+});
+const browserPending = core.translate("received", "browser old pending quota").then(() => false, () => true);
+await startedBrowser;
+await core.storeKey(browserSlot, browserB);
+const browserRevisionB = core.knownKeys()[browserRef]?.credential;
+check("browser keystore distinguishes different saved keys with equal hints", !!browserRevisionA && !!browserRevisionB && browserRevisionA !== browserRevisionB);
+core.useNet(async req => {
+    browserCalls.push(req.headers.Authorization);
+    return { status: 200, data: JSON.stringify({choices:[{message:{content:"[en] тестовый перевод"},finish_reason:"stop"}]}), header: () => null };
+});
+const browserNew = await core.translate("received", "browser new before old refusal").catch(() => undefined);
+check("browser replacement key is dispatched while previous call is pending", !!browserNew?.text && browserCalls.at(-1) === "Bearer " + browserB);
+releaseBrowser();
+check("browser old daily refusal returns only to the old call", await browserPending);
+const browserAfter = await core.translate("received", "browser new after old refusal").catch(() => undefined);
+check("browser late 429 cannot block replacement credential", !!browserAfter?.text && browserCalls.length === 3 && browserCalls.at(-1) === "Bearer " + browserB);
+const browserStale = await core.Bridge.makeAiTranslateRequest(JSON.stringify({ provider: "openai", keyRef: browserRef,
+    keyRevision: browserRevisionA, baseUrl: browserSlot.baseUrls.openai, model: "qa-model", system: "synthetic", text: "synthetic" }));
+check("browser stale revision cannot dispatch a replacement key", browserStale.status === -1 && browserCalls.length === 3);
+await core.storeKey(browserSlot, " " + browserB + " ");
+check("browser re-saving exact same key retains revision", core.knownKeys()[browserRef]?.credential === browserRevisionB);
+await core.storeKey(browserSlot, browserA);
+check("browser returning to prior key keeps its prior revision", core.knownKeys()[browserRef]?.credential === browserRevisionA);
+const browserOldBlocked = await core.translate("received", "browser returning to old daily-blocked credential").then(() => false, () => true);
+check("browser returning to blocked credential preserves day-block", browserOldBlocked && browserCalls.length === 3);
+
+
+// Another tab has its own queue. Simulate its transaction committing before
+// our next write. A read+set would overwrite an unrelated saved credential
+// and could resurrect a forgotten one.
+const externalSlot = { id: "external-tab", provider: "openai", keys: {}, models: { openai: "qa-model" },
+    baseUrls: { openai: "https://external-tab.invalid/v1" } };
+const externalRef = "external-tab:openai", externalKey = "fixture-another-tab-credential";
+globalThis.beforeDataStoreWrite = all => ({ ...all, [externalRef]: {
+    provider: externalSlot.provider, baseUrl: externalSlot.baseUrls.openai, key: externalKey
+} });
+await core.storeKey(browserSlot, browserB);
+await core.refreshKeys();
+check("a browser key save preserves another tab's just committed save",
+    await core.keyToShow(externalSlot) === externalKey && await core.keyToShow(browserSlot) === browserB);
+
+await core.storeKey(externalSlot, externalKey);
+globalThis.beforeDataStoreWrite = all => {
+    delete all[externalRef];
+    return all;
+};
+await core.dropKey(browserSlot);
+await core.refreshKeys();
+check("a browser forget cannot resurrect a credential forgotten in another tab",
+    !core.knownKeys()[browserRef] && !core.knownKeys()[externalRef]);
+
+// An async vault can be slow to return the metadata of an old save. A
+// subsequent save must not race it and later lose the newer revision.
+let releaseSlow, slowStarted;
+const slowReady = new Promise(resolve => { slowStarted = resolve; });
+const savedOrder = [];
+let lastFixture = { keys: {}, protection: "browser" };
+core.useVault({
+    list: async () => lastFixture,
+    save: async (ref, provider, key, baseUrl) => {
+        savedOrder.push(key);
+        if (key === browserA) {
+            slowStarted();
+            await new Promise(resolve => { releaseSlow = resolve; });
+        }
+        lastFixture = { keys: { [ref]: { provider, baseUrl, hint: key.slice(-4), credential: key === browserA ? "opaque-old" : "opaque-new" } }, protection: "browser" };
+        return lastFixture;
+    },
+    forget: async () => lastFixture
+});
+const slowSave = core.storeKey(browserSlot, browserA);
+await slowReady;
+const newerSave = core.storeKey(browserSlot, browserB);
+await new Promise(resolve => setTimeout(resolve, 5));
+check("another save waits for the earlier asynchronous metadata operation", savedOrder.length === 1);
+releaseSlow();
+await Promise.all([slowSave,newerSave]);
+check("late old metadata does not overwrite the newer saved revision", savedOrder.length === 2 && core.knownKeys()[browserRef]?.credential === "opaque-new");
+
 core.useNet(undefined);
 core.useVault(undefined);
 check("and with no store at all, the key the slot holds", await core.keyToShow({ id: "a1", provider: "groq", keys: { groq: ` ${GROQ}` }, models: {} }) === GROQ);
+
+// --- cancellation is scoped to the live IPC sender and only stops new retries ---
+{
+electronWith();reset();native = loadNative();
+const senderA = { sender: { id: 101 } }, senderB = { sender: { id: 102 } };
+const idA = "12345678-1234-1234-1234-123456789abc";
+const idB = "12345678-1234-1234-1234-123456789abd";
+const budgetHeaders = {"x-ratelimit-limit-tokens":"1000","x-ratelimit-remaining-tokens":"3","x-ratelimit-reset-tokens":"1s"};
+let release;
+sessionAnswers = () => new Promise(resolve => { release = resolve; });
+let pendingNative = native.makeAiTranslateRequest(senderA, chat, idA);
+check("initial native request started", viaSession.length === 1);
+await native.stopAiTranslateRetries({ sender: { id: 101 } },idA);
+check("network's own deadline is not aborted by cancellation", !viaSession[0].init.signal.aborted);
+release(answer(503,"{}",budgetHeaders));
+const canceledNative = await pendingNative;
+check("after native stop, 503 comes back with its budget and no retry", viaSession.length===1 && canceledNative.status===503 && canceledNative.budget?.remaining===3, canceledNative);
+check("the request ID is not in provider payload", !viaSession[0].init.body.includes(idA));
+reset();sessionAnswers = () => answer(viaSession.length < 3 ? 503 : 200,"{}");
+let other = native.makeAiTranslateRequest(senderA,chat,idA);
+await native.stopAiTranslateRetries(senderB,idA);
+await native.stopAiTranslateRetries(senderA,idB);
+check("same ID reused after completion; other renderer/unknown ID cannot cancel it", (await other).status===200 && viaSession.length===3);
+reset();sessionAnswers = () => answer(503,"{}",budgetHeaders);
+pendingNative = native.makeAiTranslateRequest(senderA,chat,idA);
+await new Promise(r=>setTimeout(r,50));
+await native.stopAiTranslateRetries(senderA,idA);
+check("native abort during retry pause returns immediately without second request", (await pendingNative).status===503 && viaSession.length===1);
+reset();sessionAnswers = () => new Promise(resolve=>{release=resolve});
+pendingNative = native.makeAiTranslateRequest(senderA,chat,idA);
+check("duplicate ID cannot replace live cancellation controller", (await native.makeAiTranslateRequest(senderA,chat,idA)).status===-1 && viaSession.length===1);
+await native.stopAiTranslateRetries(senderA,idA);release(answer(503,"{}"));await pendingNative;
+reset();sessionAnswers = () => answer(200,"{}");
+const stop = new AbortController();let ipcCalls=0, stopCalls=0;
+globalThis.VencordNative = {pluginHelpers:{"AI Translate":{
+    makeAiTranslateRequest: (payload,id)=>{ipcCalls++;return native.makeAiTranslateRequest(senderA,payload,id)},
+    stopAiTranslateRetries: id=>{stopCalls++;return native.stopAiTranslateRetries(senderA,id)}
+}}};
+const bridged=await core.Bridge.makeAiTranslateRequest(chat,stop.signal);stop.abort();
+check("bridge removes cancellation listener after normal answer", bridged.status===200 && ipcCalls===1 && stopCalls===0);
+reset();const ctl=new AbortController();sessionAnswers = () => new Promise(resolve=>{release=resolve});
+const pendingBridge=core.Bridge.makeAiTranslateRequest(chat,ctl.signal);ctl.abort();release(answer(503,"{}",budgetHeaders));
+const bridgeAnswer=await pendingBridge;
+check("real browser-to-native bridge stops retries and returns prior budget", ipcCalls===2 && stopCalls===1 && bridgeAnswer.budget?.remaining===3 && viaSession.length===1);
+const already=new AbortController();already.abort();const predone=await core.Bridge.makeAiTranslateRequest(chat,already.signal);
+check("already aborted bridge does not dispatch", predone.status===-1 && ipcCalls===2);
+reset();let legacyArgs;
+globalThis.VencordNative={pluginHelpers:{"AI Translate":{makeAiTranslateRequest:(...args)=>{legacyArgs=args;return native.makeAiTranslateRequest(senderA,...args)}}}};
+check("old main process without stop export is compatible", (await core.Bridge.makeAiTranslateRequest(chat,new AbortController().signal)).status===200 && legacyArgs.length===1);
+delete globalThis.VencordNative;
+}
 
 await rm(out, { recursive: true, force: true });
 

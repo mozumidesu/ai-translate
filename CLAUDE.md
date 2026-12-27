@@ -204,16 +204,18 @@ fewer for a longer message, none past 200 characters.
 ## Running things
 
 ```
-node test/prompts.mjs      # 658 checks; needs esbuild
+node test/prompts.mjs      # 668 checks; needs esbuild
 node test/log.mjs          # 36 checks on the log and on error notices; needs esbuild
 node test/keys.mjs         # 100 checks: a pasted key cleaned, each provider's answers judged, saved slots read, the check logged, a translation's notice for them; needs esbuild
 node test/defaults.mjs     # does the browser build still agree with the settings page; needs esbuild
-node test/interface.mjs    # 190 checks on strings, provider names, the echo, an edit left as typed, the headings, browser updating, the report's build line, which build a copy is; needs esbuild
+node test/interface.mjs    # 226 checks on strings, provider names, the echo, an edit left as typed, the headings, browser updating, the report's build line, which build a copy is; needs esbuild
 node test/bare.mjs         # 45 checks: the core on a bare engine, a fake Net and Host, no DOM globals; needs esbuild
-node test/provider-routes.mjs # 18 checks: cached answers, reordered backups and quotas are separate for each route; fake providers; needs esbuild (also run by bare.mjs)
+node test/provider-routes.mjs # 19 checks: cached answers, reordered backups and quotas are separate for each route; fake providers; needs esbuild (also run by bare.mjs)
 node test/discord-cancel.mjs # 9 checks: outgoing Escape, late answers and retry; --native repeats with a fake desktop bridge (both run by bare.mjs)
 node test/key-init-settings.mjs # 9 checks: settings changed while the key vault initializes; fake provider; needs esbuild (also run by bare.mjs)
-node test/native.mjs       # 122 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
+node test/key-rotation.mjs # 28 checks: credential identity, quota and bounded pre-transport recovery (also run by bare.mjs)
+node test/stop-retries.mjs # 11 checks: stop provider retries after Escape without losing response budget; fake provider (also run by bare.mjs)
+node test/native.mjs       # 171 checks: native.ts beside a fake Electron, every request through the plugin's own session, failures with their cause and route, the key store; needs esbuild
 node test/installer.mjs    # 81 checks: install.ps1 parsed, held to PowerShell 5.1, its functions run against a fake %LOCALAPPDATA%; needs pwsh
 node test/install-sh.mjs   # 152 checks under each of dash, bash and bash --posix: install.sh's functions run against a fake home; needs dash and bash
 node test/worker.mjs       # 479 checks: the Worker build/github.sh deploys, /install for each User-Agent, the old addresses untouched, a browser's 404; needs node only

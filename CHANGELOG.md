@@ -19,7 +19,17 @@ when `release` moves.
 
 - **AI Learn corrections requested by hand now follow the selected message and its preceding conversation.** Automatic corrections remain in learning history. Until Discord can reliably identify the sent message, automatic corrections and original text are not attached to message rows by matching text alone. The saved Show Original preference remains intact but the Discord switch is temporarily inactive.
 
+- **Browser key-store changes use an atomic transaction.** A failed transaction reports an error without automatically repeating the write.
+
+- **Concurrent key changes in updated Discord browser tabs use a single storage transaction.** A tab still running an older build, or saving an outdated provider-slot list, can overwrite changes; reload older tabs and avoid concurrent provider settings edits.
+
+- **Quota tracking follows a saved credential, not just its slot.** Changing a key gives the new key its own quota state, and an older reply cannot block the new key. If the key holder confirms that a waiting request has not been sent, it may retry once per translation operation with the refreshed credential on the same selected route, including after a key change in the same window. If both primary and backup keys change, a second credential retry requires a new translation operation.
+
 - **A new translation uses the currently selected model and translation settings.** Pending answers are shared only if the message, route, rules and context still match.
+
+- **Escape stops new provider retries.** An already submitted request can still finish, so usage is accounted for, but no retry is sent after the cancellation. Older desktop builds without this support keep their previous cancellation behaviour.
+
+- **A missing saved key does not consume an estimated token reservation.** A temporary key failure can still use a backup, and the next request can use the recovered primary key.
 
 ## 0.3.2a
 

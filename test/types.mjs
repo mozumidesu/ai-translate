@@ -75,7 +75,7 @@ console.log("TypeScript", manifest.version);
 const electron = join(deps, "electron.d.ts");
 writeFileSync(electron, [
     'declare module "electron" {',
-    "    export interface WebContents {}",
+    "    export interface WebContents { readonly id: number; }",
     "    export interface IpcMainInvokeEvent {",
     "        sender: WebContents;",
     "    }",
