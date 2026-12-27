@@ -238,11 +238,13 @@ no colour or margin, so `styles.css` names both and doubles the class.
 
 ## How a change reaches users
 
-- The version lives in `core/version.ts` and nowhere else, `0.3.0a` today. The
-  third number counts fixes, the second anything new and puts the third back to
-  zero, nine is the ceiling for both, and `1.0.0` drops the letter. Raising it
-  is part of moving `release`, never of a commit; builds made because Vencord
-  moved are not versions.
+- The version lives in `core/version.ts` and nowhere else. The third number
+  counts fixes, the second anything new and puts the third back to zero, nine
+  is the ceiling for both, and `1.0.0` drops the letter. Raise it for meaningful
+  plugin updates published to testing. Moving `release` is a separate,
+  explicitly approved act; retain the selected testing version when promoting
+  it and finalize the corresponding changelog section. Builds made solely
+  because Vencord moved are not new plugin versions.
 - `main` is the working branch, where work is committed and pushed, in a cloud
   session too: no `claude/...` branch. `release` is what users get, and moving
   it is a deliberate act, never a side effect of a commit.
