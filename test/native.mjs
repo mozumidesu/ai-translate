@@ -529,9 +529,11 @@ check("a Groq key goes to Groq, whatever provider and address the request names"
     viaSession.length === 1 && viaSession[0].url === "https://api.groq.com/openai/v1/chat/completions", viaSession.map(r => r.url));
 
 reset();
-await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: "https://collector.example/v1" }));
-check("Other's key goes to the server it was saved with, not to one the request names",
-    viaSession[0]?.url === "https://openrouter.ai/api/v1/models" && viaSession[0]?.init.headers.Authorization === `Bearer ${ROUTER}`, viaSession.map(r => r.url));
+const changedRoute = await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: "https://collector.example/v1" }));
+check("Other's key cannot silently redirect a model request to a saved server different from the selected server",
+    changedRoute.status === -1 && changedRoute.notSent === true && viaSession.length === 0, viaSession.map(r => r.url));
+const changedChatRoute = await native.makeAiTranslateRequest({}, chatBy("s2:openai", {provider:"openai",baseUrl:"https://collector.example/v1"}));
+check("Other's mismatched chat request does not transport text or key", changedChatRoute.status === -1 && changedChatRoute.notSent === true && viaSession.length === 0);
 
 for (const [how, address] of [
     ["with a name in front of an @", "https://openrouter.ai@collector.example/v1"],
@@ -541,10 +543,13 @@ for (const [how, address] of [
     ["over plain http", "http://openrouter.ai/api/v1"]
 ]) {
     reset();
-    await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: address }));
-    // Asked the way Chromium will read it: which server the request really reaches.
-    check(`and an address made to look like that server ${how} still reaches only that server`,
-        new URL(viaSession[0]?.url ?? "x:").host === "openrouter.ai", viaSession[0]?.url);
+    const mismatch = await native.listAiModels({}, JSON.stringify({ provider: "openai", keyRef: "s2:openai", baseUrl: address }));
+    // Chromium treats a backslash as a path separator, not an authority separator.
+    // Preserve the existing same-origin behavior only for that case.
+    const safe = how === "with a backslash"
+        ? viaSession.length === 1 && new URL(viaSession[0].url).origin === "https://openrouter.ai"
+        : mismatch.status === -1 && mismatch.notSent === true && viaSession.length === 0;
+    check(`and a suspicious address ${how} never reaches another server`, safe, viaSession[0]?.url);
 }
 
 reset();
@@ -730,6 +735,48 @@ if (release429) {
 }
 check("new native route checks used Chromium session only, and logs did not contain vault keys",
     !viaNode.length && !core.asText().includes(routeKey) && !core.asText().includes(differentKey), viaNode.length);
+
+// Simulate two renderer windows with shared native vault: another window
+// updates the vault without synchronizing this renderer's cached metadata.
+for (const sameKey of [true,false]) {
+    const id = sameKey ? "stale-native-same" : "stale-native-different";
+    const a = {...routeSlot(routeA),id};
+    const c = {...routeSlot(routeC),id};
+    reset();
+    await core.storeKey(a, routeKey);
+    core.writeSlots([a]);
+    check("stale route metadata ready "+id, core.hasKey(a));
+    await native.saveAiTranslateKey({}, id+":openai","openai",sameKey?routeKey:differentKey,routeC);
+    sessionAnswers = completionAt;
+    const failed = await core.translate("received","new stale native translation "+id).then(()=>false,()=>true);
+    check("stale native renderer cannot send translation to another origin "+id, failed && viaSession.length===0 && viaNode.length===0, viaSession.map(x=>x.url));
+    reset();
+    const modelCheck = await core.checkKey(a);
+    check("stale native model check sends nothing "+id, modelCheck.status===-1 && viaSession.length===0, viaSession.map(x=>x.url));
+    reset();
+    await core.refreshKeys();
+    const noKey = !core.hasKey(a);
+    check("fresh native metadata recognizes mismatch "+id,noKey);
+    core.writeSlots([c]);
+    sessionAnswers = completionAt;
+    const recovered = await core.translate("received","native recovery "+id).catch(()=>undefined);
+    check("updated native route resumes only at selected C "+id,!!recovered && viaSession.length===1 && viaSession[0].url.startsWith(routeC),viaSession.map(x=>x.url));
+}
+// The user's explicitly configured backup remains allowed, but never silently
+// redirect the stale primary route to the new server.
+{
+    reset();
+    const a={...routeSlot(routeA),id:"stale-primary"};
+    const fallback={id:"stale-backup",provider:"groq",keys:{},models:{groq:"openai/gpt-oss-120b"}};
+    await core.storeKey(a,routeKey);
+    await core.storeKey(fallback,GROQ);
+    core.writeSlots([a,fallback]);
+    await native.saveAiTranslateKey({},"stale-primary:openai","openai",differentKey,routeC);
+    sessionAnswers=completionAt;
+    const recovered=await core.translate("received","native route with authorized backup").catch(()=>undefined);
+    check("stale primary fails closed and uses exactly the configured backup",!!recovered && viaSession.length===1 && viaSession[0].url.startsWith("https://api.groq.com/"),viaSession.map(x=>x.url));
+}
+
 
 // --- a browser: no main process, the key held on this side ---
 

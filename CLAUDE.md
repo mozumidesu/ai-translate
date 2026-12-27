@@ -150,7 +150,10 @@ plugin runs, saves a key, forgets one and names one by reference in a request,
 and no function exported from `native.ts` may return a key but the eye's,
 `showAiTranslateKey`, which asks the person first in the system's own window,
 worded and named by the main process from what is saved. A saved key goes
-only to its own provider, and Other's only to the server it was saved with. In a
+only to its own provider, and Other's only to the server it was saved with.
+If the renderer's selected Other server differs from the key holder's current
+saved origin, the request fails before transport; another path on the same
+origin remains allowed. This prevents stale windows redirecting text silently. In a
 browser there is no such process, and the keys sit in a database of their own
 for discord.com: out of Vencord's settings, backup and Cloud Sync, not out of
 reach of the page. Keys found in the settings are moved at start and wiped.

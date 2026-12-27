@@ -11,6 +11,8 @@ when `release` moves.
 
 ### Fixed
 
+- **Other never silently redirects a translation or model-list request to a different saved server.** If another window changed the server, the old window must use matching provider settings; a configured backup can still be used.
+
 - **AI Learn avoids needless explanation retries for languages with multiple established writing systems and notes made only of examples copied from the original and correction.** Settings also clarify that an explanation may occasionally need a second request.
 
 - **AI Learn uses the incoming-message language to explain corrections, while the corrected text stays in the outgoing-message language.** A clearly wrong-alphabet explanation is requested once more; a correction stays available even if its explanation cannot be recovered.

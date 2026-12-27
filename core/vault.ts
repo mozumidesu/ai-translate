@@ -151,11 +151,13 @@ export function savable(ref: unknown, provider: unknown, key: unknown, baseUrl: 
 
 /** What a request that names a key nobody has answers, without going anywhere. */
 export const NO_SAVED_KEY = "no key is saved for this slot";
+export const SAVED_ROUTE_CHANGED = "saved API key belongs to a different server; refresh provider settings";
 
 /**
  * Sends a request that names its key by reference, with the key put in. The
  * key goes only where it was saved for: its own provider, and for Other an
- * address on the server it was saved with, whatever the request said. What
+ * address on the server it was saved with. A mismatched Other address is
+ * refused, not silently redirected to a different server. What
  * comes back has the key taken out, should the provider quote it. A request
  * that carries its key itself, as one from a host with no vault does, goes as
  * it is.
@@ -179,9 +181,12 @@ export async function withSavedKey<R extends { status: number; data: string; }>(
     if (!saved) return { status: -1, data: NO_SAVED_KEY, models: [] } as unknown as R;
 
     const { keyRef: _, ...rest } = request;
-    const baseUrl = saved.provider === "openai" && sameOrigin(saved.baseUrl, String(rest.baseUrl ?? ""))
-        ? cleanAddress(rest.baseUrl)
-        : saved.baseUrl;
+    // The fresh vault might have been changed in another window since
+    // the caller read its metadata. Never send translation text to a
+    // different server than the Other route selected by the caller.
+    if (saved.provider === "openai" && (rest.provider !== "openai" || !sameOrigin(saved.baseUrl, String(rest.baseUrl ?? ""))))
+        return { status: -1, data: SAVED_ROUTE_CHANGED, models: [], notSent: true } as unknown as R;
+    const baseUrl = saved.provider === "openai" ? cleanAddress(rest.baseUrl) : saved.baseUrl;
 
     const answer = await send(JSON.stringify({ ...rest, provider: saved.provider, baseUrl, apiKey: saved.key }));
     return { ...answer, data: withoutKey(String(answer.data ?? ""), saved.key) };
