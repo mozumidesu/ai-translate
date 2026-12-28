@@ -39,8 +39,8 @@ jobs:
           git fetch -q --depth 1 origin "$GITHUB_SHA"
           git checkout -q FETCH_HEAD
 
-      - name: Install esbuild
-        run: npm install --no-save --no-audit --no-fund esbuild
+      - name: Install test tools
+        run: npm install --no-save --no-audit --no-fund esbuild react@19.2.0 react-dom@19.2.0 jsdom@27.4.0
 
       - name: The prompts, line by line
         run: ESBUILD=node_modules/esbuild node test/prompts.mjs
@@ -100,6 +100,9 @@ jobs:
 
       - name: Whether the Vencord imports still exist
         run: ESBUILD=node_modules/esbuild node test/imports.mjs
+
+      - name: Whether mounted Show Original rows follow the setting
+        run: ESBUILD=node_modules/esbuild node test/show-original-toggle.mjs
 
       # After that one, which leaves the Vencord checkout behind for this to
       # reuse. It answers the other half: not whether a name still exists, but

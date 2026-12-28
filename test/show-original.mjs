@@ -518,7 +518,7 @@ async function plugin(overrides = {}) {
     const link = await fresh();
     link.reportTo(() => { }, 40);
     const pending = [], notices = [], calls = [];
-    const settings = { store: { showOriginal: true, aiLearn: false, sentLanguage: "en", onError: "hold", explain: true } };
+    const settings = { use() { return this.store; }, store: { showOriginal: true, aiLearn: false, sentLanguage: "en", onError: "hold", explain: true } };
     let me = "me", learning = false, cancelled = false;
     const MessageActions = {
         sendMessage(channelId, message, ready, options) {

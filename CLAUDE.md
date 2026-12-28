@@ -221,6 +221,7 @@ node test/installer.mjs    # 81 checks: install.ps1 parsed, held to PowerShell 5
 node test/install-sh.mjs   # 152 checks under each of dash, bash and bash --posix: install.sh's functions run against a fake home; needs dash and bash
 node test/worker.mjs       # 479 checks: the Worker build/github.sh deploys, /install for each User-Agent, the old addresses untouched, a browser's 404; needs node only
 node test/imports.mjs      # are the Vencord imports still real; needs esbuild and a Vencord checkout
+node test/show-original-toggle.mjs  # mounted React DOM, exact Vencord settings hook from imports; needs react, react-dom and jsdom
 node test/types.mjs        # do the types still agree with Vencord; needs npm and that same checkout
 node test/quality.mjs      # do the rules work; needs esbuild and a provider key in the environment
 node test/measure.mjs      # tokens and timing; also needs tools/ built

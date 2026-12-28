@@ -28,7 +28,7 @@ const create = new Function(
 );
 const render = (type, props, ...children) => ({type, props, children});
 const api = create(render, Symbol("Fragment"), value => [typeof value === "function" ? value() : value, () => {}],
-    () => {}, {getCurrentUser:()=>({id:"reader"})}, {store:{showOriginal:false}},
+    () => {}, {getCurrentUser:()=>({id:"reader"})}, {use(){return this.store;},store:{showOriginal:false}},
     {parse:x=>x}, x=>x, x=>x, "translateIcon","correctIcon","explainIcon", {getMessage:()=>undefined}, x=>x, x=>x);
 const message = (id, content) => ({id,content,channel_id:"chat",author:{id:"writer"}});
 const flatten = tree => tree == null || tree === false ? "" : Array.isArray(tree) ? tree.map(flatten).join(" ") :

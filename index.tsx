@@ -158,6 +158,8 @@ function asTyped(original: string) {
 
 function TranslationAccessory({ message }: { message: Message; }) {
     const [, redraw] = useState(0);
+    // The setting can change while the message stays mounted in the list.
+    const { showOriginal } = settings.use(["showOriginal"]);
     // Read by the current message id, not the previous recycled accessory.
     const content = getMessageContent(message);
     const translation = content ? shownTranslations.get(message.id) : undefined;
@@ -200,7 +202,7 @@ function TranslationAccessory({ message }: { message: Message; }) {
     const me = UserStore.getCurrentUser()?.id;
     const isOwn = message.author?.id === me;
     // Only what sent-link.ts tied to this message's id; never matched by text.
-    const original = isOwn && settings.store.showOriginal ? originalOf(message, me) : undefined;
+    const original = isOwn && showOriginal ? originalOf(message, me) : undefined;
     const corrected = isOwn ? manualCorrection(message) : undefined;
 
     if (!translation && !corrected && !original) return null;
