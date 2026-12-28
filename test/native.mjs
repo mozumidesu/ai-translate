@@ -886,6 +886,23 @@ if (releaseOld) {
     check("returning to the old credential keeps its known daily limit", oldBlocked && viaSession.length === staleCount);
 }
 
+// Another renderer forgets a key without refreshing this renderer's metadata.
+// Exercise actual native.ts, the renderer IPC bridge and the translation refusal.
+reset();
+const removedNativeSlot = {...routeSlot(routeA), id: "removed-native"};
+await core.storeKey(removedNativeSlot, routeKey);
+core.writeSlots([removedNativeSlot]);
+check("native key is initially known to the renderer", core.hasKey(removedNativeSlot));
+await native.forgetAiTranslateKeys({}, ["removed-native:openai"]);
+const removedNativeError = await core.translate("received", "native key was forgotten by a second window").then(() => "success", e => e.message);
+check("native stale key deletion is reported as a missing API key without transport",
+    /No API key set/.test(removedNativeError) && viaSession.length === 0 && viaNode.length === 0, removedNativeError);
+await core.storeKey(removedNativeSlot, differentKey);
+sessionAnswers = completionAt;
+const recoveredNative = await core.translate("received", "native key was restored after deletion").catch(() => undefined);
+check("native replacement resumes with only the new key", !!recoveredNative && viaSession.length === 1
+    && viaSession[0].init.headers.Authorization === "Bearer " + differentKey, viaSession.length);
+
 // --- a browser: no main process, the key held on this side ---
 
 delete globalThis.VencordNative;

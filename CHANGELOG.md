@@ -11,6 +11,8 @@ when `release` moves.
 
 ### Fixed
 
+- **A saved API key removed in another window is reported as missing, rather than as a network error.** Actual network failures keep their original diagnosis.
+
 - **Show Original hides and restores already displayed originals immediately when switched off or on.** Translations and manually requested AI Learn corrections remain visible.
 
 - **Show Original works again in Discord, under the message a send really created.** The line is tied to that message by the id Discord's own send returns, never by matching text, so two messages that came out the same keep their own originals. When the link cannot be confirmed, as with attachments, a resend or another plugin changing the text, no line is shown; an edit or a delete takes it away.

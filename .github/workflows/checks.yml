@@ -60,6 +60,9 @@ jobs:
       - name: Whether the core still runs with nothing around it
         run: ESBUILD=node_modules/esbuild node test/bare.mjs
 
+      - name: Whether missing saved credentials report the correct localized error
+        run: ESBUILD=node_modules/esbuild node test/missing-key-refusal.mjs
+
       - name: Whether the desktop's requests take Discord's way out
         run: ESBUILD=node_modules/esbuild node test/native.mjs
 

@@ -24,7 +24,7 @@ import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
 import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, keyRef, keyRevision, modelOf, OTHER, readSlots, Slot, slotName } from "./slots";
-import { credentialTag, KEY_CHANGED, keysSettled, refreshKeys, SAVED_ROUTE_CHANGED, vaultIn, type Vault } from "./vault";
+import { credentialTag, KEY_CHANGED, keysSettled, NO_SAVED_KEY, refreshKeys, SAVED_ROUTE_CHANGED, vaultIn, type Vault } from "./vault";
 
 /** The key and the model belong to the provider in use, not to the plugin. */
 
@@ -1818,11 +1818,12 @@ interface Answer {
     status: number;
     data: string;
     retryMs?: number;
+    notSent?: boolean;
 }
 
 /** What a person is told about an answer that is not a translation. */
-function refusal({ status, data, model, provider, retryMs }: Answer, name: string): Error {
-    if (status === -1 && data === SAVED_ROUTE_CHANGED) return fail("error.noKey", { provider: name });
+function refusal({ status, data, model, provider, retryMs, notSent }: Answer, name: string): Error {
+    if (status === -1 && (data === SAVED_ROUTE_CHANGED || (notSent && data === NO_SAVED_KEY))) return fail("error.noKey", { provider: name });
     if (status === -1 && data === KEY_CHANGED) return fail("error.keyChanged", { provider: name });
     if (status === -1) return fail("error.network", { details: data });
     const verdict = keyVerdict(status, data);
@@ -2263,7 +2264,7 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
                     return callProvider(slot, next, system, roomy);
             }
         }
-        return { slot: slot.id, provider: slot.provider, model: chosen, status, data, retryMs };
+        return { slot: slot.id, provider: slot.provider, model: chosen, status, data, retryMs, notSent };
     };
 
     // However many requests a message takes, it is held back for half a
