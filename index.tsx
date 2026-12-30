@@ -70,7 +70,7 @@ const AiTranslateChatBarIcon: ChatBarButtonFactory = ({ channel, isAnyChat }) =>
 
     return (
         <ChatBarButton
-            tooltip={`${active ? t("button.on") : t("button.off")} — ${t("button.hint")}`}
+            tooltip={mode === "always" ? t("button.always") : `${active ? t("button.on") : t("button.off")} · ${t("button.hint")}`}
             onClick={e => {
                 // The icon colour already reports the state, so toggling stays silent.
                 if (e.shiftKey) return void toggleChannel(channel.id);
@@ -451,7 +451,7 @@ async function translateMessage(message: Message) {
         }
 
         translatingMessages.set(pending, request);
-        const result = await translate("received", content, context, mine);
+        const result = await translate("received", content, context, mine, undefined, isLatest);
         if (isLatest()) showUnderMessage(message.id, result, content);
     } catch (e) {
         if (isLatest()) notify(e, "failure");
@@ -480,7 +480,7 @@ async function explainMessage(message: Message) {
         }
 
         explainingMessages.set(pending, request);
-        const result = await translate("explain", content, context);
+        const result = await translate("explain", content, context, false, undefined, isLatest);
         if (isLatest()) showUnderMessage(message.id, { ...result, explained: true }, content);
     } catch (e) {
         if (isLatest()) notify(e, "failure");
@@ -490,7 +490,7 @@ async function explainMessage(message: Message) {
 }
 
 /** Chats with a "translate all below" still being answered: a second click would ask for it all twice. */
-const translatingBelow = new Set<string>();
+const translatingBelow = new Map<string, object>();
 
 /**
  * Every message from this one down that is someone else's and not yet shown
@@ -525,14 +525,15 @@ async function translateBelow(message: Message) {
     }
     const isCurrent = (id: string, request: UnderMessageRequest) => requestCurrent(channel, id, request);
 
-    translatingBelow.add(channel);
+    const batch = {};
+    translatingBelow.set(channel, batch);
     try {
         await translateBatch(channel, items.map(({ identity, ...item }) => item), (id, result) => {
             const request = requests.get(id);
             if (!request) return;
             if (isCurrent(id, request)) showUnderMessage(id, result, request.content);
             finishTranslation(id, request);
-        });
+        }, undefined, () => [...requests].some(([id, request]) => isCurrent(id, request)));
         // A successful batch can omit a message already in the reading language.
         // Ordinary batch items stay omitted. An explicit single click that joined
         // that item must behave as a single translation, once, if still current.
@@ -551,7 +552,7 @@ async function translateBelow(message: Message) {
         })) notify(e, "failure");
     } finally {
         for (const [id, request] of requests) finishTranslation(id, request);
-        translatingBelow.delete(channel);
+        if (translatingBelow.get(channel) === batch) translatingBelow.delete(channel);
     }
 }
 
@@ -616,6 +617,7 @@ const messageCtxPatch: NavContextMenuPatchCallback = (children, { message }: { m
 
 /** Channel and text of every message being translated on its way out. */
 const inFlight = new Set<string>();
+let translationActivation = 0;
 
 /**
  * AI Learn: one request for how a native speaker would have written the
@@ -637,7 +639,7 @@ async function askForCorrection(channelId: string, sent: string, asked = false, 
     const isCurrent = () => !target || manualCurrent(target);
     const remember = (fixed: Fixed) => { if (target) rememberManualCorrection(target, fixed); };
     try {
-        const { text } = await translate("correct", sent, collectContext(channelId, target?.id, undefined, { kind: "correct", text: sent, strictAnchor: !!target }));
+        const { text } = await translate("correct", sent, collectContext(channelId, target?.id, undefined, { kind: "correct", text: sent, strictAnchor: !!target }), false, undefined, asked ? isCurrent : false);
         if (!text || !isCurrent()) return;
 
         const { native, why } = splitCorrection(text);
@@ -702,6 +704,7 @@ async function translateOutgoing(channelId: string, message: MessageObject, opti
         // waiting. The key is watched rather than taken, so Discord keeps
         // doing whatever else it does with it.
         const giveUp = new AbortController();
+        const activation = translationActivation;
         const cancelled = new Promise<never>((_, reject) => {
             giveUp.signal.onabort = () => reject(new Error(CANCELLED));
         });
@@ -711,7 +714,7 @@ async function translateOutgoing(channelId: string, message: MessageObject, opti
         try {
             // The desktop bridge cannot stop an HTTP call already handed over,
             // but giving up must release the composer and hold the message now.
-            const asking = translate("sent", original, collectContext(channelId, undefined, undefined, { kind: "sent", text: original }), false, giveUp.signal);
+            const asking = translate("sent", original, collectContext(channelId, undefined, undefined, { kind: "sent", text: original }), false, giveUp.signal, () => activation === translationActivation);
             message.content = (await Promise.race([asking, cancelled])).text;
             // Show Original may never hold back or change a send.
             try {
@@ -781,6 +784,12 @@ export default definePlugin({
         // An empty-text Flux event can have deferred source validation.
         // Never allow an event from the previous activation to run after restart.
         pendingEmptyEdits.clear();
+        translationActivation++;
+        // Retire old requests without disturbing their successors after restart.
+        latestTranslation.clear();
+        translatingMessages.clear();
+        explainingMessages.clear();
+        translatingBelow.clear();
         requestedCorrections.clear();
         if (manualCorrections.size) {
             manualCorrections.clear();

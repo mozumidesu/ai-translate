@@ -115,6 +115,7 @@ await esbuild.build({
                         return callback(store);
                     };
                     export const get = async key => structuredClone(data.get(key));
+                    globalThis.fixtureOtherBrowserSave = (key, change) => data.set(key, structuredClone(change(structuredClone(data.get(key)))));
                     // A fixture for another tab committing just before this
                     // one acquires its next read/write transaction.
                     const otherTabCommits = key => {
@@ -903,6 +904,22 @@ const recoveredNative = await core.translate("received", "native key was restore
 check("native replacement resumes with only the new key", !!recoveredNative && viaSession.length === 1
     && viaSession[0].init.headers.Authorization === "Bearer " + differentKey, viaSession.length);
 
+// Starting with no key, a second renderer saves it without updating this
+// renderer's metadata. A new explicit translation should discover it.
+reset();
+const lateNativeSlot = {...routeSlot(routeA), id:"late-native"};
+core.writeSlots([lateNativeSlot]);
+await core.refreshKeys();
+const lateNativeFirst = await core.translate("received","late native startup missing key","",false,undefined,true).then(()=>"success",e=>e.message);
+check("native startup missing key is accurate without transport",/No API key set/.test(lateNativeFirst)&&viaSession.length===0&&viaNode.length===0,lateNativeFirst);
+await native.saveAiTranslateKey({},"late-native:openai","openai",differentKey,routeC);
+const wrongNative = await core.translate("received","late native wrong origin key","",false,undefined,true).then(()=>"success",e=>e.message);
+check("native late-added wrong origin key refuses without transport",/No API key set/.test(wrongNative)&&viaSession.length===0&&viaNode.length===0,wrongNative);
+await native.saveAiTranslateKey({},"late-native:openai","openai",differentKey,routeA);
+sessionAnswers=completionAt;
+const lateNative = await core.translate("received","late native second explicit action","",false,undefined,true).catch(()=>undefined);
+check("native late-added key recovers on deliberate action without renderer notification",!!lateNative&&viaSession.length===1&&viaSession[0].url.startsWith(routeA)&&viaSession[0].init.headers.Authorization==="Bearer "+differentKey,viaSession.length);
+
 // --- a browser: no main process, the key held on this side ---
 
 delete globalThis.VencordNative;
@@ -989,6 +1006,23 @@ await core.dropKey(browserSlot);
 await core.refreshKeys();
 check("a browser forget cannot resurrect a credential forgotten in another tab",
     !core.knownKeys()[browserRef] && !core.knownKeys()[externalRef]);
+
+// A second browser tab writes directly to the shared DataStore. This page
+// begins with no matching metadata and receives no event from the other tab.
+const lateBrowserSlot={...externalSlot,id:"late-browser"};
+const lateBrowserRef="late-browser:openai";
+core.writeSlots([lateBrowserSlot]);
+await core.refreshKeys();
+let lateBrowserCalls=[];
+core.useNet(async req=>{lateBrowserCalls.push({url:req.url,matched:req.headers.Authorization==="Bearer "+externalKey});return {status:200,data:JSON.stringify({choices:[{message:{content:"[en] тестовый перевод"},finish_reason:"stop"}]}),header:()=>null};});
+const lateBrowserFirst=await core.translate("received","late browser startup missing key","",false,undefined,true).then(()=>"success",e=>e.message);
+check("browser startup missing key is accurate without transport",/No API key set/.test(lateBrowserFirst)&&lateBrowserCalls.length===0,lateBrowserFirst);
+globalThis.fixtureOtherBrowserSave("keys", all=>({...all,[lateBrowserRef]:{provider:"openai",baseUrl:routeC,key:externalKey}}));
+const wrongBrowser=await core.translate("received","late browser wrong origin","",false,undefined,true).then(()=>"success",e=>e.message);
+check("browser late-added wrong origin key refuses without transport",/No API key set/.test(wrongBrowser)&&lateBrowserCalls.length===0,wrongBrowser);
+globalThis.fixtureOtherBrowserSave("keys", all=>({...all,[lateBrowserRef]:{provider:"openai",baseUrl:lateBrowserSlot.baseUrls.openai,key:externalKey}}));
+const lateBrowser=await core.translate("received","late browser second explicit action","",false,undefined,true).catch(()=>undefined);
+check("browser late-added key recovers on deliberate action without notification",!!lateBrowser&&lateBrowserCalls.length===1&&lateBrowserCalls[0].url.startsWith(lateBrowserSlot.baseUrls.openai)&&lateBrowserCalls[0].matched,lateBrowserCalls);
 
 // An async vault can be slow to return the metadata of an old save. A
 // subsequent save must not race it and later lose the newer revision.

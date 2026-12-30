@@ -24,7 +24,7 @@ import { t } from "./locales";
 import { record, withoutKey } from "./log";
 import { FREE_MODELS, keyVerdict, notAnApiKey, readDuration, type TokenBudget } from "./providers";
 import { baseUrlOf, hasKey, isReady, keyOf, keyPayload, keyRef, keyRevision, modelOf, OTHER, readSlots, Slot, slotName } from "./slots";
-import { credentialTag, KEY_CHANGED, keysSettled, NO_SAVED_KEY, refreshKeys, SAVED_ROUTE_CHANGED, vaultIn, type Vault } from "./vault";
+import { credentialTag, KEY_CHANGED, keysSettled, NO_SAVED_KEY, refreshKeys, SAVED_ROUTE_CHANGED, vaultIn, watchMissingKeyRefresh, type Vault } from "./vault";
 
 /** The key and the model belong to the provider in use, not to the plugin. */
 
@@ -2416,12 +2416,48 @@ function askerFor(kind: Kind, text: string, signal?: AbortSignal, patience = MAX
     return { first, model, routes, raw };
 }
 
-export function translate(kind: Kind, typed: string, context = "", mine = false, signal?: AbortSignal): Promise<TranslationResult> {
-    return translateWaiting(kind, typed, context, mine, signal, MAX_WAIT_MS);
+type MissingKeyRefresh = boolean | (() => boolean);
+
+export function translate(kind: Kind, typed: string, context = "", mine = false, signal?: AbortSignal, refreshMissing: MissingKeyRefresh = false): Promise<TranslationResult> {
+    return translateWaiting(kind, typed, context, mine, signal, MAX_WAIT_MS, refreshMissing);
+}
+
+/** A different window may have saved the primary key after this host's
+ * initial vault listing. An explicit translation can refresh absent metadata
+ * once before choosing a route, without attempting a transport or retrying
+ * a refused translation. A failed list leaves the usual missing-key error. */
+async function keysForRequest(signal?: AbortSignal, refreshMissing: MissingKeyRefresh = false) {
+    await keysSettled();
+    if (signal?.aborted) throw new Error(CANCELLED);
+    // Hosts opt in at a deliberate action; automatic work and older callers
+    // retain their original missing-key behavior.
+    if (!refreshMissing) return;
+    const primary = readSlots()[0];
+    if (vaultIn() && primary && !hasKey(primary)) {
+        // This is a local metadata read, not a provider request. Don't hold
+        // the composer indefinitely behind an unresponsive key holder.
+        await new Promise<void>((resolve, reject) => {
+            const cleanup = () => {
+                signal?.removeEventListener("abort", stop);
+                clearTimeout(timer);
+                unsubscribe();
+            };
+            const done = () => { cleanup(); resolve(); };
+            const stop = () => { cleanup(); reject(new Error(CANCELLED)); };
+            const timer = setTimeout(done, 2_000);
+            const unsubscribe = watchMissingKeyRefresh(done);
+            signal?.addEventListener("abort", stop, { once: true });
+            if (signal?.aborted) stop();
+        });
+        // A host may have withdrawn the request while this local list waited.
+        // Do not hand its obsolete source text to a provider.
+        if (typeof refreshMissing === "function" && !refreshMissing()) throw new Error(CANCELLED);
+    }
+    if (signal?.aborted) throw new Error(CANCELLED);
 }
 
 /** One translation that may wait this long, all waits together, for a provider's budget. */
-async function translateWaiting(kind: Kind, typed: string, context: string, mine: boolean, signal: AbortSignal | undefined, patience: number): Promise<TranslationResult> {
+async function translateWaiting(kind: Kind, typed: string, context: string, mine: boolean, signal: AbortSignal | undefined, patience: number, refreshMissing: MissingKeyRefresh = false): Promise<TranslationResult> {
     if (signal?.aborted) throw new Error(CANCELLED);
     // Code, and whatever the writer fenced off with backslashes, never reaches
     // the model as words: it travels as numbered placeholders and is put back
@@ -2437,8 +2473,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     const glossaryBefore = config().glossary;
     const dialectBefore = dialect();
     // The first is the one asked; the rest are behind it, in their own order.
-    await keysSettled();
-    if (signal?.aborted) throw new Error(CANCELLED);
+    await keysForRequest(signal, refreshMissing);
     // The glossary can change during key setup. Use the same rules for masking,
     // the prompt and the cache identity, without delaying a local-only message.
     if (glossaryBefore !== config().glossary || dialectBefore !== dialect()) {
@@ -2793,9 +2828,9 @@ function readBatchItem(item: Pending, part: string, target: string): Translation
  * A message the batch cannot answer for is translated on its own. A failure
  * stops the rest and is thrown, as a single translation's would be.
  */
-export async function translateBatch(channelId: string, items: BatchItem[], show: (id: string, result: TranslationResult) => void, signal?: AbortSignal): Promise<void> {
+export async function translateBatch(channelId: string, items: BatchItem[], show: (id: string, result: TranslationResult) => void, signal?: AbortSignal, refreshMissing: MissingKeyRefresh = false): Promise<void> {
     // Which provider route a single translation would be cached under; and no key, no batch.
-    await keysSettled();
+    await keysForRequest(signal, refreshMissing);
     const target = config().receivedLanguage;
     const glossary = glossaryKeeps();
     const { routes } = askerFor("received", "", signal);

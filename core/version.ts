@@ -18,4 +18,4 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-export const VERSION = "0.3.6a";
+export const VERSION = "0.3.7a";

@@ -75,6 +75,9 @@ let settled: Promise<unknown> = Promise.resolve();
 // revision after a newer save. Switching vaults starts a separate queue.
 let vaultEpoch = 0;
 let stateQueue: Promise<unknown> = Promise.resolve();
+// Keep only live waiters. An unresponsive holder may leave the list pending,
+// but no cancelled or timed-out translation needs to stay attached to it.
+let missingList: { listeners: Set<() => void> } | undefined;
 
 /**
  * The host's setting up of its vault, moving keys in included. A translation
@@ -93,6 +96,10 @@ export const useVault = (chosen: Vault | undefined) => {
     vaultEpoch++;
     stateQueue = Promise.resolve();
     state = { keys: {}, protection: "none" };
+    const previous = missingList;
+    missingList = undefined;
+    previous?.listeners.forEach(finish => finish());
+    previous?.listeners.clear();
 };
 
 export const vaultIn = () => vault;
@@ -114,6 +121,25 @@ async function updateKeyState(work: (selected: Vault) => Promise<KeyState>) {
 }
 
 export const refreshKeys = () => updateKeyState(selected => selected.list());
+
+/** Share a missing-key list among current requests, on this vault epoch.
+ * Neither a list error nor abandoning a waiter changes the queued key state. */
+export function watchMissingKeyRefresh(finish: () => void): () => void {
+    if (!missingList) {
+        const job = { listeners: new Set<() => void>() };
+        missingList = job;
+        const done = () => {
+            if (missingList === job) missingList = undefined;
+            job.listeners.forEach(listener => listener());
+            job.listeners.clear();
+        };
+        void refreshKeys().then(done, done);
+    }
+    const job = missingList;
+    job.listeners.add(finish);
+    return () => { job.listeners.delete(finish); };
+}
+
 
 export const saveKey = (ref: string, provider: string, key: string, baseUrl: string) =>
     updateKeyState(selected => selected.save(ref, provider, key, baseUrl));

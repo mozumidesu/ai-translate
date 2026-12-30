@@ -63,6 +63,21 @@ jobs:
       - name: Whether missing saved credentials report the correct localized error
         run: ESBUILD=node_modules/esbuild node test/missing-key-refusal.mjs
 
+      - name: Whether deliberate requests recover a saved key without automatic replay
+        run: node test/late-key-optin-scratch.mjs
+
+      - name: Whether stalled key metadata is bounded and cancellation is independent
+        run: node test/stalled-list-optin-scratch.mjs
+
+      - name: Whether Discord entrypoints opt in without automatic AI Learn requests
+        run: node test/discord-optin-entrypoints-scratch.mjs
+
+      - name: Whether stale Discord reads stop before transport after a key refresh
+        run: node test/discord-stale-guard-scratch.mjs
+
+      - name: Whether stopped Discord requests leave new activations alone
+        run: node test/discord-lifecycle-scratch.mjs
+
       - name: Whether the desktop's requests take Discord's way out
         run: ESBUILD=node_modules/esbuild node test/native.mjs
 

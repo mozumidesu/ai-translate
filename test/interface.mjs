@@ -78,6 +78,32 @@ useHost({
     notice: () => { }
 });
 
+// --- the Discord chat-bar tooltip reports auto-translation, not the plugin's whole state ---
+{
+    const source = await readFile(join(plugin, "index.tsx"), "utf8");
+    const from = source.indexOf("const AiTranslateChatBarIcon:");
+    const to = source.indexOf("// --- message accessory ---", from);
+    const code = esbuild.transformSync(source.slice(from, to), { loader: "tsx", jsxFactory: "jsx" }).code;
+    let mode = "perChannel", enabledChannels = "";
+    const settings = { use: () => ({ mode, enabledChannels }) };
+    const render = new Function("settings", "t", "ChatBarButton", "TranslateIcon", "cl", "jsx",
+        code + "\nreturn AiTranslateChatBarIcon;")(settings, t, () => {}, () => {}, () => "",
+        (component, props) => props);
+    const tooltip = () => render({ channel: { id: "chat" }, isAnyChat: true }).tooltip;
+    locale = "ru";
+    check("the Russian tooltip identifies the auto-translation state and toggle",
+        tooltip() === "Автоперевод выключен · ЛКМ: панель · ПКМ: вкл./выкл.", tooltip());
+    enabledChannels = "chat";
+    check("the enabled Russian tooltip is concise", tooltip() === "Автоперевод включён · ЛКМ: панель · ПКМ: вкл./выкл.", tooltip());
+    mode = "always"; enabledChannels = "";
+    check("global mode never promises a per-chat toggle", tooltip() === "Автоперевод во всех чатах · ЛКМ: панель", tooltip());
+    for (const language of ["en", "ru", "uk", "ro", "de", "es", "fr", "pt", "ja", "zh", "th", "vi", "tr", "id", "ar", "ko"]) {
+        locale = language;
+        check(`global tooltip in ${language} uses the dedicated localized string`, tooltip() === t("button.always") && tooltip() !== "button.always", tooltip());
+    }
+    locale = "en";
+}
+
 // --- every string, in every language ---
 //
 // Missing keys fall back to English, which is why nothing else notices one:
