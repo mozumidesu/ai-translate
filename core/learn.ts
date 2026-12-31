@@ -10,7 +10,8 @@
  */
 
 import { config, set } from "./host";
-import { hasCase } from "./languages";
+import { hasCase, languageNamed, ukrainianProseEvidence } from "./languages";
+import { keepPieces } from "./keep";
 
 /** Below this many words a correction is pedantry: "ok", "thanks", "lol". */
 const ENOUGH_WORDS = 4;
@@ -37,12 +38,24 @@ const compared = (text: string) => wordsOf(text)
  *
  * `share` is how much of the text is written in the target language's own
  * script, which the core works out already. Script alone decides it for the
- * pairs that differ in alphabet, and for the pairs that do not — Russian into
- * Ukrainian, English into German — nothing here can tell, so the model's own
- * reading settles it later, after a request that would have been made anyway.
+ * pairs that differ in alphabet. For Ukrainian, use conservative
+ * language-specific evidence and route ambiguous Cyrillic to translation.
+ * Other targets retain the existing script-based shortcut.
  */
 export function looksLikeOwnAttempt(typed: string, share: number) {
-    return share >= 0.97 && wordsOf(typed).length >= ENOUGH_WORDS;
+    if (!(share >= 0.97 && wordsOf(typed).length >= ENOUGH_WORDS)) return false;
+    if (languageNamed(String(config().sentLanguage))?.code === "uk") {
+        const kept = keepPieces(typed, true);
+        const prose = kept.bare(kept.masked);
+        // A leading address (including a lower-case nickname) is not prose.
+        // Unlike translated output, the as-typed shortcut must not exempt a
+        // copied capitalized Russian word: it has not been translated yet.
+        const evidence = ukrainianProseEvidence(prose);
+        // With two Cyrillic languages, uncertainty must go to translation,
+        // not to a nonblocking correction that sends the message as typed.
+        return evidence.ukrainian > 0 && !evidence.russian;
+    }
+    return true;
 }
 
 /**

@@ -172,6 +172,47 @@ export function languageNamed(name: string): Language | undefined {
         ?? ALL.find(l => said.startsWith(named(l)) && !/\p{L}/u.test(said.charAt(named(l).length)));
 }
 
+/** Signs of Ukrainian and of Russian, counted by the word. These languages share
+ * Cyrillic, so script alone cannot settle the question. This is intentionally
+ * not a language classifier: shared words remain unknown, and neither list may
+ * hold a word the other language uses. "говорить" is Ukrainian for "he says",
+ * "будь" is ordinary Russian. Translate/verify only the unprotected prose;
+ * preserve a copied proper name inside otherwise Ukrainian text. */
+const UK_WORDS = /^(?:привіт|дякую|дякуємо|сьогодні|зараз|добре|що|щоб|це|хто|ти|ви|як|але|або|коли|чому|дуже|буде|був|було|його|мене|треба|немає|ні|потрібно|можливо|можна|можу|вже|потім|запитання)$/iu;
+const RU_WORDS = /^(?:привет|здравствуйте|спасибо|пожалуйста|сегодня|сейчас|хорошо|что|как|почему|нет|очень|потому|чтобы|будет|здесь|только|когда|мне|много|пока|конечно|который|которая|которые|делать|сделать|сделаю|собой|тобой|меня|тебя|себя|вы\p{L}*|\p{L}*ъ\p{L}*|мы|бы|это|ты|был|была|было|были|быть|этот|эта|эти|эту|этого|этой|ещё|всё|её|быстро|обычно|поэтому)$/iu;
+const languageWords = (text: string) => text.replace(/`[^`]*`|https?:\/\/\S+|<[^>]+>|:\w+:/g, " ").normalize("NFC").match(/\p{Script=Cyrillic}+/gu) ?? [];
+export function ukrainianEvidence(text: string, source = "", forOwnAttempt = false) {
+    const words = languageWords(text);
+    const original = new Set(languageWords(source));
+    // A name such as Іван is not evidence that the writer's surrounding prose
+    // is Ukrainian. For the as-typed AI Learn shortcut, unknown title-case
+    // and all-caps words cannot prove the language. Known Ukrainian words can.
+    const ukrainian = words.filter(w => UK_WORDS.test(w)
+        || (/[іїєґ]/iu.test(w) && (!forOwnAttempt || /^\p{Ll}/u.test(w)))).length;
+    // Letters Ukrainian lacks, in a word the source has as well. A name kept as
+    // written, "Семён" or the "рыжик," a message opens with, is not Russian
+    // prose. Any other is a nickname in lower case or a word left behind.
+    const address = /^\s*(\p{Script=Cyrillic}+)(?=,)/u.exec(text)?.[1];
+    const copied = words.filter(w => /[ыэёъ]/iu.test(w) && !RU_WORDS.test(w) && original.has(w));
+    const names = copied.filter(w => w === address || /^\p{Lu}\p{Ll}+$/u.test(w)).length;
+    const russian = words.filter(w => RU_WORDS.test(w) || /[ыэёъ]/iu.test(w)).length - names;
+    return { ukrainian, russian, names, unclear: copied.length - names };
+}
+
+/** Evidence that the prose itself is Ukrainian. Not a greeting, the words a message opens with ("Іван,", "Дякую!")
+ * or a word it quotes: a Russian message has those too. What is Russian counts wherever it stands, copied names
+ * included: the source has not been translated. */
+export function ukrainianProseEvidence(text: string) {
+    const prose = text
+        .replace(/«[^»]*»|“[^”]*”|"[^"\n]*"/gu, " ")
+        .replace(/(?<!\p{L})привіт(?!\p{L})/giu, " ")
+        .replace(/^(?:\P{L}*\p{Script=Cyrillic}+(?=\s*(?:[^\p{L}\p{N}\s'’ʼ-]|\n)))+/u, " ");
+    return {
+        ukrainian: ukrainianEvidence(prose, "", true).ukrainian,
+        russian: ukrainianEvidence(text, "", true).russian
+    };
+}
+
 const patterns = new Map<string, RegExp>();
 
 /** A pattern for one letter of any of these alphabets. */

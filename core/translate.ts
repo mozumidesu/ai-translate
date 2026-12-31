@@ -18,7 +18,7 @@ import { Bridge } from "./bridge";
 import type { Dialect } from "./dialect";
 import { appName, config, dialect, isDirect, meId, notice, recent, type Said } from "./host";
 import { keepPieces } from "./keep";
-import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, UNLISTED, writtenIn } from "./languages";
+import { closeIn, closingOf, hasCase, languageNamed, LANGUAGES, onOneLine, scriptPattern, ukrainianEvidence, ukrainianProseEvidence, UNLISTED, writtenIn } from "./languages";
 import { keepWritersCase, sameMessage, splitCorrection, wordsOf } from "./learn";
 import { t } from "./locales";
 import { record, withoutKey } from "./log";
@@ -2490,8 +2490,26 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // is the one they translate into, not the one they read in.
     const reads = config().receivedLanguage;
     const target = kind === "sent" || kind === "correct" ? config().sentLanguage : reads;
-    /** How much of an answer is in the target's alphabet, the names the message already had left out. */
-    const shareOf = (answer: string) => scriptShare(answer, target, text);
+    const sentUkrainian = kind === "sent" && languageNamed(target)?.code === "uk";
+    const signs = (answer: string) => ukrainianEvidence(kept ? kept.bare(answer) : answer, kept ? kept.bare(text) : text);
+    /** How much of an answer is in the target's alphabet, the names the message already had left out. For
+     * Ukrainian also how many of the words that say which language they are in say Ukrainian, so a Russian
+     * answer is the wrong language and one Russian word among Ukrainian ones is a word left behind. */
+    const shareOf = (answer: string) => {
+        const share = scriptShare(answer, target, text);
+        if (!sentUkrainian) return share;
+        const { ukrainian, russian, unclear } = signs(answer);
+        if (!russian) return share;
+        // "спитай в артёма" is a translation with a name in it: one word the message has as well is worth one more
+        // try, as in any language, unless it was the message that came back.
+        const least = russian === 1 && unclear === 1 && !sameMessage(text, answer) ? 0.5 : 0;
+        return Math.min(share, Math.max(least, ukrainian / (ukrainian + russian)));
+    };
+    const wrongUkrainian = (answer: string) => sentUkrainian && shareOf(answer) < 0.3;
+    // Two words are too few to doubt, unless one of them may be a name or may not: "Артём тут", "Пойдём домой".
+    const doubtEcho = sentUkrainian && (wordsOf(text).length >= 3 || signs(text).names > 0);
+    const ambiguousUkrainianSource = doubtEcho
+        && !ukrainianProseEvidence(kept ? kept.bare(text) : text).ukrainian;
     const cacheKey = answerKey(kind, routes, target, context, mine, typed);
     const hit = cache.get(cacheKey);
     if (hit !== undefined) return hit;
@@ -2510,6 +2528,10 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
             : "")
         + (kept?.note() ?? "")
         + context
+        + (sentUkrainian ? "\n\nRequired output language: standard Ukrainian (українська), NOT Russian. "
+            + "Translate Russian prose into Ukrainian even if the conversation is in Russian. "
+            + "For example, «привет» becomes «привіт», «спасибо» becomes «дякую», «сегодня» becomes «сьогодні». "
+            + "Keep protected fragments and names, and keep the source-language code format above." : "")
         + (kind === "correct" ? `\n\nAnswer language: corrected message in ${target}; if changed, the final "why:" line explains it in ${reads}. The conversation's language does not change either language.` : "");
 
     /** One answer, read: its language code taken off and the text put right. */
@@ -2542,7 +2564,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // once went out as "Heyyy", a model rewriting English into other English.
     // The model's word alone is not enough, since a slip would send a Russian
     // message untranslated, so the message's own alphabet has to agree.
-    if (kind === "sent" && result.inTarget && scriptShare(kept ? kept.bare(text) : text, target) >= 0.97) {
+    if (kind === "sent" && result.inTarget && !(sentUkrainian && signs(text).russian) && scriptShare(kept ? kept.bare(text) : text, target) >= 0.97) {
         // Where both languages use that alphabet it agrees with anything: "[en]"
         // over the English for "Hola a todos" sent the Spanish. So a changed
         // message is asked about once more, and only one given back as it was
@@ -2550,7 +2572,7 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
         if (!sameMessage(text, result.text))
             result = await ask(basePrompt + namedTheTarget(target), false, "the answer named the target language and changed the message");
 
-        if (result.inTarget && sameMessage(text, result.text)) {
+        if (result.inTarget && sameMessage(text, result.text) && !ambiguousUkrainianSource) {
             const asTyped = { text: kept?.restore(text) ?? typed };
             remember(cacheKey, asTyped);
             return asTyped;
@@ -2599,6 +2621,13 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
     // was told to. For a message being read, that is the answer. For one being
     // sent it is not enough: "Привет" handed back would go out untranslated.
     const keptWhole = kind === "received" && keptAsName(text, result.text);
+
+    // A Russian message handed back word for word passes every check on letters, and may hold no word that gives it
+    // away. Asked for once more, and never an error: "Я там буду завтра" is the same in both.
+    if (doubtEcho && (!result.inTarget || ambiguousUkrainianSource) && sameMessage(text, result.text) && shareOf(result.text) >= 0.97) {
+        const retried = await ask(basePrompt + `\n\nIMPORTANT: your previous answer repeated the message as it was written. If it is not in ${target}, translate all of it into ${target}.`, false, "the message came back as it was written");
+        if (shareOf(retried.text) >= 0.97) result = retried;
+    }
 
     const share = keptWhole ? 1 : shareOf(result.text);
 
@@ -2689,11 +2718,13 @@ async function translateWaiting(kind: Kind, typed: string, context: string, mine
             if (kept.complete(again.text)) result = again;
         }
 
+        if (wrongUkrainian(result.text)) throw fail("error.untranslated");
         const restored = kept.restore(result.text);
         if (restored === null) throw fail("error.keptLost");
         result = { ...result, text: restored };
     }
 
+    if (!kept?.pieces.length && wrongUkrainian(result.text)) throw fail("error.untranslated");
     if (cacheResult) remember(cacheKey, result);
     return result;
 }
