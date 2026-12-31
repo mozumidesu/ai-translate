@@ -11,6 +11,8 @@ when `release` moves.
 
 ### Fixed
 
+- **The update footer distinguishes stable and testing builds in all sixteen languages.** A failed check no longer blames GitHub, failed installs offer a recovery step, and shorter per-chat labels fit the narrow menu. The Ukrainian Show Original label explicitly names the original text.
+
 - **Outgoing Ukrainian translations no longer accept Russian solely because it uses the same alphabet.** AI Learn routes uncertain text through normal translation, and clearly Russian replies are retried or held according to the existing failure setting. Copied names, quoted words and genuinely shared phrases are handled without rejecting valid Ukrainian in the tested cases. Ambiguous text may still require an extra request.
 
 - **A saved API key removed in another window is reported as missing, rather than as a network error.** Actual network failures keep their original diagnosis.

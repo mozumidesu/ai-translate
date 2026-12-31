@@ -503,7 +503,7 @@ check("a new message there is still caught",
     const { code } = esbuild.transformSync(source, { loader: "tsx", format: "cjs" });
     const children = node => !node || typeof node !== "object"
         ? [] : [node, ...(node.children ?? []).flat(Infinity).flatMap(children)];
-    function renderFooter({ desktop, published }) {
+    function renderFooter({ desktop, published, selectedChannel = "testing", localized = false, switched = [] }) {
         const React = {
             createElement: (type, props, ...children) => ({ type, props: props ?? {}, children })
         };
@@ -515,8 +515,8 @@ check("a new message there is still caught",
             "@utils/native": { relaunch: () => {} },
             "@webpack/common": { useState: initial => [initial, () => {}] },
             "../core/bridge": { onDesktop: () => desktop, isPublishedUserscript: () => published },
-            "../core/locales": { t: key => key },
-            "../updater": { channel: () => "testing" }
+            "../core/locales": { t: localized ? t : key => key },
+            "../updater": { channel: () => selectedChannel, setChannel: next => switched.push(next) }
         };
         new Function("require", "module", "exports", "React", code)(
             name => imports[name], module, module.exports, React
@@ -544,6 +544,67 @@ check("a new message there is still caught",
         check(name + " footer shows the channel switch only when updating is supported",
             nodes.some(n => n.type === "button") === canUpdate);
     }
+
+    // Both channels are publicly distributed. The user-facing names must
+    // distinguish stable from testing without changing the saved "release" ID.
+    // These local terms are intentionally specific enough to catch the former
+    // "released/published" wording in every language.
+    const stableTerm = {
+        en: /\bstable\b/, ru: /стабильн/, uk: /стабільн/, ro: /\bstabil[e]?\b/,
+        de: /\bstabil\w*\b/, es: /\bestables?\b/, fr: /\bstables?\b/, pt: /\bestável\b|\bestáveis\b/,
+        ja: /安定版/, zh: /稳定版/, th: /เสถียร/, vi: /ổn định/,
+        tr: /[Kk]ararlı/, id: /\bstabil\b/, ar: /المستقر/, ko: /안정/
+    };
+    const testingTerm = {
+        en: /testing/, ru: /тестов/, uk: /тестов/, ro: /test/,
+        de: /Test/, es: /prueba/, fr: /test/, pt: /teste/,
+        ja: /テスト版/, zh: /测试版/, th: /ทดสอบ/, vi: /thử nghiệm/,
+        tr: /[Tt]est/, id: /uji coba/, ar: /التجريبي/, ko: /테스트/
+    };
+    // An install can fail the same way every time, and "Try again" alone leads nowhere then.
+    const installCommand = {
+        en: /install command/, ru: /команду установки/, uk: /команду встановлення/, ro: /comanda de instalare/,
+        de: /Installationsbefehl/, es: /comando de instalación/, fr: /commande d'installation/, pt: /comando de instalação/,
+        ja: /インストール用のコマンド/, zh: /安装命令/, th: /คำสั่งติดตั้ง/, vi: /lệnh cài đặt/,
+        tr: /kurulum komutunu/, id: /perintah instalasi/, ar: /أمر التثبيت/, ko: /설치 명령/
+    };
+    for (const language of LANGUAGES) {
+        locale = language;
+        const toStable = [], toTesting = [];
+        const testing = renderFooter({desktop: true, published: false, selectedChannel: "testing", localized: true, switched: toStable});
+        const stable = renderFooter({desktop: true, published: false, selectedChannel: "release", localized: true, switched: toTesting});
+        const stableButton = testing.find(n => n.type === "button");
+        const testingButton = stable.find(n => n.type === "button");
+        const stableText = stableButton.children.join("");
+        const testingText = testingButton.children.join("");
+        check(language + ": stable and testing footer text is localized and unambiguous",
+            stableText === t("update.toRelease") && testingText === t("update.toTesting")
+            && stableTerm[language].test(stableText) && stableTerm[language].test(t("update.fromRelease"))
+            && testingTerm[language].test(testingText) && testingTerm[language].test(t("update.fromTesting"))
+            && !stableTerm[language].test(testingText) && !testingTerm[language].test(stableText),
+            { stableText, testingText, fromStable: t("update.fromRelease"), fromTesting: t("update.fromTesting") });
+        stableButton.props.onClick();
+        testingButton.props.onClick();
+        check(language + ": localized buttons still switch exact internal channel IDs",
+            toStable.join("") === "release" && toTesting.join("") === "testing");
+        check(language + ": updater error and development wording do not blame GitHub",
+            !/github/i.test(t("update.offline")) && !/github/i.test(t("update.dev")));
+        check(language + ": a failed install still names the install command as the way out",
+            installCommand[language].test(t("update.failed")), t("update.failed"));
+    }
+    const dashed = LANGUAGES.filter(language => {
+        locale = language;
+        return ["mode.desc", "update.failed", "update.offline", "update.dev", "update.fromRelease", "update.fromTesting"]
+            .some(key => t(key).includes("—"));
+    });
+    check("the lines on auto-translation and updates carry no em dash", dashed.length === 0, dashed);
+    locale = "uk";
+    check("Ukrainian Show Original names the original, not outgoing text",
+        t("showOriginal.name") === "Показувати оригінал під надісланими повідомленнями", t("showOriginal.name"));
+    locale = "ru";
+    check("Russian stable-channel button uses the requested wording",
+        t("update.toRelease") === "Вернуться к стабильным сборкам", t("update.toRelease"));
+    locale = "en";
 }
 
 // --- the headings, in a page shaped like Vencord's plugin window ---
